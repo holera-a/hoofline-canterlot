@@ -1,5 +1,6 @@
 import { Enemy } from '../../domain/entities/Enemy';
 import { damp, dist } from '../../domain/math/geometry';
+import { SlamBehavior } from '../ai/SlamBehavior';
 import { BombBehavior } from '../ai/BombBehavior';
 import { BossBehavior } from '../ai/BossBehavior';
 import { ChargerBehavior } from '../ai/ChargerBehavior';
@@ -22,6 +23,7 @@ export class EnemySystem implements EnemyContext {
     boss: new BossBehavior(),
     wander: new WanderBehavior(),
     bomb: new BombBehavior(),
+      slam: new SlamBehavior(),
     guard: new RushBehavior(),
   };
   private flowTimer = 0;

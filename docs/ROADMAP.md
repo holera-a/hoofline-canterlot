@@ -24,10 +24,11 @@ Legend: ✅ done · 🚧 in progress · ⬜ planned
 - ✅ Google Fonts (Bungee / Oswald / Special Elite) and a warm brass-and-crimson UI
 - ✅ Parasprite Bomber and Corrupted Royal Guard (v0.4), boss mercy heals, persisted mute
 - 🚧 Playtest and balance FULL RUN timing (target: 3-5 min per level for a human)
-- ⬜ Discord stage 3: rearrange the cover
-- ⬜ Reel **HOLD** buttons (pay bits to lock a reel before re-spinning)
+- ✅ Discord stage 3: chaos shift rearranges the cover (v0.5)
+- ✅ Reel **HOLD** (pay bits to lock a reel before re-spinning, v0.5)
 - ⬜ Character select: Unicorn / Pegasus / Earth pony passives
-- ⬜ More enemies: Ursa Minor (tank), Windigo
+- ✅ Ursa Minor (tank, v0.5)
+- ⬜ More enemies: Windigo
 - ⬜ Gamepad support
 - ⬜ Mobile / touch controls
 

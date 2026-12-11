@@ -30,7 +30,7 @@ export type GameEvent =
     }
   | { type: 'enemySpawned'; enemy: EnemyId; x: number; z: number }
   | { type: 'enemyAlerted'; x: number; z: number }
-  | { type: 'telegraph'; kind: 'charge' | 'aim' | 'summon' | 'rain' | 'spiral' | 'fuse'; x: number; z: number }
+  | { type: 'telegraph'; kind: 'charge' | 'aim' | 'summon' | 'rain' | 'spiral' | 'fuse' | 'shift' | 'slam'; x: number; z: number }
   | { type: 'playerHurt'; x: number; z: number; hp: number }
   | { type: 'shieldBlocked'; x: number; z: number }
   | { type: 'playerDied'; x: number; z: number }
@@ -48,6 +48,7 @@ export type GameEvent =
   | { type: 'levelStarted'; index: number; name: string; tagline: string; kind: LevelKind }
   | { type: 'wingCleared'; wing: number; doorX: number; doorZ: number }
   | { type: 'doorOpened'; id: number }
+  | { type: 'coverShifted'; spots: ReadonlyArray<{ x: number; z: number }> }
   | { type: 'checkpoint'; x: number; z: number }
   | { type: 'roundStarted'; round: number; total: number; label: string }
   | { type: 'rouletteSpin'; landed: PadColor }

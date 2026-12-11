@@ -30,9 +30,12 @@ export interface SpinResult {
 export type Reels = [SymbolId, SymbolId, SymbolId];
 
 /** Rolls three reels. `weights` can be tweaked (e.g. more stars on the first visit). */
-export function spinReels(rng: Rng, weights: SymbolWeights = DEFAULT_WEIGHTS): Reels {
+export function spinReels(rng: Rng, weights: SymbolWeights = DEFAULT_WEIGHTS, keep?: Reels | null, held?: readonly boolean[]): Reels {
   const roll = (): SymbolId => rng.weighted(SYMBOLS, (s) => weights[s]);
-  return [roll(), roll(), roll()];
+  // Always roll all three so the RNG stream does not depend on which reels are held.
+  const fresh: Reels = [roll(), roll(), roll()];
+  if (!keep || !held) return fresh;
+  return [held[0] ? keep[0] : fresh[0], held[1] ? keep[1] : fresh[1], held[2] ? keep[2] : fresh[2]];
 }
 
 const isCategory = (s: SymbolId): s is CategoryId => s !== 'crown';
@@ -69,6 +72,11 @@ export function spinCost(spinsDone: number): number {
   if (spinsDone <= 0) return 0;
   return Math.round(15 * 1.6 ** (spinsDone - 1));
 }
+
+/** Extra price per held reel on a re-spin. */
+export const HOLD_FEE = 10;
+/** At most this many reels may be held (holding all three would make a spin pointless). */
+export const MAX_HELD = 2;
 
 export const RESULT_TITLES: Readonly<Record<SpinKind, string>> = {
   mixed: 'NO MATCH',

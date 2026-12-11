@@ -374,7 +374,7 @@ function placeEnemies(
   };
   const totalWeight = rooms.reduce((sum, r) => sum + weightOf(r), 0) || 1;
   const placements: EnemyPlacement[] = [];
-  const kinds: Array<'drone' | 'mage' | 'wolf' | 'bomber' | 'guard'> = ['drone', 'mage', 'wolf', 'bomber', 'guard'];
+  const kinds: Array<'drone' | 'mage' | 'wolf' | 'bomber' | 'guard' | 'ursa'> = ['drone', 'mage', 'wolf', 'bomber', 'guard', 'ursa'];
 
   for (const room of rooms) {
     let budget = Math.round((spec.budget * weightOf(room)) / totalWeight);
@@ -388,7 +388,7 @@ function placeEnemies(
       if (!spot) continue;
       taken.push(spot);
       const patrol: Vec2[] = [];
-      if (id !== 'mage' && id !== 'bomber' && rng.chance(0.35)) {
+      if (id !== 'mage' && id !== 'bomber' && id !== 'ursa' && rng.chance(0.35)) {
         for (let i = 0; i < 2; i++) {
           const p = findFreeSpot(room.rect, props, doorCenters, [], rng);
           if (p) patrol.push(p);

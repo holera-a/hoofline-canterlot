@@ -24,6 +24,8 @@ that was funny). **Parasprites**, once a harmless swarm, now work as the casino'
 department": each one carries a glowing sac that goes off when it gets close. The **Royal Guard**
 ponies were brought down from the palace to "protect the house" and came back corrupted, shields
 polished and eyes empty.
+**Ursa Minor**, the little bear of the night sky, was lured down by the casino's bright lights. Nobody is sure
+who told it that the bar was free; its constellation still glows on its back.
 
 ## The protagonist
 

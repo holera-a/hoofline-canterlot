@@ -545,6 +545,67 @@ function buildDiscord(): CreatureRig {
   return { root, bodyMaterials, eyeMaterials: eyes, legs: [], wings, head, tail: null, body, hover: 0.8, baseEyeColors: eyes.map((m) => m.color.clone()), gibs, blood: 0x6b3a1e };
 }
 
+/** Ursa Minor: a hulking star-bear, slate-blue fur with a constellation glowing along its back. */
+function buildUrsa(): CreatureRig {
+  const root = new Group();
+  const body = new Group();
+  root.add(body);
+  const fur = std(0x5d6d8e, 0.9);
+  const furDark = std(0x3b4660, 0.9);
+  const muzzleMat = std(0x8a7a66, 0.85);
+  const claw = std(0xe8e0c8, 0.4);
+  const bodyMaterials = [fur, furDark];
+  const gibs: GibPart[] = [];
+
+  const torso = new Group();
+  torso.add(outlined(ell(fur, 2.7, 1.9, 1.9, 0, 1.55, 0)));
+  torso.add(ell(furDark, 1.5, 1.3, 1.7, 0.7, 1.95, 0)); // shoulder hump
+  // the constellation: a little dipper of glowing stars along the spine
+  const starMat = glowMaterial(0xffe9a0, 2.2);
+  const dipper: Array<[number, number, number]> = [[-0.9, 2.52, 0.0], [-0.4, 2.68, 0.15], [0.1, 2.8, -0.1], [0.6, 2.92, 0.1], [1.0, 2.7, 0.45], [1.25, 2.3, 0.7], [0.75, 2.35, 0.75]];
+  for (const [x, y, z] of dipper) torso.add(ell(starMat, 0.17, 0.17, 0.17, x, y, z));
+  body.add(torso);
+  gibs.push({ obj: torso, kind: 'torso' });
+
+  const legs: Group[] = [];
+  for (const [x, z] of [[0.95, 0.65], [0.95, -0.65], [-0.95, 0.65], [-0.95, -0.65]] as const) {
+    const pivot = new Group();
+    pivot.position.set(x, 1.05, z);
+    pivot.add(outlined(mesh(taper(0.42, 0.34, 1.1), furDark, 1, 1, 1, 0, -0.5, 0)));
+    pivot.add(ell(furDark, 0.85, 0.35, 0.7, 0.1, -1.05, 0));
+    for (const dz of [-0.2, 0, 0.2]) pivot.add(mesh(CONE, claw, 0.09, 0.3, 0.09, 0.5, -1.1, dz).rotateZ(-Math.PI / 2));
+    body.add(pivot);
+    legs.push(pivot);
+    gibs.push({ obj: pivot, kind: 'limb' });
+  }
+
+  const head = new Group();
+  head.position.set(2.15, 1.9, 0);
+  head.add(outlined(ell(fur, 1.15, 1.0, 1.05, 0, 0, 0)));
+  head.add(ell(muzzleMat, 0.75, 0.5, 0.6, 0.6, -0.2, 0));
+  head.add(ell(std(0x1a1512, 0.5), 0.2, 0.15, 0.22, 0.95, -0.1, 0));
+  for (const z of [0.42, -0.42]) head.add(ell(furDark, 0.32, 0.32, 0.2, -0.2, 0.52, z));
+  const eyes: MeshBasicMaterial[] = [];
+  for (const z of [0.28, -0.28]) {
+    const eye = glowMaterial(0xff9a2a, 2.4);
+    eyes.push(eye);
+    head.add(ell(eye, 0.12, 0.1, 0.1, 0.45, 0.14, z));
+  }
+  const tooth = std(0xf2ead0, 0.35);
+  for (const z of [0.18, -0.18]) head.add(mesh(CONE, tooth, 0.08, 0.2, 0.08, 0.78, -0.45, z).rotateZ(Math.PI));
+  body.add(head);
+  gibs.push({ obj: head, kind: 'head' });
+
+  const tail = new Group();
+  tail.position.set(-1.9, 1.7, 0);
+  tail.add(ell(furDark, 0.45, 0.4, 0.4, -0.15, 0, 0));
+  body.add(tail);
+  gibs.push({ obj: tail, kind: 'tail' });
+
+  root.scale.setScalar(1.25);
+  return { root, bodyMaterials, eyeMaterials: eyes, legs, wings: [], head, tail, body, hover: 0, baseEyeColors: eyes.map((m) => m.color.clone()), gibs, blood: 0x8a1018 };
+}
+
 /** Parasprite bomber: a rust-coloured scrapper with a glowing blast sac strapped to its back. */
 function buildBomber(): CreatureRig {
   const rig = buildPony({
@@ -596,6 +657,7 @@ export function buildEnemy(id: EnemyId): CreatureRig {
   switch (id) {
     case 'guard': return buildGuard();
     case 'bomber': return buildBomber();
+    case 'ursa': return buildUrsa();
     case 'drone': return buildChangeling(false);
     case 'mage': return buildChangeling(true);
     case 'wolf': return buildWolf();

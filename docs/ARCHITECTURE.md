@@ -119,6 +119,7 @@ anything interested subscribes. Adding a new reaction (say, a controller rumble)
 | **Object pool** | `infrastructure/three/particles.ts` (ring buffers + `InstancedMesh`) |
 | **Composite / Flyweight (rendering)** | `models.ts` builds creatures from tagged parts; `Gore.ts` bakes torn-off parts into a few merged meshes per material; outline shells (`userData.outline`) are skipped by shadows and by the gore baker |
 | **Decorator-like rule in the combat service** | `CombatService.damageEnemy` modifies damage by enemy AI config (`guard` shield uses `DamageOptions.ranged` and the facing vector); `BombBehavior` registers hazards with an `owner` so `killEnemy` can defuse them |
+| **Template data / shared mutation** | `Level.rearrangeCover` mutates collider boxes in place and bumps `coverVersion`; the renderer reads the version and animates, the domain stays free of any view code |
 | **Facade** | `LevelSimulation` hides ~8 systems behind `update()` |
 | **Recursion** | BSP level generator |
 

@@ -83,6 +83,18 @@ Feedback: *improve the models more, then gameplay and balance.*
 * **Balance:** the perfect-aim bot clears levels 1-4 in 35-96 s and loses to the boss, so the boss got stage-change mercy
   heals. A bot cannot judge human difficulty; real playtests stay on the roadmap.
 
+## Day 7 — Finishing touches (v0.5)
+
+Goal: *make the game as complete as possible.* Three roadmap items:
+
+* **Reel HOLD.** `spinReels` always rolls all three reels and then substitutes the held ones, so the random stream does not
+  depend on which reels are held (keeps tests deterministic). `CasinoSession` owns the rules (`toggleHold`, `totalSpinCost`, max 2),
+  the view only forwards `Q`/`W`/`E` and animates the free reels.
+* **Chaos shift.** `Level.rearrangeCover` mutates the pillar boxes in place; the collider list shares those objects, so only the
+  BFS grid needs rebuilding. The renderer polls `level.coverVersion` and glides the pillars with a spin and a hop, so the domain never
+  knows about animation.
+* **Ursa Minor.** New `SlamBehavior` that reuses the owned-hazard mechanism from the bomber, so the tank needed no new combat code.
+
 ## Technology decisions
 
 | Decision | Reason |

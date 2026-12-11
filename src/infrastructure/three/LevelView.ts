@@ -83,6 +83,9 @@ export class LevelView {
   private readonly checkpointRing: Mesh;
   private readonly disposables: Array<{ dispose(): void }> = [];
   private readonly floorMats = new Map<string, MeshStandardMaterial>();
+  /** Pillars that Discord can throw around, with their glide animation state. */
+  private readonly movers: Array<{ prop: Prop; group: Group; fx: number; fz: number; tx: number; tz: number; start: number }> = [];
+  private coverSeen = 0;
 
   constructor(readonly level: Level, readonly theme: FloorTheme, world: GameWorld) {
     this.buildFloors();
@@ -253,6 +256,11 @@ export class LevelView {
         if (o instanceof Mesh) { o.castShadow = true; o.receiveShadow = true; }
       });
       this.group.add(g);
+      if (p.kind === 'pillar' && this.level.spec.kind === 'boss') {
+        const x = g.position.x;
+        const z = g.position.z;
+        this.movers.push({ prop: p, group: g, fx: x, fz: z, tx: x, tz: z, start: -10 });
+      }
     }
   }
 
@@ -503,6 +511,23 @@ export class LevelView {
       v.leaves.forEach((pivot, i) => {
         pivot.rotation.y = (i === 0 ? 1 : -1) * eased * 1.75;
       });
+    }
+
+    if (this.coverSeen !== this.level.coverVersion) {
+      this.coverSeen = this.level.coverVersion;
+      for (const m of this.movers) {
+        m.fx = m.group.position.x;
+        m.fz = m.group.position.z;
+        m.tx = (m.prop.box.minX + m.prop.box.maxX) / 2;
+        m.tz = (m.prop.box.minZ + m.prop.box.maxZ) / 2;
+        m.start = now;
+      }
+    }
+    for (const m of this.movers) {
+      const t = Math.min(1, (now - m.start) / 0.6);
+      const e = 1 - (1 - t) * (1 - t);
+      m.group.position.set(m.fx + (m.tx - m.fx) * e, Math.sin(t * Math.PI) * 3.2, m.fz + (m.tz - m.fz) * e);
+      m.group.rotation.y = t < 1 ? t * 6.28 : 0;
     }
 
     const open = world.portalOpen;

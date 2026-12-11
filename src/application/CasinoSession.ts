@@ -2,7 +2,7 @@ import { type UpgradeCard, applyCard, buildCards } from '../domain/content/upgra
 import type { Player } from '../domain/entities/Player';
 import type { Rng } from '../domain/math/rng';
 import {
-  DEFAULT_WEIGHTS, type Reels, type SpinResult, type SymbolWeights, evaluateSpin, spinCost, spinReels,
+  DEFAULT_WEIGHTS, HOLD_FEE, MAX_HELD, type Reels, type SpinResult, type SymbolWeights, evaluateSpin, spinCost, spinReels,
 } from '../domain/rules/slotmath';
 import type { EventBus } from './EventBus';
 
@@ -21,6 +21,10 @@ export class CasinoSession {
   result: SpinResult | null = null;
   cards: UpgradeCard[] = [];
   picked: UpgradeCard | null = null;
+  /** Reels locked for the next re-spin (they keep their symbol, for a fee). */
+  held: [boolean, boolean, boolean] = [false, false, false];
+  /** Which reels were held during the last spin (the view does not animate those). */
+  lastHeld: [boolean, boolean, boolean] = [false, false, false];
 
   constructor(
     readonly player: Player,
@@ -33,18 +37,38 @@ export class CasinoSession {
     return spinCost(this.spinsDone);
   }
 
+  get heldCount(): number {
+    return this.held.filter(Boolean).length;
+  }
+
+  /** Spin price plus the hold fee for every locked reel. */
+  get totalSpinCost(): number {
+    return this.nextSpinCost + this.heldCount * HOLD_FEE;
+  }
+
   get canSpin(): boolean {
-    return (this.phase === 'ready' || this.phase === 'choosing') && this.player.bits >= this.nextSpinCost;
+    return (this.phase === 'ready' || this.phase === 'choosing') && this.player.bits >= this.totalSpinCost;
+  }
+
+  /** Locks or unlocks a reel before a re-spin. Only possible while choosing cards. */
+  toggleHold(index: number): boolean {
+    if (this.phase !== 'choosing' || index < 0 || index > 2) return false;
+    if (!this.held[index] && this.heldCount >= MAX_HELD) return false;
+    this.held[index] = !this.held[index];
+    return true;
   }
 
   /** Pulls the lever. Returns false if the player cannot afford it or it is not allowed now. */
   spin(): boolean {
     if (!this.canSpin) return false;
-    const cost = this.nextSpinCost;
+    const cost = this.totalSpinCost;
     this.player.bits -= cost;
+    const keep = this.phase === 'choosing' ? this.reels : null;
+    this.lastHeld = [...this.held];
     // On the very first visit stars are 3x more likely so the player gets a second weapon early.
     const weights: SymbolWeights = this.firstVisit ? { ...DEFAULT_WEIGHTS, star: DEFAULT_WEIGHTS.star * 3 } : DEFAULT_WEIGHTS;
-    this.reels = spinReels(this.rng, weights);
+    this.reels = spinReels(this.rng, weights, keep, this.held);
+    this.held = [false, false, false];
     this.result = evaluateSpin(this.reels, this.rng);
     this.cards = buildCards(this.result, this.player, this.rng);
     this.spinsDone += 1;

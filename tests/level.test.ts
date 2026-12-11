@@ -63,6 +63,28 @@ describe('BSP level generator', () => {
     expect(boss.spec.kind).toBe('boss');
   });
 
+  it('boss hall: rearranging cover keeps pillars inside, apart and away from the player', () => {
+    const level = generateLevel(specForLevel(5, 'full', 'gallery'), createRng(1));
+    const pillars = level.props.filter((p) => p.kind === 'pillar');
+    expect(pillars.length).toBeGreaterThan(0);
+    const rng = createRng(7);
+    for (let i = 0; i < 25; i++) {
+      const player = { x: rng.range(-20, 20), z: rng.range(-12, 12) };
+      const before = level.coverVersion;
+      level.rearrangeCover(rng, [player]);
+      expect(level.coverVersion).toBe(before + 1);
+      const centres = pillars.map((p) => ({ x: (p.box.minX + p.box.maxX) / 2, z: (p.box.minZ + p.box.maxZ) / 2 }));
+      for (const c of centres) {
+        expect(Math.abs(c.x)).toBeLessThanOrEqual(level.width / 2 - 4);
+        expect(Math.abs(c.z)).toBeLessThanOrEqual(level.height / 2 - 4);
+        expect(Math.hypot(c.x - player.x, c.z - player.z)).toBeGreaterThanOrEqual(4.4);
+      }
+      // the spawn must still be walkable and the arena stay connected
+      const c = level.connectivity();
+      expect(c.reached).toBe(c.free);
+    }
+  });
+
   it('quick mode builds much smaller levels than full mode', () => {
     const full = specForLevel(4, 'full', 'gallery');
     const quick = specForLevel(4, 'quick', 'gallery');

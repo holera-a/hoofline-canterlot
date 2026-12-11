@@ -14,7 +14,7 @@ const PLAYER_BLOOD = 0xc4161f;
 
 /** Blood colour of each creature (null = does not bleed: wood and candy). */
 const BLOOD: Record<EnemyId, number | null> = {
-  drone: 0xb3131f, mage: 0xb3131f, bomber: 0xb3131f, guard: 0xb3131f, wolf: null, pinata: null, goldPinata: null, discord: 0x6b3a1e,
+  drone: 0xb3131f, mage: 0xb3131f, bomber: 0xb3131f, guard: 0xb3131f, ursa: 0x8a1018, wolf: null, pinata: null, goldPinata: null, discord: 0x6b3a1e,
 };
 
 /**
@@ -143,7 +143,7 @@ export class Effects {
       const rig = entities.rigOf(e.id);
       const blood = BLOOD[e.enemy];
       const isPinata = e.enemy === 'pinata' || e.enemy === 'goldPinata';
-      const heavyBody = e.enemy === 'discord' || e.enemy === 'wolf';
+      const heavyBody = e.enemy === 'discord' || e.enemy === 'wolf' || e.enemy === 'ursa';
       if (isPinata) {
         const base = e.enemy === 'goldPinata' ? 0xffd23f : 0xff6ad5;
         p.burst(e.x, 1.2, e.z, 16, base, 8, 0.2, 0.6, 4);
@@ -174,8 +174,17 @@ export class Effects {
     });
     bus.on('enemyAlerted', (e) => p.ring(e.x, e.z, 1.4, 0xff5a3a, 0.35));
     bus.on('telegraph', (e) => {
-      if (e.kind === 'fuse') sprites.flash('round', e.x, 1.5, e.z, 0, 0.8, 2.2, 0xff8a2a, 0.3, 1.6);
+      if (e.kind === 'slam') { p.ring(e.x, e.z, 3.8, 0xffa43a, 0.95); sprites.flash('round', e.x, 0.4, e.z, 0, 0.9, 3.2, 0xffa43a, 0.4, 1.4); }
+      else if (e.kind === 'shift') { p.ring(e.x, e.z, 6, 0xb26cff, 0.7); this.shake = Math.max(this.shake, 0.5); }
+      else if (e.kind === 'fuse') sprites.flash('round', e.x, 1.5, e.z, 0, 0.8, 2.2, 0xff8a2a, 0.3, 1.6);
       else p.ring(e.x, e.z, e.kind === 'rain' ? 3 : 2.2, 0xffa43a, 0.4);
+    });
+    bus.on('coverShifted', (e) => {
+      for (const s of e.spots) {
+        p.ring(s.x, s.z, 3.2, 0xb26cff, 0.5);
+        p.burst(s.x, 0.4, s.z, 14, 0xd9c8a8, 5, 0.2, 0.6, 2);
+      }
+      this.shake = Math.max(this.shake, 1);
     });
     bus.on('playerHurt', (e) => {
       gore.spray(e.x, 1.3, e.z, rnd(-1, 1), rnd(-1, 1), 16, PLAYER_BLOOD, 1.1);

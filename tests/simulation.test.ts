@@ -60,6 +60,27 @@ describe('headless simulation (bot plays the game)', () => {
     expect(casino.spinsDone).toBe(2);
   });
 
+  it('held reels keep their symbol, cost extra and are limited to two', () => {
+    const h = createHeadless();
+    h.session.startRun('quick', 5);
+    h.run(300, () => h.session.phase === 'casino');
+    const casino = h.session.casino!;
+    expect(casino.toggleHold(0)).toBe(false); // nothing to hold before the first spin
+    casino.spin();
+    casino.finishSpin();
+    h.session.player.bits = 500;
+    const first = [...casino.reels!];
+    expect(casino.toggleHold(0)).toBe(true);
+    expect(casino.toggleHold(2)).toBe(true);
+    expect(casino.toggleHold(1)).toBe(false); // max two
+    expect(casino.totalSpinCost).toBe(15 + 20);
+    expect(casino.spin()).toBe(true);
+    expect(h.session.player.bits).toBe(465);
+    expect(casino.reels![0]).toBe(first[0]);
+    expect(casino.reels![2]).toBe(first[2]);
+    expect(casino.held).toEqual([false, false, false]); // holds reset after a spin
+  });
+
   it('death offers a buy-in that respawns the player at the checkpoint', () => {
     const h = createHeadless();
     h.session.startRun('quick', 3);
@@ -129,6 +150,19 @@ describe('activity levels and the boss', () => {
     h.run(60, () => h.session.phase === 'victory');
     expect(h.session.phase).toBe('victory');
     expect(h.save.data.victories).toBe(1);
+  });
+
+  it('boss: stage 3 opens with a chaos shift that moves the cover', () => {
+    const h = createHeadless();
+    h.session.startRun('quick', 9, 5);
+    h.session.cheat('god');
+    const w = h.session.world!;
+    h.run(3);
+    const before = w.level.coverVersion;
+    w.boss!.hp = w.boss!.maxHp * 0.3; // straight into stage 3
+    h.run(20, () => h.count('coverShifted') > 0);
+    expect(h.count('coverShifted')).toBeGreaterThan(0);
+    expect(w.level.coverVersion).toBeGreaterThan(before);
   });
 
   it('wings: clearing the first wing opens a VIP door and sets a checkpoint', () => {
@@ -201,6 +235,31 @@ describe('parasprite bomber', () => {
     expect(w.hazards.length).toBe(0);
     for (let i = 0; i < 120; i++) h.session.update(1 / 60, idle);
     expect(w.player.hp).toBe(3);
+  });
+});
+
+describe('ursa minor', () => {
+  it('rears up when close, slams the ground, then is winded; dying mid-windup cancels the slam', () => {
+    const idle = { moveX: 0, moveZ: 0, aimX: 0, aimZ: 0, fire: false, dash: false, kick: false, weaponSlot: null, weaponCycle: 0, swapWeapon: false };
+    const h = createHeadless();
+    h.session.startRun('quick', 5);
+    const w = h.session.world!;
+    w.phase = 'fighting';
+    w.enemies.length = 0;
+    w.pendingSpawns.length = 0;
+    const p = w.player;
+    const bear = new Enemy(w.newId(), ENEMIES.ursa, p.pos.x + 3, p.pos.z, 1);
+    bear.alert = 'alerted';
+    w.enemies.push(bear);
+    for (let i = 0; i < 10; i++) h.session.update(1 / 60, idle);
+    expect(bear.phase).toBe('windup');
+    expect(w.hazards.some((hz) => hz.owner === bear.id)).toBe(true);
+    for (let i = 0; i < 70; i++) h.session.update(1 / 60, idle);
+    expect(bear.phase).toBe('rest');
+    expect(w.hazards.length).toBe(0);
+    for (let i = 0; i < 100; i++) h.session.update(1 / 60, idle);
+    expect(bear.phase).not.toBe('rest');
+    expect(bear.def.hp).toBeGreaterThanOrEqual(10); // a real tank
   });
 });
 

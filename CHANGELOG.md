@@ -3,6 +3,14 @@
 All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](https://semver.org/).
 
+## [0.5.0] - Reel holds, chaos shift, Ursa Minor
+
+### Added
+- **Reel HOLD** in the Cashier's Cage: after a spin, lock up to two reels (`Q` `W` `E` or click) for +10 bits each and re-roll only the rest. Locked reels keep their symbol, the lever shows the total price, and the holds reset after every spin.
+- **Ursa Minor**, a slow 14 HP star-bear with a constellation glowing on its back. It rears up for a visible blast ring, slams, and is winded for a moment. Killing it mid-windup cancels the slam. Appears in the High Rollers' Lounge.
+- **Discord's chaos shift**: stage 3 now opens with a telegraphed attack in which all pillars in the vault fly to new spots (never near the player, the boss or each other), changing the cover mid-fight. Colliders and path-finding follow immediately.
+- Tests: reel holds, cover rearrangement invariants (25 random arrangements stay connected and away from the player), the stage 3 shift, and the Ursa slam cycle.
+
 ## [0.4.0] - Models, new enemies, balance
 
 ### Added

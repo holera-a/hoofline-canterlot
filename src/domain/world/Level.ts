@@ -85,6 +85,8 @@ export class Level {
   readonly placements: readonly EnemyPlacement[];
   readonly flow: FlowField;
   colliders: Box[] = [];
+  /** Bumped every time movable cover is rearranged, so views know to animate it. */
+  coverVersion = 0;
   private spawnCells: Vec2[] = [];
 
   constructor(blueprint: LevelBlueprint, openAllDoors = false) {
@@ -125,6 +127,42 @@ export class Level {
     const nav = new FlowField(-w / 2, -h / 2, w, h, 1);
     nav.blockBoxes(this.colliders, 0.6);
     return nav;
+  }
+
+  /**
+   * Boss "chaos shift": every pillar jumps to a new random spot. The boxes are mutated in
+   * place (colliders share them), so collision and path-finding follow immediately.
+   * Spots keep away from `avoid` (player, boss), from the elevator and from each other.
+   */
+  rearrangeCover(rng: Rng, avoid: readonly Vec2[]): Vec2[] {
+    const hw = this.width / 2 - 5;
+    const hh = this.height / 2 - 5;
+    const placed: Vec2[] = [];
+    for (const prop of this.props) {
+      if (prop.kind !== 'pillar') continue;
+      const half = (prop.box.maxX - prop.box.minX) / 2;
+      let best: Vec2 = { x: (prop.box.minX + prop.box.maxX) / 2, z: (prop.box.minZ + prop.box.maxZ) / 2 };
+      for (let attempt = 0; attempt < 40; attempt++) {
+        const x = rng.range(-hw, hw);
+        const z = rng.range(-hh, hh);
+        const free =
+          placed.every((q) => dist(x, z, q.x, q.z) >= 7) &&
+          avoid.every((q) => dist(x, z, q.x, q.z) >= 4.5) &&
+          dist(x, z, this.elevator.x, this.elevator.z) >= 5;
+        if (free) {
+          best = { x, z };
+          break;
+        }
+      }
+      prop.box.minX = best.x - half;
+      prop.box.maxX = best.x + half;
+      prop.box.minZ = best.z - half;
+      prop.box.maxZ = best.z + half;
+      placed.push(best);
+    }
+    this.coverVersion += 1;
+    this.rebuildNavigation();
+    return placed;
   }
 
   /** Opens a VIP door. Returns true if its state changed. */

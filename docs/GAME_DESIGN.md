@@ -118,11 +118,16 @@ Weapons 2-5 are unlocked in the casino (⭐ cards).
 | **Timberwolf** | 4 | Winds up (eyes flash), then charges in a straight line, rests |
 | **Parasprite Bomber** | 1 | Sprints at you; within ~3 units it lights a 0.95 s fuse and explodes (radius 3.4). Killing it first defuses it |
 | **Corrupted Royal Guard** | 6 | Shield held forward: ranged damage from the front is cut to 15 %. Kick, dash, explosions or a flank get full damage |
+| **Ursa Minor** | 14 | Lumbers after you; within ~3.6 units it rears up (blast ring, 0.95 s), slams, then is winded for 1.3 s. A kill during the windup cancels the slam |
 | **Party Piñata / Golden Piñata** | 1 / 2 | Harmless; wander and bounce; bits + a lever pull when popped |
 | **Discord** | 360 | Boss, see §4 |
 
 All enemies have an **awareness state**: *idle* (stands guard), *patrol* (walks a route) or *alerted* (hunts you).
 Sight range is 15 units; noise radii: shot 15, kick 9, explosion 20, nearby death 8 (walls halve it).
+
+Stage 3 of Discord opens with a **chaos shift**: the pillars of the vault fly to new positions, so the cover you were using disappears.
+
+Casino re-spin: while choosing cards you may **HOLD** up to two reels (`Q`/`W`/`E`) for +10 bits each; held reels keep their symbols and only the rest are re-rolled.
 
 Boss mercy: each time Discord changes stage the player is healed by one apple and gets 2.4 s without attacks.
 

@@ -2,13 +2,13 @@ import type { Enemy } from '../../domain/entities/Enemy';
 import { damp } from '../../domain/math/geometry';
 import type { EnemyBehavior, EnemyContext } from './EnemyBehavior';
 
-type Attack = 'rain' | 'summon' | 'ring' | 'spiral';
+type Attack = 'rain' | 'summon' | 'ring' | 'spiral' | 'shift';
 
 /** Attack rotation per stage (stage = how hurt Discord is: 1 healthy, 3 enraged). */
 const ROTATION: Record<1 | 2 | 3, Attack[]> = {
   1: ['rain', 'summon', 'ring'],
   2: ['spiral', 'ring', 'rain', 'summon'],
-  3: ['spiral', 'rain', 'ring', 'summon', 'spiral'],
+  3: ['shift', 'spiral', 'rain', 'ring', 'summon', 'spiral'],
 };
 
 /**
@@ -23,6 +23,7 @@ export class BossBehavior implements EnemyBehavior {
     if (stage > e.stageSeen) {
       // Mercy at every stage change: a lucky apple falls and the boss pauses for a moment.
       e.stageSeen = stage;
+      e.pattern = 0; // stage 3 opens with the chaos shift
       const p = ctx.world.player;
       p.heal(1);
       e.setPhase('move');
@@ -103,6 +104,10 @@ export class BossBehavior implements EnemyBehavior {
         e.setPhase('attack', 1.3);
         ctx.bus.emit({ type: 'telegraph', kind: 'aim', x: e.pos.x, z: e.pos.z });
         break;
+      case 'shift':
+        e.setPhase('attack', 1.5);
+        ctx.bus.emit({ type: 'telegraph', kind: 'shift', x: e.pos.x, z: e.pos.z });
+        break;
       case 'spiral':
         e.setPhase('attack', 3.2);
         ctx.bus.emit({ type: 'telegraph', kind: 'spiral', x: e.pos.x, z: e.pos.z });
@@ -111,7 +116,15 @@ export class BossBehavior implements EnemyBehavior {
   }
 
   private perform(e: Enemy, ctx: EnemyContext, dt: number, stage: number): void {
-    if (e.attack === 'ring') {
+    if (e.attack === 'shift') {
+      // Halfway through the telegraph the cover jumps to new spots.
+      if (e.counter === 0 && e.phaseTime <= 0.75) {
+        e.counter = 1;
+        const p = ctx.world.player;
+        const spots = ctx.world.level.rearrangeCover(ctx.rng, [p.pos, e.pos]);
+        ctx.bus.emit({ type: 'coverShifted', spots });
+      }
+    } else if (e.attack === 'ring') {
       // two rings: when the attack has 1.2 s and 0.6 s left
       const fireTimes = [1.2, 0.6];
       if (e.counter < 2 && e.phaseTime <= fireTimes[e.counter]!) {

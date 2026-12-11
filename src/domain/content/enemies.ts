@@ -2,13 +2,14 @@
  * Enemy definitions (data only). The `ai` field selects which behaviour
  * strategy (src/application/ai) controls the enemy.
  */
-export type EnemyId = 'drone' | 'mage' | 'wolf' | 'bomber' | 'guard' | 'pinata' | 'goldPinata' | 'discord';
+export type EnemyId = 'drone' | 'mage' | 'wolf' | 'bomber' | 'guard' | 'ursa' | 'pinata' | 'goldPinata' | 'discord';
 
 export type EnemyAiConfig =
   | { kind: 'rush' }
   | { kind: 'shoot'; keepMin: number; keepMax: number; fireEvery: number; burst: number; bulletSpeed: number }
   | { kind: 'charge'; chargeSpeed: number; windup: number; chargeTime: number; rest: number }
   | { kind: 'guard'; /** Fraction of ranged damage that gets through the shield from the front. */ block: number }
+  | { kind: 'slam'; trigger: number; windup: number; radius: number; rest: number }
   | { kind: 'bomb'; trigger: number; fuse: number; radius: number }
   | { kind: 'boss' }
   | { kind: 'wander'; speed: number };
@@ -46,6 +47,10 @@ export const ENEMIES: Readonly<Record<EnemyId, EnemyDef>> = {
   guard: {
     id: 'guard', name: 'Corrupted Royal Guard', hp: 6, speed: 4.3, radius: 0.8, cost: 4,
     bits: [4, 7], score: 400, touchDamage: 1, ai: { kind: 'guard', block: 0.15 },
+  },
+  ursa: {
+    id: 'ursa', name: 'Ursa Minor', hp: 14, speed: 3.3, radius: 1.15, cost: 7,
+    bits: [9, 14], score: 750, touchDamage: 1, ai: { kind: 'slam', trigger: 3.6, windup: 0.95, radius: 3.8, rest: 1.3 },
   },
   bomber: {
     id: 'bomber', name: 'Parasprite Bomber', hp: 1, speed: 7.4, radius: 0.5, cost: 2,
