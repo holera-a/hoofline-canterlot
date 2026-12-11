@@ -47,9 +47,9 @@ const P = (text: string, mood: Mood = 'neutral'): StoryLine => ({ who: 'parcel',
 
 type Activity = 'gallery' | 'roulette';
 
-const LAP_LINE = 'Another lap. The casino has rebuilt itself, and it is angrier.';
-const SKELETON_LINE = 'The mail pony at the door is all bones now. Lucky does not seem to notice. She never does.';
-const SKELETON_END = 'Lucky smiles at the skeleton on the porch. It is the friendliest face she has seen in weeks.';
+const LAP_LINE = "Another lap. The casino rebuilt itself overnight. It's angrier now.";
+const SKELETON_LINE = "The thing at the door is just bones now. Lucky doesn't notice. She hasn't noticed anything in weeks.";
+const SKELETON_END = "Lucky smiles at the skeleton on her porch. Best company she's had in weeks.";
 
 /** Postmare Parcel gets more battered with every floor: 0 = fine, 4 = a skeleton. */
 export const parcelWear = (levelIndex: number): number => Math.max(0, Math.min(4, levelIndex - 1));
@@ -77,70 +77,71 @@ const SCENES: Record<string, Omit<StoryScene, 'destination' | 'id' | 'parcelWear
   floor1: {
     time: 'dawn', place: 'Ponyville, 6:12 a.m.',
     lines: [
-      N('Lucky Streak\'s cottage. On the shelf stands a jar with a cutie mark painted on it. It has been empty for eleven days.'),
-      P('Special delivery for Miss Streak! Registered, sealed, and smelling faintly of cheese.', 'happy'),
-      L('Cheese? I have not ordered any cheese.', 'surprised'),
-      P('It is from a Mr. A. Quill, retired architect of Canterlot Casino. He writes: "Dear Miss Streak. The casino pays out too well. Something under it feeds on the happiness of every gambler. Your sister\'s jar is in the vault, if it is still anything at all. I enclose my plans."'),
-      N('Inside the envelope: the original blueprints of the casino. Every wall. Every door. Even the doors that open the wrong way.'),
-      L('Then I am going back. This time with a horn, a plan, and a very bad attitude.', 'angry'),
+      N("6:12 a.m. Lucky hasn't slept. On the shelf sits her sister's jar. Empty for eleven days now."),
+      P("Morning! Registered letter for Lucky Streak. Sign here. And, um, sorry about the smell. It's cheese. Don't ask me why.", 'happy'),
+      L("I didn't order any cheese.", 'surprised'),
+      P("It's from some Mr. Quill. He used to build the casino. Listen: 'The place pays out too well. Something down there eats the luck of everyone who plays. Your sister's jar is in the vault. Plans attached.'", 'sad'),
+      N('Inside the envelope: the original blueprints of the casino. Every wall, every door. Even the ones that open the wrong way.'),
+      L("Fine. I'm going back in. And this time I'm not losing.", 'angry'),
     ],
-    gift: { name: 'Blueprint', text: 'Shows enemies through the walls, with the way they are heading. Press TAB to switch it on and off.' },
+    gift: { name: 'Blueprint', text: "Shows who's behind the walls and where they're headed. TAB turns it on and off." },
   },
   floor2: {
     time: 'night', place: 'Ponyville, 2:40 a.m.',
     lines: [
-      N('The lobby is quiet again. Lucky is home, apples on the table, hooves in a bucket of ice.'),
-      P('Telegram! Mr. Quill says: "The lobby was only the shop front. The Slot Hall is where they take the love. Every machine has a changeling at the lever."'),
-      L('So I pull the lever on the changelings.', 'smirk'),
-      P('He adds: "Watch for medics. If you leave one alive it patches the rest. And there is a sniper on the gallery. Mind the red line."'),
+      N("2:40 at night. Lucky is home, hooves in a bucket of ice. The doorbell goes."),
+      P("Hi. Yes, it's a bandage. No, I don't want to talk about it. Telegram from Quill."),
+      P("'The lobby was just the shop front. The real thing is the Slot Hall. There's a changeling behind every machine.'"),
+      L("Then I'll pull a few levers.", 'smirk'),
+      P("He also says: kill the medics first, they patch everyone else up. And watch out for the red line. That's a sniper. I found out the hard way.", 'sad'),
     ],
   },
   floor3_gallery: {
     time: 'day', place: 'Ponyville, noon',
     lines: [
-      N('A pink envelope bursts open on the doorstep and a shower of confetti falls out.'),
-      P('Pinkie Pie says there is a secret party room under the casino. Everypony is invited. Nopony was told. Your job: pop everything that moves.'),
-      L('Even the guests?', 'surprised'),
-      P('Especially not the guests. Aim at the piñatas. The golden ones pay double, and some of them bite.', 'happy'),
+      N('Noon. Confetti is pouring out of the mailbox.'),
+      P("Pinkie Pie says hi! There's a secret party under the casino, and the plan is to pop everything that moves. Her words, not mine.", 'happy'),
+      L('Everything? Even the guests?', 'surprised'),
+      P("Not the guests. The piñatas. Gold ones pay double. Some of them bite. That's where this came from."),
     ],
   },
   floor3_roulette: {
     time: 'dusk', place: 'Ponyville, dusk',
     lines: [
-      N('A black card slides under the door. No stamp. No sender. It smells of cigars and bad decisions.'),
-      P('"The house invites Miss Streak to the Roulette Pit." Twelve spins. Three pads on the floor: red, black, green. The ball decides who stays on their hooves.'),
-      L('And the pads that lose?', 'surprised'),
-      P('They explode. Quill underlined that part twice.', 'smirk'),
+      N('Dusk. A black card slides under the door. No stamp. It smells like cigars.'),
+      P("'The house invites Miss Streak to the Roulette Pit.' Twelve spins. Red, black and green pads on the floor. The ball decides who's still standing.", 'sad'),
+      L("And the pads that don't win?", 'surprised'),
+      P("They blow up. Quill underlined that twice. I'd listen to him. Look at my cap.", 'smirk'),
     ],
   },
   floor4: {
     time: 'dusk', place: 'Ponyville, 7:55 p.m.',
     lines: [
-      N('The cottage smells of smoke and apple pie. Lucky is bandaging a hoof when the mail pony lands on the roof.'),
-      P('Quill again. Discord has been importing guests for his private menagerie. Timberwolves, a lonely Ursa Minor who followed the lights and never left, windigos from the north. And the Royal Guard.'),
-      L('The Guard is on his side?', 'surprised'),
-      P('They went in as visitors and came out corrupted. Shields up and eyes empty. Do not shoot them from the front.', 'sad'),
-      L('Tell me not everything in there is hungry.', 'sad'),
-      P('Define hungry.', 'smirk'),
+      N('Evening. The cottage smells like smoke and apple pie. Lucky is wrapping her hoof when the bell rings.'),
+      P("Don't stare, the eye's fine, I've got a spare. Quill again. Discord's been collecting guests for his zoo. Timberwolves. An Ursa Minor. Windigos. And the Royal Guard."),
+      L('The Guard? On his side?', 'surprised'),
+      P("They went in as visitors and came out wrong. Shields up, eyes empty. Don't shoot them from the front.", 'sad'),
+      L("Tell me something in there isn't hungry.", 'sad'),
+      P("I could tell you. I'd be lying, though.", 'smirk'),
     ],
   },
   floor5: {
     time: 'night', place: 'Ponyville, midnight',
     lines: [
-      N('One last letter. The paper is wet, as if somepony was crying on it, or running through chocolate rain.'),
-      P('"The vault. The jar is there. So is he. I cannot draw you a plan of Discord. He keeps moving the walls. Bring spare apples. Quill."'),
+      N("Midnight. One last letter. The paper is soaked, like somepony cried on it. Or ran through chocolate rain."),
+      P("Quill says: 'The vault. The jar's there, and so is he. I can't draw you a map of Discord, he keeps moving the walls. Take extra apples.'"),
       L('I always do.', 'smirk'),
-      N('Lucky packs the jar-shaped hole in her heart, a thermos, and every weapon she owns.'),
+      N('Lucky packs a thermos, every gun she owns, and the hole in her chest shaped exactly like a jar.'),
     ],
   },
   epilogue: {
     time: 'dawn', place: 'Ponyville, sunrise',
     lines: [
-      N('The jar is back on the shelf. Full of bits. Nopony asks where the cheese came from.'),
-      P('Good news! Discord has been sentenced to community service: he is the casino\'s new chocolate-rain mop.', 'happy'),
-      L('Then the house loses.', 'happy'),
-      P('For now. Mr. Quill says the Spirit of Chaos has a very long memory and a very short temper.', 'sad'),
-      N('Lucky Streak puts on her hat, sharpens her horn and looks at the door. The letterbox rattles. There is another envelope.'),
+      N('Sunrise. The jar is back on the shelf, full of bits. Nopony asks where the cheese came from.'),
+      P("Good news! Discord got community service. He's mopping chocolate rain off the casino floor now.", 'happy'),
+      L('So the house loses. For once.', 'happy'),
+      P('For now. Quill says chaos has a long memory and a short fuse.', 'sad'),
+      N('Lucky puts on her hat and looks at the door. The mail slot rattles. Another envelope.'),
     ],
   },
 };

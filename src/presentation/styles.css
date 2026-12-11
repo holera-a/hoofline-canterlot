@@ -315,3 +315,15 @@ body.aiming, body.aiming #game { cursor: none; }
 .settings-choice.on { background: var(--crimson); border-color: var(--gold); color: #fff; }
 .settings-close { width: 100%; margin-top: 6px; }
 .pause .menu-buttons { min-width: 320px; }
+
+/* ---------------------------------------------------------------- debug panel */
+.debug-panel { position: absolute; right: 18px; top: 50%; transform: translateY(-50%); z-index: 80; width: 300px; padding: 12px 14px; background: rgba(8, 12, 10, 0.94); border: 1px solid #7dff6b; box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.6); pointer-events: auto; font-family: 'Tiny5', var(--disp); color: #c8ffc0; }
+.debug-title { font-weight: 700; letter-spacing: 0.2em; margin-bottom: 8px; color: #7dff6b; }
+.debug-title em { font-style: normal; opacity: 0.6; font-size: 12px; }
+.debug-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.debug-btn { padding: 7px 8px; background: #0f1a12; border: 1px solid #3a6a3a; color: #dfffd8; font-family: inherit; font-size: 14px; cursor: pointer; }
+.debug-btn:hover { background: #1f3a22; border-color: #7dff6b; }
+.debug-floors { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 13px; }
+.debug-floors span { flex: 1; }
+.debug-btn.small { width: 30px; padding: 5px 0; }
+.debug-status { margin-top: 10px; font-size: 12px; line-height: 1.35; opacity: 0.8; word-break: break-word; }

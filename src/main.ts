@@ -10,6 +10,9 @@ import '@fontsource/special-elite';
 // Cyrillic fallbacks for the Ukrainian translation (Limelight and Special Elite have no Cyrillic letters)
 import '@fontsource/yeseva-one/cyrillic-400.css';
 import '@fontsource/pt-mono/cyrillic-400.css';
+// pixel fonts for the Hotline-Miami style dialogue (both have Cyrillic, including ґ є і ї)
+import '@fontsource/tiny5/400.css';
+import '@fontsource/press-start-2p';
 import './presentation/styles.css';
 import './presentation/casino.css';
 import './presentation/story.css';

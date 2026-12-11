@@ -214,7 +214,7 @@ describe('story between floors', () => {
 });
 
 describe('floor bosses', () => {
-  it('boss health grows with the player power (fresh pony = x1, capped at x4)', async () => {
+  it('boss health grows with the player power (fresh pony = x1, capped at x3)', async () => {
     const { bossHealthScale } = await import('../src/domain/rules/bossScaling');
     const { Player } = await import('../src/domain/entities/Player');
     const fresh = new Player();
@@ -223,9 +223,9 @@ describe('floor bosses', () => {
     strong.mods.damage = 2.2;
     strong.mods.fireRate = 1.6;
     strong.levelUpWeapon('horn', 3);
-    expect(bossHealthScale(strong)).toBeGreaterThan(2);
+    expect(bossHealthScale(strong)).toBeGreaterThan(1.8);
     strong.mods.damage = 40;
-    expect(bossHealthScale(strong)).toBe(4);
+    expect(bossHealthScale(strong)).toBe(3);
   });
 
   for (const id of ['pitBoss', 'bandit', 'chrysalis'] as const) {

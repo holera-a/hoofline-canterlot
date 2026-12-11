@@ -244,9 +244,13 @@ export class WebAudioEngine implements AudioPort {
     bus.on('shot', (e) => {
       switch (e.weapon) {
         case 'horn':
-          this.crack(0.3, 0.03, 3500);
-          this.tone(1100, 0.12, 'sawtooth', 0.2, 240);
-          this.thump(190, 55, 0.09, 0.45);
+          // a heavy magic cannon: sharp crack, a falling zap, a deep body thump and a short tail
+          this.crack(0.55, 0.035, 3200);
+          this.tone(1400, 0.16, 'sawtooth', 0.28, 180);
+          this.tone(700, 0.22, 'square', 0.14, 90);
+          this.thump(210, 42, 0.2, 0.95);
+          this.noise(0.25, 0.3, 2400, 300, 'lowpass', 0.02);
+          this.tone(2600, 0.3, 'sine', 0.05, 900, 0.04);
           break;
         case 'shotgun':
           this.shell(0.45);

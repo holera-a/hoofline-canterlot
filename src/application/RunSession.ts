@@ -55,6 +55,8 @@ export class RunSession {
   lastResult: LevelResult | null = null;
   newHighScore = false;
   save: SaveData;
+  /** The debug panel was opened: cheats work without ?demo. */
+  debugEnabled = false;
   /** Demo cheats stay active for the whole run. */
   demoGod = false;
 
@@ -155,7 +157,10 @@ export class RunSession {
 
     if (this.phase === 'story' && this.sim) {
       // walking around at home: the dialogue starts once the front door is open
-      this.sim.update(dt, this.storyDialogue ? IDLE_INTENT : intent);
+      // during the dialogue Lucky stands still and looks at whoever is at the door
+      const visitor = this.sim.world.enemies.find((e) => e.def.id === 'postmare');
+      const listen = visitor ? { ...IDLE_INTENT, aimX: visitor.pos.x, aimZ: visitor.pos.z } : IDLE_INTENT;
+      this.sim.update(dt, this.storyDialogue ? listen : intent);
       if (this.sim.world.storyTrigger && !this.storyDialogue) this.storyDialogue = true;
       return;
     }
@@ -240,17 +245,20 @@ export class RunSession {
 
   /** Demo-mode cheats (only when the page was opened with ?demo). */
   cheat(name: string): void {
-    if (!this.demoEnabled || !this.sim) return;
+    if (!this.demoEnabled && !this.debugEnabled) return;
     switch (name) {
       case 'god':
         this.demoGod = !this.demoGod;
-        this.sim.world.godMode = this.demoGod;
+        if (this.sim) this.sim.world.godMode = this.demoGod;
         break;
       case 'weapons':
         this.unlockAllWeapons();
         break;
+      case 'levelup':
+        for (const id of this.player.ownedWeapons()) this.player.levelUpWeapon(id, 1);
+        break;
       case 'skip':
-        this.sim.forceClear();
+        if (this.phase === 'level') this.sim?.forceClear();
         break;
       case 'bits':
         this.player.bits += 300;
@@ -258,7 +266,27 @@ export class RunSession {
       case 'heal':
         this.player.hp = this.player.maxHp;
         break;
+      case 'elevator':
+        // straight to the casino: clear the floor and step into the elevator
+        if (this.phase === 'level' && this.sim) {
+          this.sim.forceClear();
+          const w = this.sim.world;
+          w.player.pos.x = w.portal.x;
+          w.player.pos.z = w.portal.z;
+        }
+        break;
     }
+  }
+
+  /** Debug panel: starts a fresh run directly at floor `floor` (1-5), skipping the story. */
+  debugStartAt(floor: number): void {
+    if (!this.debugEnabled && !this.demoEnabled) return;
+    this.startRun(this.attract ? 'full' : this.mode);
+    this.endSim();
+    this.story = null;
+    this.storyDialogue = false;
+    this.levelIndex = floor;
+    this.beginLevel();
   }
 
   /** Stores changed settings (the adapters are updated by whoever listens in main.ts). */

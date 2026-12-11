@@ -167,7 +167,7 @@ export const EN_UI: Readonly<Record<string, string>> = {
   'tier.4': 'LEGENDARY',
   // ---- story
   'story.homeHint': "Home at last. WASD to walk around.",
-  'story.bellHint': "*ding-dong* Somepony is at the door. Go and open it.",
+  'story.bellHint': "*ding-dong* Somepony's at the door. Go get it.",
   'obj.home': "Home",
   'obj.answerDoor': "Answer the door",
   'story.knock': "*knock knock*",
@@ -184,7 +184,7 @@ export const EN_UI: Readonly<Record<string, string>> = {
   'story.itemReceived': 'ITEM RECEIVED',
   'story.nextStop': 'NEXT STOP',
   'story.ticketLine': 'Press ENTER to go.',
-  'story.giftLine': 'Take it. You will need it.',
+  'story.giftLine': "Take it. You'll need it.",
 };
 
 export const EN: Readonly<Record<string, string>> = { ...contentStrings(), ...EN_UI };

@@ -25,7 +25,7 @@ type Attack =
 /** Bosses only start an attack within this distance and with a line of sight. */
 const ATTACK_RANGE = 22;
 /** Boss bolts fade after this long (about 25 units): they do not cross the whole map. */
-const BOLT_LIFE = 2.1;
+const BOLT_LIFE = 1.8;
 
 const ROTATIONS: Partial<Record<EnemyId, readonly (readonly Attack[])[]>> = {
   pitBoss: [
@@ -67,7 +67,7 @@ export class MiniBossBehavior implements EnemyBehavior {
       this.perform(e, ctx, dt, stage);
       if (e.phaseTime <= 0) {
         e.setPhase('move');
-        e.timer = Math.max(0.55, 1.7 - stage * 0.35);
+        e.timer = Math.max(1.0, 2.5 - stage * 0.4); // a real breather between attacks
       }
       return;
     }
@@ -197,7 +197,7 @@ export class MiniBossBehavior implements EnemyBehavior {
       case 'swarm': {
         e.setPhase('attack', 1.1);
         ctx.bus.emit({ type: 'telegraph', kind: 'summon', x: e.pos.x, z: e.pos.z });
-        const n = attack === 'swarm' ? 3 + stage : 1 + stage;
+        const n = attack === 'swarm' ? 2 + stage : stage;
         for (let i = 0; i < n; i++) {
           const a = (i / n) * Math.PI * 2 + ctx.rng.range(0, 1);
           const kind = attack === 'swarm' && i === 0 ? 'medic' : attack === 'swarm' && i % 3 === 1 ? 'mage' : 'drone';
@@ -215,7 +215,7 @@ export class MiniBossBehavior implements EnemyBehavior {
       case 'sevens': {
         e.setPhase('attack', 1.6);
         ctx.bus.emit({ type: 'telegraph', kind: 'rain', x: p.pos.x, z: p.pos.z });
-        const n = 7 + stage * 2;
+        const n = 5 + stage * 2;
         for (let i = 0; i < n; i++) {
           const a = ctx.rng.range(0, Math.PI * 2);
           const r = ctx.rng.range(0.5, 7);
@@ -240,7 +240,7 @@ export class MiniBossBehavior implements EnemyBehavior {
         e.setPhase('attack', 0.9);
         ctx.bus.emit({ type: 'telegraph', kind: 'blink', x: e.pos.x, z: e.pos.z });
         // mirror images appear around her, then she swaps places with one of the spots
-        const n = 2 + stage;
+        const n = 1 + stage;
         const spots: { x: number; z: number }[] = [];
         for (let i = 0; i < n + 1; i++) {
           const a = (i / (n + 1)) * Math.PI * 2 + ctx.rng.range(0, 0.5);
@@ -281,12 +281,12 @@ export class MiniBossBehavior implements EnemyBehavior {
         // two rings of chips, each with a gap facing you: slip through it
         const times = [1.1, 0.45];
         if (e.counter < 2 && e.phaseTime <= times[e.counter]!) {
-          const n = 22 + stage * 4;
+          const n = 18 + stage * 3;
           const toward = Math.atan2(p.pos.z - e.pos.z, p.pos.x - e.pos.x) + (e.counter === 1 ? 0.6 : 0);
           for (let i = 0; i < n; i++) {
             const a = toward + (i / n) * Math.PI * 2;
             if (Math.abs(Math.atan2(Math.sin(a - toward), Math.cos(a - toward))) < 0.45) continue;
-            ctx.combat.spawnEnemyBolt(e.pos.x, e.pos.z, a, 10.5 * sp, 0xe3b341, BOLT_LIFE);
+            ctx.combat.spawnEnemyBolt(e.pos.x, e.pos.z, a, 9 * sp, 0xe3b341, BOLT_LIFE);
           }
           e.counter += 1;
         }
@@ -297,11 +297,11 @@ export class MiniBossBehavior implements EnemyBehavior {
       case 'cards': {
         // alternating fans of playing cards
         e.timer -= dt;
-        if (e.timer <= 0 && e.counter < 3 + stage) {
+        if (e.timer <= 0 && e.counter < 2 + stage) {
           e.timer = 0.32;
           const base = this.aimAt(e, ctx, 16, 0.5) + (e.counter % 2 ? 0.12 : -0.12);
-          const n = 5 + stage;
-          for (let i = 0; i < n; i++) ctx.combat.spawnEnemyBolt(e.pos.x, e.pos.z, base + (i - (n - 1) / 2) * 0.16, 16 * sp, 0xefe3c4, BOLT_LIFE);
+          const n = 4 + stage;
+          for (let i = 0; i < n; i++) ctx.combat.spawnEnemyBolt(e.pos.x, e.pos.z, base + (i - (n - 1) / 2) * 0.18, 13 * sp, 0xefe3c4, BOLT_LIFE);
           e.counter += 1;
         }
         break;
@@ -330,9 +330,9 @@ export class MiniBossBehavior implements EnemyBehavior {
         e.timer -= dt;
         if (e.timer <= 0 && e.counter < 3) {
           e.timer = 0.55;
-          const speed = 17 * sp;
+          const speed = 14 * sp;
           const base = this.aimAt(e, ctx, speed, 0.85);
-          for (let i = 0; i < 5; i++) ctx.combat.spawnEnemyBolt(e.pos.x, e.pos.z, base + (i - 2) * 0.07, speed + i * 0.6, 0xd4202c, BOLT_LIFE);
+          for (let i = 0; i < 4; i++) ctx.combat.spawnEnemyBolt(e.pos.x, e.pos.z, base + (i - 1.5) * 0.09, speed + i * 0.6, 0xd4202c, BOLT_LIFE);
           e.counter += 1;
         }
         e.vel.x = damp(e.vel.x, 0, 8, dt);
@@ -346,12 +346,12 @@ export class MiniBossBehavior implements EnemyBehavior {
         if (e.timer <= 0) {
           const jackpot = e.attack === 'jackpot';
           const green = e.attack === 'greenfire';
-          e.timer = green ? 0.075 : 0.06;
-          const arms = green ? 3 : jackpot ? 5 : 4;
+          e.timer = green ? 0.1 : 0.085;
+          const arms = green ? 3 : jackpot ? 4 : 3;
           const turn = (green ? 0.36 : 0.19) * (e.id % 2 ? 1 : -1);
           for (let a = 0; a < arms; a++) {
             const angle = e.counter * turn + (a / arms) * Math.PI * 2;
-            ctx.combat.spawnEnemyBolt(e.pos.x, e.pos.z, angle, (green ? 9.5 : 12) * sp, green ? 0x7dff6b : jackpot ? 0xffd23f : 0x4dd2ff, BOLT_LIFE);
+            ctx.combat.spawnEnemyBolt(e.pos.x, e.pos.z, angle, (green ? 8.5 : 10) * sp, green ? 0x7dff6b : jackpot ? 0xffd23f : 0x4dd2ff, BOLT_LIFE);
           }
           e.counter += 1;
         }

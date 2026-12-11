@@ -3,6 +3,18 @@
 All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](https://semver.org/).
 
+## [0.8.2] - Human dialogue, debug panel, heavier horn
+
+### Added
+- **Debug panel** (key `` ` `` or F10, any time): unlock all weapons, all weapons +1 level, +300 bits, god mode, heal, skip the floor, straight to the casino, start at floor 1-5 (`RunSession.debugStartAt`). Opening it enables the cheats without `?demo`.
+- **Pixel fonts** from Google Fonts (via @fontsource): Tiny5 for the dialogue and hints (a true pixel font with clean Cyrillic: д, ж, ґ, ї, є), Press Start 2P for the portrait name plates. Pixelify Sans was tried first and dropped: its Cyrillic д reads like а.
+
+### Changed
+- **All story dialogue rewritten** in English and Ukrainian to sound like people, not a template: Lucky is dry and tired, the mail pony chats and shrugs off a new injury every time, the narrator speaks in short present-tense lines.
+- **Talking heads are bigger** (up to 380 px) and Lucky now **faces the mail pony** during the dialogue (she used to keep her back to her).
+- **Floor bosses are easier**: less health (Pit Boss 105, Bandit 150, Chrysalis 190), longer pauses between attacks, slower and fewer bolts, fewer mirror images and summons; boss health matches 60 % of the player's extra power (was 80 %), capped at x3.
+- **Horn Bolt hits like a cannon**: 3.1 shots/s instead of 5.5, damage 2 (a drone dies in one shot), bigger bolt, stronger recoil, knock-back and screen shake, and a heavy layered sound (crack, falling zap, deep thump, tail).
+
 ## [0.8.1] - Pixel-art talking heads
 
 ### Changed

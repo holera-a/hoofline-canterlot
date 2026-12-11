@@ -206,3 +206,13 @@
 .story .skull-eye { animation: lampflicker 2s infinite; }
 /* the portrait carries the name plate at home, so the panel tag is not repeated */
 .story[data-place="home"] .story-name { display: none; }
+
+/* ---- pixel fonts for the dialogue (Google Fonts via @fontsource) */
+.story-text, .story-panel.narration .story-text { font-family: 'Tiny5', var(--type); font-size: clamp(17px, 1.7vw, 22px); line-height: 1.5; letter-spacing: 0.01em; font-style: normal; }
+.story-panel.narration .story-text { color: #cbbd98; }
+.hm-name { font-family: 'Press Start 2P', var(--disp); font-weight: 400; font-size: clamp(10px, 1vw, 14px); letter-spacing: 0.04em; padding: 7px 14px 6px; }
+.story-hint, .home-hint { font-family: 'Tiny5', var(--type); }
+.home-hint { font-size: 19px; }
+/* bigger talking heads */
+.hm-portrait { width: min(30vw, 380px); bottom: calc(5vh + 150px); }
+@media (max-height: 760px) { .hm-portrait { width: min(28vw, 330px); } }

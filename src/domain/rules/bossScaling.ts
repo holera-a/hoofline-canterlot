@@ -14,9 +14,9 @@ export function playerPower(player: Player): number {
 
 /**
  * Health multiplier for bosses: they grow with the player's power, so a well-upgraded run still
- * gets a real fight (about 80 % of the extra power is matched, capped at x4).
+ * gets a real fight (about 60 % of the extra power is matched, capped at x3).
  */
 export function bossHealthScale(player: Player): number {
   const power = playerPower(player);
-  return Math.min(4, Math.max(1, 1 + (power - 1) * 0.8));
+  return Math.min(3, Math.max(1, 1 + (power - 1) * 0.6));
 }

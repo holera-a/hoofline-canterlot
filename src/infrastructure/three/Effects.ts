@@ -49,7 +49,7 @@ export class Effects {
       const heavy = e.weapon === 'shotgun' || e.weapon === 'cannon';
       this.muzzle = heavy ? 1 : 0.55;
       this.muzzleAt = { x: mx, z: mz };
-      this.shake = Math.max(this.shake, e.weapon === 'shotgun' ? 0.35 : e.weapon === 'cannon' ? 0.5 : 0.08);
+      this.shake = Math.max(this.shake, e.weapon === 'shotgun' ? 0.35 : e.weapon === 'cannon' ? 0.5 : e.weapon === 'horn' ? 0.28 : 0.08);
       const kick = e.weapon === 'cannon' ? 0.9 : e.weapon === 'shotgun' ? 0.7 : e.weapon === 'smg' ? 0.09 : 0.14;
       this.kickX -= dx * kick;
       this.kickZ -= dz * kick;

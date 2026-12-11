@@ -6,6 +6,7 @@ import { CasinoView } from './CasinoView';
 import { Crosshair } from './Crosshair';
 import { ElevatorTransition } from './ElevatorTransition';
 import { SettingsView } from './SettingsView';
+import { DebugPanel } from './DebugPanel';
 import { h } from './dom';
 import { Hud } from './Hud';
 import { StoryView } from './StoryView';
@@ -27,6 +28,7 @@ export class Ui implements FrameView {
     const tx = new Texts(translator);
     this.hud = new Hud(this.overlay, bus, scene, tx);
     this.settings = new SettingsView(this.overlay, session, audio, tx);
+    new DebugPanel(this.overlay, session, audio);
     this.screens = new Screens(this.overlay, bus, session, audio, launch, tx, this.settings);
     this.lift = new ElevatorTransition(this.overlay, audio, tx);
     this.casino = new CasinoView(this.overlay, session, audio, tx, this.lift);

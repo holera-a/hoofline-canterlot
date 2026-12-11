@@ -45,8 +45,9 @@ export interface WeaponDef {
 export const WEAPONS: Readonly<Record<WeaponId, WeaponDef>> = {
   horn: {
     id: 'horn', name: 'Horn Bolt', lore: 'Standard-issue unicorn magic. Never jams.',
-    color: 0x19f3ff, rate: 5.5, damage: 1, pellets: 1, spread: 0.03, speed: 44, life: 0.9,
-    pierce: 0, bounce: 0, explode: 0, recoil: 0.6, shake: 0.1, knock: 3, size: 0.22,
+    // slower, heavier bolts: every shot should feel like a punch (2 shots per second, a drone dies in one)
+    color: 0x19f3ff, rate: 3.1, damage: 2, pellets: 1, spread: 0.02, speed: 50, life: 0.9,
+    pierce: 0, bounce: 0, explode: 0, recoil: 2.2, shake: 0.3, knock: 7, size: 0.32,
   },
   shotgun: {
     id: 'shotgun', name: 'Applebuck Scattershot', lore: 'Sweet Apple Acres finest. Eight seeds per blast.',
