@@ -84,6 +84,10 @@ export class Hud {
     const br = h('div', 'hud-br', '', root);
     this.buffs = h('div', 'buffs', '', br);
     this.reelBox = h('div', 'lucky panel', '', br);
+    // marquee bulbs chasing around the panel (faster while the combo is hot)
+    const bulbs = h('div', 'lucky-bulbs', '', this.reelBox);
+    // 9 on top (left to right) and 9 below (right to left) so the chase runs around
+    for (let i = 0; i < 18; i++) h('i', '', '', bulbs).style.setProperty('--i', String(i < 9 ? i : 26 - i));
     tx.bind(h('div', 'lucky-title', '', this.reelBox), () => t('hud.lucky'));
     const strip = h('div', 'lucky-reels', '', this.reelBox);
     for (let i = 0; i < 3; i++) this.reelWindows.push(h('div', 'reel', symbolSvg(SYMBOLS[(i * 2) % 6]!), strip));
@@ -104,7 +108,12 @@ export class Hud {
     bus.on('streakEffect', (e) => this.showBanner(this.t(e.name), this.t(e.text, e.params), hex(e.color)));
     bus.on('wingCleared', () => this.showBanner(this.t('banner.wing'), this.t('banner.wingText'), '#e3b341'));
     bus.on('roundStarted', (e) => this.showBanner(this.t(e.label), this.t('banner.round', { round: e.round, total: e.total }), '#e9a3b5'));
-    bus.on('bossAppeared', () => this.showBanner(this.t('enemy.discord.name').toUpperCase(), this.t('banner.boss'), '#e9d9b0'));
+    bus.on('bossAppeared', (e) => this.showBanner(this.t(`enemy.${e.enemy}.name`).toUpperCase(), this.t(`boss.${e.enemy}.title`), '#e9d9b0'));
+    bus.on('bossAttack', (e) => {
+      // name the special attack so the player learns to read it
+      if (e.attack === 'enrage') this.showBanner(this.t('boss.enrage'), this.t('boss.stage', { stage: e.stage }), '#d0303f');
+      else this.showBanner(this.t(`attack.${e.attack}`), this.t(`enemy.${e.enemy}.name`), '#e3b341');
+    });
     bus.on('rouletteWin', (e) => this.popupAt(e.x, e.z, this.t('hud.bitsPopup', { n: e.bits }), '#e3b341', true));
     bus.on('comboBroken', () => this.reelCaption.classList.remove('hot'));
     bus.on('enemyKilled', (e) => {
@@ -172,8 +181,9 @@ export class Hud {
   /** Animates the three reels: they cycle quickly and stop left to right. */
   private spinReels(reels: Reels, kind: SpinKind): void {
     const token = ++this.spinToken;
-    this.reelBox.classList.remove('pair', 'jackpot', 'alicorn');
+    this.reelBox.classList.remove('pair', 'jackpot', 'alicorn', 'won');
     this.reelBox.classList.add('spinning');
+    for (const w of this.reelWindows) w.classList.add('rolling');
     const ticker = setInterval(() => {
       if (token !== this.spinToken) return clearInterval(ticker);
       this.reelWindows.forEach((w, i) => {
@@ -187,13 +197,17 @@ export class Hud {
         const w = this.reelWindows[i]!;
         w.innerHTML = symbolSvg(sym);
         w.dataset.done = String(token);
-        w.classList.remove('land');
+        w.classList.remove('land', 'rolling');
         void w.offsetWidth;
         w.classList.add('land');
         if (i === 2) {
           clearInterval(ticker);
           this.reelBox.classList.remove('spinning');
-          if (kind !== 'mixed') this.reelBox.classList.add(kind);
+          if (kind !== 'mixed') {
+            this.reelBox.classList.remove('won');
+            void this.reelBox.offsetWidth;
+            this.reelBox.classList.add(kind, 'won');
+          }
           setText(this.reelCaption, this.t(`reel.${kind}`));
         }
       }, SPIN_MS[i]);
@@ -280,6 +294,7 @@ export class Hud {
       (node.querySelector('i') as HTMLElement).style.transform = `scaleX(${Math.min(1, (p.buffs[id] ?? 0) / BUFFS[id].duration)})`;
     }
     this.reelBox.classList.toggle('alicorn-mode', p.hasBuff('alicorn'));
+    this.reelBox.classList.toggle('hot', c.count >= 5);
 
     // transient texts
     this.bannerTimer = Math.max(0, this.bannerTimer - dt);

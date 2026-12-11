@@ -43,7 +43,7 @@ export class CombatService {
     enemy.flash = 0.12;
     const knock = opts.knock ?? 0;
     // the boss is far too heavy to be pushed around
-    const weight = enemy.def.id === 'discord' ? 0 : 1;
+    const weight = enemy.def.ai.kind === 'boss' ? 0 : enemy.def.ai.kind === 'miniboss' ? 0.12 : 1;
     enemy.knock.x += opts.dirX * knock * weight;
     enemy.knock.z += opts.dirZ * knock * weight;
     const killed = enemy.hp <= 0;
@@ -68,8 +68,8 @@ export class CombatService {
     const [lo, hi] = enemy.def.bits;
     this.dropBits(enemy.pos.x, enemy.pos.z, Math.round(world.rng.int(lo, hi) * player.mods.bits));
 
-    if (enemy.def.id === 'discord') {
-      // The boss falls: everything he summoned vanishes with him.
+    if (enemy === world.boss || enemy.def.id === 'discord') {
+      // A boss falls: everything it summoned vanishes with it.
       world.boss = null;
       world.hazards.length = 0;
       world.pendingSpawns.length = 0;

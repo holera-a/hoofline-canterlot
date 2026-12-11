@@ -11,10 +11,14 @@ describe('headless simulation (bot plays the game)', () => {
     expect(w.enemies.length).toBeGreaterThan(3);
     expect(w.enemies.every((e) => e.alert !== 'alerted')).toBe(true); // everybody is asleep
 
+    h.session.cheat('god'); // the enemies are deadly now; this test is about awareness and clearing
     h.run(300, () => h.session.world?.phase === 'cleared' || h.session.phase !== 'level');
     expect(h.count('enemyAlerted')).toBeGreaterThan(0);
     expect(h.count('enemyKilled')).toBeGreaterThan(3);
-    expect(h.count('reelsSpun')).toBe(h.count('enemyKilled')); // THE HOOK: every kill pulls the lever
+    // THE HOOK: every real kill pulls the lever (summons that vanish with the boss do not)
+    const realKills = h.events.filter((e) => e.type === 'enemyKilled' && e.points > 0).length;
+    expect(h.count('reelsSpun')).toBe(realKills);
+    expect(h.count('bossAppeared')).toBe(1); // the floor boss came after the building was clear
     expect(h.count('levelCleared')).toBe(1);
     expect(h.session.world!.phase).toBe('cleared');
   });

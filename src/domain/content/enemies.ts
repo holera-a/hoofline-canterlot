@@ -2,7 +2,10 @@
  * Enemy definitions (data only). The `ai` field selects which behaviour
  * strategy (src/application/ai) controls the enemy.
  */
-export type EnemyId = 'drone' | 'mage' | 'wolf' | 'bomber' | 'guard' | 'ursa' | 'sniper' | 'windigo' | 'medic' | 'pinata' | 'goldPinata' | 'discord';
+export type EnemyId =
+  | 'drone' | 'mage' | 'wolf' | 'bomber' | 'guard' | 'ursa' | 'sniper' | 'windigo' | 'medic' | 'pinata' | 'goldPinata' | 'discord'
+  /** Floor bosses (one per building floor) and Chrysalis' mirror images. */
+  | 'pitBoss' | 'bandit' | 'chrysalis' | 'decoy';
 
 export type EnemyAiConfig =
   | { kind: 'rush' }
@@ -15,6 +18,8 @@ export type EnemyAiConfig =
   | { kind: 'slam'; trigger: number; windup: number; radius: number; rest: number }
   | { kind: 'bomb'; trigger: number; fuse: number; radius: number }
   | { kind: 'boss' }
+  /** A floor boss: special attacks chosen by `MiniBossBehavior` from the enemy id. */
+  | { kind: 'miniboss' }
   | { kind: 'wander'; speed: number };
 
 export interface EnemyDef {
@@ -79,6 +84,22 @@ export const ENEMIES: Readonly<Record<EnemyId, EnemyDef>> = {
   goldPinata: {
     id: 'goldPinata', name: 'Golden Pinata', hp: 2, speed: 8, radius: 0.6, cost: 0,
     bits: [3, 5], score: 300, touchDamage: 0, ai: { kind: 'wander', speed: 8 },
+  },
+  pitBoss: {
+    id: 'pitBoss', name: 'Brass Knuckles, the Pit Boss', hp: 150, speed: 4.6, radius: 1.3, cost: 0,
+    bits: [40, 40], score: 2500, touchDamage: 1, ai: { kind: 'miniboss' },
+  },
+  bandit: {
+    id: 'bandit', name: 'The One-Armed Bandit', hp: 220, speed: 3.2, radius: 1.6, cost: 0,
+    bits: [60, 60], score: 3500, touchDamage: 1, ai: { kind: 'miniboss' },
+  },
+  chrysalis: {
+    id: 'chrysalis', name: 'Queen Chrysalis', hp: 280, speed: 5, radius: 1.25, cost: 0,
+    bits: [80, 80], score: 4500, touchDamage: 1, ai: { kind: 'miniboss' },
+  },
+  decoy: {
+    id: 'decoy', name: 'Mirror Image', hp: 3, speed: 4.6, radius: 1.25, cost: 0, bits: [0, 0], score: 50, touchDamage: 1,
+    ai: { kind: 'shoot', keepMin: 6, keepMax: 12, fireEvery: 1.6, burst: 2, bulletSpeed: 15 },
   },
   discord: {
     id: 'discord', name: 'Discord, Spirit of Chaos', hp: 460, speed: 3.5, radius: 1.5, cost: 0,

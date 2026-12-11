@@ -1,0 +1,347 @@
+import type { EnemyId } from '../../domain/content/enemies';
+import type { Enemy } from '../../domain/entities/Enemy';
+import { clamp, damp, dist } from '../../domain/math/geometry';
+import type { EnemyBehavior, EnemyContext } from './EnemyBehavior';
+
+/**
+ * The floor bosses. Each one has its own set of unusual attacks, chosen in a rotation that gets
+ * longer and faster in three stages (by remaining health). Every attack is telegraphed: a
+ * `telegraph` event (warning ring / sound) and a `bossAttack` event (the HUD names the attack).
+ *
+ *  - Pit Boss (Canterlot Lobby): a ring of chips with a GAP to slip through, dice that land as
+ *    explosions where you are AND where you are going, a charge that drops chip mines, and
+ *    "Security!" (drones).
+ *  - One-Armed Bandit (Slot Hall): a slot machine on legs that SPINS ITS OWN REELS and does what
+ *    they show: cherries = aimed bursts with lead, BAR = a rotating four-arm laser sweep,
+ *    sevens = a rain of coin bombs around you, a jackpot (stage 3) = all of it at once.
+ *  - Queen Chrysalis (Discord's Menagerie): mirror images that shoot too (find the real one),
+ *    a spiral of green fire, a dive that blinks next to you and slams, and a changeling swarm.
+ */
+type Attack =
+  | 'chips' | 'dice' | 'charge' | 'security' | 'cards'
+  | 'spin' | 'cherry' | 'bar' | 'sevens' | 'jackpot'
+  | 'mirror' | 'greenfire' | 'dive' | 'swarm';
+
+const ROTATIONS: Partial<Record<EnemyId, readonly (readonly Attack[])[]>> = {
+  pitBoss: [
+    ['cards', 'chips', 'dice', 'charge'],
+    ['chips', 'dice', 'charge', 'security', 'cards'],
+    ['dice', 'charge', 'chips', 'cards', 'security', 'charge'],
+  ],
+  bandit: [['spin'], ['spin'], ['spin']],
+  chrysalis: [
+    ['greenfire', 'dive', 'mirror'],
+    ['mirror', 'greenfire', 'dive', 'swarm'],
+    ['dive', 'mirror', 'greenfire', 'dive', 'swarm'],
+  ],
+};
+
+/** Reel results of the One-Armed Bandit by stage. */
+const BANDIT_ROLLS: readonly (readonly Attack[])[] = [
+  ['cherry', 'bar', 'sevens', 'cherry'],
+  ['cherry', 'bar', 'sevens', 'bar', 'sevens'],
+  ['bar', 'sevens', 'jackpot', 'cherry', 'jackpot'],
+];
+
+export class MiniBossBehavior implements EnemyBehavior {
+  update(e: Enemy, ctx: EnemyContext, dt: number): void {
+    const frac = e.hp / e.maxHp;
+    const stage: 1 | 2 | 3 = frac > 0.66 ? 1 : frac > 0.33 ? 2 : 3;
+    if (stage > e.stageSeen) {
+      e.stageSeen = stage;
+      e.pattern = 0;
+      ctx.bus.emit({ type: 'bossAttack', enemy: e.def.id, attack: 'enrage', stage });
+      e.timer = Math.min(e.timer, 0.6);
+    }
+
+    if (e.phase === 'attack' || e.phase === 'charge') {
+      e.phaseTime -= dt;
+      this.perform(e, ctx, dt, stage);
+      if (e.phaseTime <= 0) {
+        e.setPhase('move');
+        e.timer = Math.max(0.55, 1.7 - stage * 0.35);
+      }
+      return;
+    }
+
+    this.move(e, ctx, dt, stage);
+    e.timer -= dt;
+    if (e.timer <= 0) {
+      const rotation = ROTATIONS[e.def.id]![stage - 1]!;
+      e.attack = rotation[e.pattern % rotation.length]!;
+      e.pattern += 1;
+      e.counter = 0;
+      this.start(e, ctx, stage);
+    }
+  }
+
+  touchHurts(): boolean {
+    return true;
+  }
+
+  // ------------------------------------------------------------- movement
+  private move(e: Enemy, ctx: EnemyContext, dt: number, stage: number): void {
+    const p = ctx.world.player;
+    const d = dist(e.pos.x, e.pos.z, p.pos.x, p.pos.z);
+    const keep = e.def.id === 'bandit' ? 8 : e.def.id === 'chrysalis' ? 9 : 6;
+    let dir = ctx.pathDirection(e);
+    if (d < keep && ctx.hasLineOfSight(e)) {
+      // circle around the player instead of walking into them
+      const side = e.id % 2 === 0 ? 1 : -1;
+      dir = { x: (-(p.pos.z - e.pos.z) / (d || 1)) * side, z: ((p.pos.x - e.pos.x) / (d || 1)) * side };
+    }
+    ctx.steer(e, dir.x, dir.z, e.def.speed * ctx.speedScale * (1 + (stage - 1) * 0.15), dt);
+    this.face(e, p.pos.x, p.pos.z);
+  }
+
+  private face(e: Enemy, x: number, z: number): void {
+    const fx = x - e.pos.x;
+    const fz = z - e.pos.z;
+    const l = Math.hypot(fx, fz) || 1;
+    e.facing.x = fx / l;
+    e.facing.z = fz / l;
+  }
+
+  private announce(e: Enemy, ctx: EnemyContext, attack: Attack, stage: number): void {
+    ctx.bus.emit({ type: 'bossAttack', enemy: e.def.id, attack, stage });
+  }
+
+  private aimAt(e: Enemy, ctx: EnemyContext, speed: number, lead: number): number {
+    const p = ctx.world.player;
+    const t = dist(e.pos.x, e.pos.z, p.pos.x, p.pos.z) / speed;
+    return Math.atan2(p.pos.z + p.vel.z * t * lead - e.pos.z, p.pos.x + p.vel.x * t * lead - e.pos.x);
+  }
+
+  // ------------------------------------------------------------- attacks
+  private start(e: Enemy, ctx: EnemyContext, stage: number): void {
+    const p = ctx.world.player;
+    let attack = e.attack as Attack;
+    if (attack === 'spin') {
+      // the bandit rolls its own reels: what comes up is what you get
+      const rolls = BANDIT_ROLLS[stage - 1]!;
+      attack = rolls[Math.floor(ctx.rng.next() * rolls.length)]!;
+      e.attack = attack;
+      ctx.bus.emit({ type: 'telegraph', kind: 'aim', x: e.pos.x, z: e.pos.z });
+    }
+    this.announce(e, ctx, attack, stage);
+    switch (attack) {
+      case 'chips':
+        e.setPhase('attack', 1.6);
+        ctx.bus.emit({ type: 'telegraph', kind: 'aim', x: e.pos.x, z: e.pos.z });
+        break;
+      case 'cards':
+        e.setPhase('attack', 1.4);
+        break;
+      case 'dice': {
+        e.setPhase('attack', 1.2);
+        ctx.bus.emit({ type: 'telegraph', kind: 'rain', x: p.pos.x, z: p.pos.z });
+        // one die where you stand, one where you are running to, small ones around
+        const lead = 1.1;
+        ctx.addHazard(p.pos.x, p.pos.z, 3.3, 1.05);
+        ctx.addHazard(p.pos.x + p.vel.x * lead, p.pos.z + p.vel.z * lead, 3.3, 1.3);
+        for (let i = 0; i < 2 + stage; i++) {
+          const a = ctx.rng.range(0, Math.PI * 2);
+          ctx.addHazard(p.pos.x + Math.cos(a) * 5, p.pos.z + Math.sin(a) * 5, 2.2, 1.2 + i * 0.15);
+        }
+        break;
+      }
+      case 'charge': {
+        e.setPhase('attack', 0.55 + 0.75);
+        e.counter = 0;
+        const a = Math.atan2(p.pos.z - e.pos.z, p.pos.x - e.pos.x);
+        e.lockDir.x = Math.cos(a);
+        e.lockDir.z = Math.sin(a);
+        ctx.bus.emit({ type: 'telegraph', kind: 'charge', x: e.pos.x, z: e.pos.z });
+        break;
+      }
+      case 'security':
+      case 'swarm': {
+        e.setPhase('attack', 1.1);
+        ctx.bus.emit({ type: 'telegraph', kind: 'summon', x: e.pos.x, z: e.pos.z });
+        const n = attack === 'swarm' ? 3 + stage : 1 + stage;
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * Math.PI * 2 + ctx.rng.range(0, 1);
+          const kind = attack === 'swarm' && i === 0 ? 'medic' : attack === 'swarm' && i % 3 === 1 ? 'mage' : 'drone';
+          ctx.spawnEnemy(kind, e.pos.x + Math.cos(a) * 5, e.pos.z + Math.sin(a) * 5, 0.7 + i * 0.12);
+        }
+        break;
+      }
+      case 'cherry':
+        e.setPhase('attack', 1.9);
+        break;
+      case 'bar':
+        e.setPhase('attack', 2.4 + stage * 0.3);
+        ctx.bus.emit({ type: 'telegraph', kind: 'spiral', x: e.pos.x, z: e.pos.z });
+        break;
+      case 'sevens': {
+        e.setPhase('attack', 1.6);
+        ctx.bus.emit({ type: 'telegraph', kind: 'rain', x: p.pos.x, z: p.pos.z });
+        const n = 7 + stage * 2;
+        for (let i = 0; i < n; i++) {
+          const a = ctx.rng.range(0, Math.PI * 2);
+          const r = ctx.rng.range(0.5, 7);
+          ctx.addHazard(p.pos.x + Math.cos(a) * r, p.pos.z + Math.sin(a) * r, 2.3, 0.9 + i * 0.09);
+        }
+        break;
+      }
+      case 'jackpot': {
+        e.setPhase('attack', 2.6);
+        ctx.bus.emit({ type: 'telegraph', kind: 'spiral', x: e.pos.x, z: e.pos.z });
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2;
+          ctx.addHazard(p.pos.x + Math.cos(a) * 4.5, p.pos.z + Math.sin(a) * 4.5, 2.2, 1.4);
+        }
+        break;
+      }
+      case 'greenfire':
+        e.setPhase('attack', 2.6);
+        ctx.bus.emit({ type: 'telegraph', kind: 'spiral', x: e.pos.x, z: e.pos.z });
+        break;
+      case 'mirror': {
+        e.setPhase('attack', 0.9);
+        ctx.bus.emit({ type: 'telegraph', kind: 'blink', x: e.pos.x, z: e.pos.z });
+        // mirror images appear around her, then she swaps places with one of the spots
+        const n = 2 + stage;
+        const spots: { x: number; z: number }[] = [];
+        for (let i = 0; i < n + 1; i++) {
+          const a = (i / (n + 1)) * Math.PI * 2 + ctx.rng.range(0, 0.5);
+          const level = ctx.world.level;
+          const spot = { x: e.pos.x + Math.cos(a) * 6, z: e.pos.z + Math.sin(a) * 6 };
+          level.resolveCircle(spot, e.radius);
+          spots.push(spot);
+        }
+        const real = Math.floor(ctx.rng.next() * spots.length);
+        spots.forEach((s, i) => {
+          if (i === real) return;
+          ctx.spawnEnemy('decoy', s.x, s.z, 0.35);
+        });
+        const from = { x: e.pos.x, z: e.pos.z };
+        e.pos.x = spots[real]!.x;
+        e.pos.z = spots[real]!.z;
+        ctx.bus.emit({ type: 'blinked', fromX: from.x, fromZ: from.z, toX: e.pos.x, toZ: e.pos.z });
+        break;
+      }
+      case 'dive': {
+        e.setPhase('attack', 1.3);
+        const a = ctx.rng.range(0, Math.PI * 2);
+        const target = { x: p.pos.x + Math.cos(a) * 3.2, z: p.pos.z + Math.sin(a) * 3.2 };
+        ctx.world.level.resolveCircle(target, e.radius);
+        e.lockDir.x = target.x;
+        e.lockDir.z = target.z;
+        ctx.bus.emit({ type: 'telegraph', kind: 'blink', x: target.x, z: target.z });
+        break;
+      }
+    }
+  }
+
+  private perform(e: Enemy, ctx: EnemyContext, dt: number, stage: number): void {
+    const p = ctx.world.player;
+    const sp = ctx.speedScale;
+    switch (e.attack as Attack) {
+      case 'chips': {
+        // two rings of chips, each with a gap facing you: slip through it
+        const times = [1.1, 0.45];
+        if (e.counter < 2 && e.phaseTime <= times[e.counter]!) {
+          const n = 22 + stage * 4;
+          const toward = Math.atan2(p.pos.z - e.pos.z, p.pos.x - e.pos.x) + (e.counter === 1 ? 0.6 : 0);
+          for (let i = 0; i < n; i++) {
+            const a = toward + (i / n) * Math.PI * 2;
+            if (Math.abs(Math.atan2(Math.sin(a - toward), Math.cos(a - toward))) < 0.45) continue;
+            ctx.combat.spawnEnemyBolt(e.pos.x, e.pos.z, a, 10.5 * sp, 0xe3b341);
+          }
+          e.counter += 1;
+        }
+        e.vel.x = damp(e.vel.x, 0, 8, dt);
+        e.vel.z = damp(e.vel.z, 0, 8, dt);
+        break;
+      }
+      case 'cards': {
+        // alternating fans of playing cards
+        e.timer -= dt;
+        if (e.timer <= 0 && e.counter < 3 + stage) {
+          e.timer = 0.32;
+          const base = this.aimAt(e, ctx, 16, 0.5) + (e.counter % 2 ? 0.12 : -0.12);
+          const n = 5 + stage;
+          for (let i = 0; i < n; i++) ctx.combat.spawnEnemyBolt(e.pos.x, e.pos.z, base + (i - (n - 1) / 2) * 0.16, 16 * sp, 0xefe3c4);
+          e.counter += 1;
+        }
+        break;
+      }
+      case 'charge': {
+        if (e.phaseTime > 0.75) {
+          e.vel.x = damp(e.vel.x, 0, 12, dt); // wind-up
+          e.vel.z = damp(e.vel.z, 0, 12, dt);
+        } else {
+          e.vel.x = e.lockDir.x * 21 * sp;
+          e.vel.z = e.lockDir.z * 21 * sp;
+          e.timer -= dt;
+          if (e.timer <= 0) {
+            e.timer = 0.16;
+            ctx.addHazard(e.pos.x, e.pos.z, 1.9, 0.9); // chip mines behind
+          }
+          if (e.blocked) {
+            // slammed into a wall: the whole room shakes
+            e.phaseTime = 0;
+            ctx.bus.emit({ type: 'explosion', x: e.pos.x, z: e.pos.z, radius: 2.2, color: 0xe3b341, hostile: true });
+          }
+        }
+        break;
+      }
+      case 'cherry': {
+        e.timer -= dt;
+        if (e.timer <= 0 && e.counter < 3) {
+          e.timer = 0.55;
+          const speed = 17 * sp;
+          const base = this.aimAt(e, ctx, speed, 0.85);
+          for (let i = 0; i < 5; i++) ctx.combat.spawnEnemyBolt(e.pos.x, e.pos.z, base + (i - 2) * 0.07, speed + i * 0.6, 0xd4202c);
+          e.counter += 1;
+        }
+        e.vel.x = damp(e.vel.x, 0, 8, dt);
+        e.vel.z = damp(e.vel.z, 0, 8, dt);
+        break;
+      }
+      case 'bar':
+      case 'jackpot':
+      case 'greenfire': {
+        e.timer -= dt;
+        if (e.timer <= 0) {
+          const jackpot = e.attack === 'jackpot';
+          const green = e.attack === 'greenfire';
+          e.timer = green ? 0.075 : 0.06;
+          const arms = green ? 3 : jackpot ? 5 : 4;
+          const turn = (green ? 0.36 : 0.19) * (e.id % 2 ? 1 : -1);
+          for (let a = 0; a < arms; a++) {
+            const angle = e.counter * turn + (a / arms) * Math.PI * 2;
+            ctx.combat.spawnEnemyBolt(e.pos.x, e.pos.z, angle, (green ? 9.5 : 12) * sp, green ? 0x7dff6b : jackpot ? 0xffd23f : 0x4dd2ff);
+          }
+          e.counter += 1;
+        }
+        e.vel.x = damp(e.vel.x, 0, 6, dt);
+        e.vel.z = damp(e.vel.z, 0, 6, dt);
+        break;
+      }
+      case 'dive': {
+        // vanish, then land next to the player with a slam ring
+        if (e.counter === 0 && e.phaseTime <= 0.65) {
+          e.counter = 1;
+          const from = { x: e.pos.x, z: e.pos.z };
+          e.pos.x = e.lockDir.x;
+          e.pos.z = e.lockDir.z;
+          ctx.bus.emit({ type: 'blinked', fromX: from.x, fromZ: from.z, toX: e.pos.x, toZ: e.pos.z });
+          const n = 14 + stage * 4;
+          for (let i = 0; i < n; i++) ctx.combat.spawnEnemyBolt(e.pos.x, e.pos.z, (i / n) * Math.PI * 2, 11 * sp, 0x7dff6b);
+          ctx.bus.emit({ type: 'explosion', x: e.pos.x, z: e.pos.z, radius: 2.6, color: 0x7dff6b, hostile: true });
+          if (dist(e.pos.x, e.pos.z, p.pos.x, p.pos.z) < 2.6 + p.radius) ctx.combat.hurtPlayer(e.pos.x, e.pos.z);
+        }
+        e.vel.x = 0;
+        e.vel.z = 0;
+        break;
+      }
+      default:
+        e.vel.x = damp(e.vel.x, 0, 8, dt);
+        e.vel.z = damp(e.vel.z, 0, 8, dt);
+    }
+    e.vel.x = clamp(e.vel.x, -30, 30);
+    e.vel.z = clamp(e.vel.z, -30, 30);
+  }
+}

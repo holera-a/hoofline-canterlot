@@ -114,6 +114,28 @@ Request: *make the graphics more cartoony.* Three cheap, global changes instead 
 * `post.ts` gets an `OutlinePass`: second derivative of the linearised depth buffer (flat floors give ~0, edges give lines). The composer owns a render target with a `DepthTexture`.
 * Palette, exposure, saturation, vignette and texture noise were retuned; domain code is untouched.
 
+## Day 10 — Sound, casino, Ukrainian, bosses (v0.7)
+
+Playtest feedback, in order: *music must be much more dynamic and aggressive · the casino must fill the screen and spin hard ·
+the head pokes into walls · slow-mo on cool kills · Ukrainian translation · cards do not match the reels · the party room prints
+money · the game is far too easy · the final boss melts · bosses on every floor · show my upgrades on the hero · the Lucky Streak
+panel is hard to see.*
+
+* **Music as data.** A track is a chart (drum strings, bass string, chord list, lead melody of chord-tone indices, a form of
+  4-bar sections). One engine plays all of them; intensity, alicorn mode and the last-apple heartbeat are parameters.
+  Checked offline with an `OfflineAudioContext` render (peak / RMS / NaN per track) because the container has no speakers.
+* **Casino.** Reels are long DOM strips moved by `translateY(calc(...var(--cell)))`, so the layout stays responsive; a per-reel
+  SVG `feGaussianBlur` gives vertical motion blur from the measured speed. Card n now comes from reel n (positional categories).
+* **Head clipping.** A physical head circle made the bot (and players) stick in door frames, so collision stays a circle and
+  the *view* slides the model back along its heading by ray casts. Lesson: fix visual problems visually.
+* **i18n without polluting the domain.** English stays where it was (the content tables) and is collected under stable keys;
+  Ukrainian is one flat file; a test compares keys and placeholders. Cyrillic needed fallback fonts (Yeseva One, PT Mono).
+* **Difficulty.** Enemies have ~50 % more health, react 2-3x faster, mages lead their shots. Two bot tests now run in god mode
+  (they measure level length / awareness, not survival); the bot learned to step aside when stuck.
+* **Economy.** The headless bot measured +1162 bits on the full party floor vs +30..73 on building floors; piñata loot was cut
+  to reach about +280.
+* **Bosses.** One strategy class with per-boss rotations; health scales with `playerPower(player)`.
+
 ## Technology decisions
 
 | Decision | Reason |

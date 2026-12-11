@@ -61,7 +61,9 @@ export type GameEvent =
   | { type: 'roundStarted'; round: number; total: number; label: string }
   | { type: 'rouletteSpin'; landed: PadColor }
   | { type: 'rouletteWin'; color: PadColor; bits: number; x: number; z: number }
-  | { type: 'bossAppeared'; name: string }
+  | { type: 'bossAppeared'; name: string; enemy: EnemyId }
+  /** A boss starts a named special attack (the HUD names it); `enrage` = a new stage. */
+  | { type: 'bossAttack'; enemy: EnemyId; attack: string; stage: number }
   | {
       type: 'levelCleared'; index: number; seconds: number; grade: Grade; bestCombo: number;
       damageTaken: number; kills: number;

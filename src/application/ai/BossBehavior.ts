@@ -36,7 +36,7 @@ export class BossBehavior implements EnemyBehavior {
       this.perform(e, ctx, dt, stage);
       if (e.phaseTime <= 0) {
         e.setPhase('move');
-        e.timer = Math.max(0.7, 2.8 - stage * 0.6);
+        e.timer = Math.max(0.5, 2.1 - stage * 0.5); // Discord does not rest for long
       }
       return;
     }

@@ -368,6 +368,12 @@ export class WebAudioEngine implements AudioPort {
     bus.on('roundStarted', () => this.arpeggio([523, 784], 0.1, 'square', 0.18));
     bus.on('rouletteSpin', () => { for (let i = 0; i < 8; i++) this.tone(900 - i * 40, 0.04, 'square', 0.1, undefined, i * 0.07); });
     bus.on('rouletteWin', () => this.arpeggio([784, 988, 1175, 1568], 0.06, 'triangle', 0.25));
+    bus.on('bossAttack', (e) => {
+      // a brass stab announces every special attack, a low growl a new stage
+      if (e.attack === 'enrage') { this.tone(70, 0.9, 'sawtooth', 0.4, 35); this.noise(0.6, 0.4, 800, 80); return; }
+      this.tone(330, 0.12, 'sawtooth', 0.18, 300);
+      this.tone(495, 0.18, 'square', 0.12, 470, 0.08);
+    });
     bus.on('bossAppeared', () => { this.tone(70, 1.6, 'sawtooth', 0.5, 40); this.tone(105, 1.6, 'sawtooth', 0.4, 60); });
     bus.on('casinoSpin', () => {
       // lever clunk + the motor whirring up

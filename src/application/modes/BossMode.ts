@@ -1,3 +1,4 @@
+import { bossHealthScale } from '../../domain/rules/bossScaling';
 import { msg } from '../../domain/i18n/msg';
 import { ENEMIES } from '../../domain/content/enemies';
 import { Enemy } from '../../domain/entities/Enemy';
@@ -12,13 +13,14 @@ export class BossMode implements LevelMode {
   setup(): void {
     const { world, bus } = this.s;
     // Quick runs use a much weaker Discord so the fight stays short.
-    const hpScale = world.spec.difficulty * (world.spec.rounds >= 3 ? 1 : 0.35);
+    // grows with the player's power: a fully upgraded pony still gets a real fight
+    const hpScale = world.spec.difficulty * (world.spec.rounds >= 3 ? 1 : 0.35) * bossHealthScale(world.player);
     const boss = new Enemy(world.newId(), ENEMIES.discord, 0, -10, hpScale);
     boss.alert = 'alerted';
     boss.timer = 2.5;
     world.enemies.push(boss);
     world.boss = boss;
-    bus.emit({ type: 'bossAppeared', name: ENEMIES.discord.name });
+    bus.emit({ type: 'bossAppeared', name: ENEMIES.discord.name, enemy: 'discord' });
   }
 
   update(): void {

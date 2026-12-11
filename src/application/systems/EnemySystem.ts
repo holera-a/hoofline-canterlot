@@ -6,6 +6,7 @@ import { SnipeBehavior } from '../ai/SnipeBehavior';
 import { SlamBehavior } from '../ai/SlamBehavior';
 import { BombBehavior } from '../ai/BombBehavior';
 import { BossBehavior } from '../ai/BossBehavior';
+import { MiniBossBehavior } from '../ai/MiniBossBehavior';
 import { ChargerBehavior } from '../ai/ChargerBehavior';
 import type { EnemyBehavior, EnemyContext } from '../ai/EnemyBehavior';
 import { RushBehavior } from '../ai/RushBehavior';
@@ -24,6 +25,7 @@ export class EnemySystem implements EnemyContext {
     shoot: new ShooterBehavior(),
     charge: new ChargerBehavior(),
     boss: new BossBehavior(),
+    miniboss: new MiniBossBehavior(),
     wander: new WanderBehavior(),
     bomb: new BombBehavior(),
     slam: new SlamBehavior(),
@@ -154,7 +156,7 @@ export class EnemySystem implements EnemyContext {
     e.knock.z *= decay;
     e.blocked = this.world.level.resolveCircle(e.pos, e.radius);
     const speed = Math.hypot(e.vel.x, e.vel.z);
-    if (speed > 0.6 && e.phase !== 'charge' && e.def.ai.kind !== 'boss') {
+    if (speed > 0.6 && e.phase !== 'charge' && e.def.ai.kind !== 'boss' && e.def.ai.kind !== 'miniboss') {
       e.facing.x = damp(e.facing.x, e.vel.x / speed, 12, dt);
       e.facing.z = damp(e.facing.z, e.vel.z / speed, 12, dt);
     }

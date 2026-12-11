@@ -35,6 +35,8 @@ interesting before you press anything.
 | Right button or `E` | Kick (knock-back, reflects enemy bolts) |
 | `1`-`5`, wheel, `Q` | Switch weapon |
 | `R` | Restart the run · `P`/`Esc` pause · `M` mute · `Enter` confirm |
+| `L` | Language: English / Українська (main menu and pause) |
+| Casino | `Space` spin · `Q`/`W`/`E` hold a reel · `1`-`3` pick a card · `B` second prize · `Enter` elevator |
 
 ## The game in one minute
 
@@ -43,6 +45,9 @@ interesting before you press anything.
 * **Clear levels** are procedurally generated buildings (BSP floor plans). Enemies guard rooms and patrol.
   They notice you by **sight or by noise** — a gunshot wakes the neighbours. Clear a **wing** to unlock the
   next VIP door and set a **checkpoint**.
+* Every building floor ends with a **floor boss** (Pit Boss, One-Armed Bandit, Queen Chrysalis) with its own
+  special attacks; the elevator opens only when it falls. Boss health grows with your power.
+* The game speaks **English and Ukrainian**; the soundtrack is synthesized live and follows the fight.
 * Die? **BUY IN** with bits to respawn at the checkpoint, or start over (`R`).
 * **FULL RUN** (each level 3-5 minutes) or **QUICK RUN** (~7 minutes total, same code, smaller levels).
 

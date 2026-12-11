@@ -15,6 +15,7 @@ const PLAYER_BLOOD = 0xc4161f;
 /** Blood colour of each creature (null = does not bleed: wood and candy). */
 const BLOOD: Record<EnemyId, number | null> = {
   drone: 0xb3131f, mage: 0xb3131f, bomber: 0xb3131f, guard: 0xb3131f, ursa: 0x8a1018, sniper: 0xb3131f, medic: 0xb3131f, windigo: 0x9fd8ff, wolf: null, pinata: null, goldPinata: null, discord: 0x6b3a1e,
+  pitBoss: 0xb3131f, bandit: null, chrysalis: 0x3fbf6a, decoy: null,
 };
 
 /**

@@ -167,3 +167,12 @@ zero console errors) rather than by unit tests.
 ## Notes for v0.6.1 (cartoon look)
 
 Purely infrastructure: `toon.ts` (banded diffuse lighting), `OutlinePass` in `post.ts` (depth-based ink lines), and retuned lighting/textures. The domain and application layers are unchanged.
+
+## Notes for v0.7
+
+* **Music**: `infrastructure/audio/MusicEngine.ts` (sequencer + synth voices, distorted buses, side-chain) and `tracks.ts` (songs as data). `AudioPort.setMusic` takes a `MusicState { track, intensity, alicorn, danger }`; `GameApp` picks the track from the phase and the floor theme.
+* **i18n**: `domain/i18n` holds the dictionaries as plain data (`en.ts` collects English from the content tables, `uk.ts` translates every key) and the pure template formatter with Ukrainian plural forms. `application/Locale` implements the `Translator` port; the language is saved in `SaveData.lang`, the browser language is read only in `main.ts`. Application code hands `Msg` keys (objectives, banners, upgrade texts) to the presentation, which renders them through `presentation/texts.ts`. `tests/i18n.test.ts` keeps both dictionaries in sync.
+* **Casino**: `CasinoView` animates reel strips, particles (`CoinShower`, 2D canvas) and cards; `CasinoSession` emits `casinoReelStopped` / `casinoResult` for the sounds. `evaluateSpin` returns positional categories, `matched` and `wildAs` so card n visibly comes from reel n.
+* **Elevator**: `RunSession` emits `elevatorEntered` and waits `ELEVATOR_CLOSE_TIME` before switching phase; `presentation/ElevatorTransition` animates the doors.
+* **Floor bosses**: `LevelSpec.boss`; `ClearMode` spawns it when the building is clear; `application/ai/MiniBossBehavior` (strategy `miniboss`) holds the attack rotations; `domain/rules/bossScaling` scales boss health with the player's power. The HUD names attacks from the `bossAttack` event.
+* **Game feel**: `TimeScale` decides on "cool kill" slow motion and emits `slowMotion`; the HUD vignette, audio whoosh and music dip listen to it. `infrastructure/three/outfit.ts` dresses the player model from `Player.mods`.

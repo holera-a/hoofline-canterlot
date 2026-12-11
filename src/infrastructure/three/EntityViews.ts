@@ -8,6 +8,7 @@ import type { WeaponId } from '../../domain/content/weapons';
 import type { Enemy } from '../../domain/entities/Enemy';
 import type { GameWorld } from '../../application/GameWorld';
 import { angleDiff } from '../../domain/math/geometry';
+import { PlayerOutfit } from './outfit';
 import { animateRig, buildEnemy, buildPlayer, buildWeaponModel, glowMaterial, type CreatureRig } from './models';
 
 const MAX_PROJECTILES = 600;
@@ -51,6 +52,8 @@ export class EntityViews {
   private weaponHolder = new Group();
   private weaponShown: WeaponId | null = null;
   private readonly halo: Mesh;
+  /** Upgrades worn by the hero (see outfit.ts). */
+  private readonly outfit: PlayerOutfit;
   private readonly boltGlow: InstancedMesh;
   private readonly enemies = new Map<number, EnemyView>();
   private readonly bolts: InstancedMesh;
@@ -69,6 +72,7 @@ export class EntityViews {
 
     this.weaponHolder.position.set(0.1, 2.0, 0);
     this.player.root.add(this.weaponHolder);
+    this.outfit = new PlayerOutfit(this.player, this.weaponHolder);
     this.halo = new Mesh(new TorusGeometry(1.1, 0.07, 6, 28), glowMaterial(0xffffff, 1.8));
     this.halo.rotation.x = Math.PI / 2;
     this.halo.position.y = 0.2;
@@ -190,6 +194,9 @@ export class EntityViews {
       this.weaponShown = p.current;
     }
     this.weaponHolder.position.set(0.9, 1.7 + Math.sin(t * 4) * 0.06, 0);
+    // the weapon in hand is shown bigger as it levels up
+    this.weaponHolder.scale.setScalar(1.25 + Math.min(5, p.weaponLevel(p.current) - 1) * 0.06);
+    this.outfit.update(p, t);
     this.weaponHolder.rotation.z = p.muzzle > 0 ? 0.35 * p.muzzle : 0;
   }
 

@@ -18,6 +18,9 @@ function arena() {
   w.godMode = true; // keep the player alive while behaviours are observed
   w.enemies.length = 0;
   w.pendingSpawns.length = 0;
+  // no floor boss and no VIP doors re-opening (which would rebuild the walls) during the observation
+  (w.spec as { boss: unknown }).boss = null;
+  for (const wing of w.level.wings) w.clearedWings.add(wing.id);
   w.level.colliders = []; // open field: line of sight and movement are unobstructed
   const add = (id: EnemyId, dx: number, dz: number, hpScale = 1): Enemy => {
     const e = new Enemy(w.newId(), ENEMIES[id], w.player.pos.x + dx, w.player.pos.z + dz, hpScale);
@@ -207,5 +210,54 @@ describe('story between floors', () => {
     expect(h.session.story?.id).toBe('epilogue');
     h.session.finishStory();
     expect(h.session.phase).toBe('victory');
+  });
+});
+
+describe('floor bosses', () => {
+  it('boss health grows with the player power (fresh pony = x1, capped at x4)', async () => {
+    const { bossHealthScale } = await import('../src/domain/rules/bossScaling');
+    const { Player } = await import('../src/domain/entities/Player');
+    const fresh = new Player();
+    expect(bossHealthScale(fresh)).toBeCloseTo(1, 5);
+    const strong = new Player();
+    strong.mods.damage = 2.2;
+    strong.mods.fireRate = 1.6;
+    strong.levelUpWeapon('horn', 3);
+    expect(bossHealthScale(strong)).toBeGreaterThan(2);
+    strong.mods.damage = 40;
+    expect(bossHealthScale(strong)).toBe(4);
+  });
+
+  for (const id of ['pitBoss', 'bandit', 'chrysalis'] as const) {
+    it(`${id}: announces and performs several different special attacks`, () => {
+      const { h, w, add, step } = arena();
+      const boss = add(id, 9, 0);
+      w.boss = boss;
+      boss.timer = 0.1;
+      step(14);
+      const attacks = new Set(h.events.filter((e) => e.type === 'bossAttack').map((e) => (e as { attack: string }).attack));
+      expect(attacks.size).toBeGreaterThanOrEqual(2);
+      const threats = h.count('enemyShot') + h.count('explosion') + h.count('enemySpawned') + h.count('blinked');
+      expect(threats).toBeGreaterThan(5);
+    });
+  }
+
+  it('the building floors have a boss; the elevator stays shut until it is dead', () => {
+    expect(specForLevel(1, 'full', 'gallery').boss).toBe('pitBoss');
+    expect(specForLevel(2, 'full', 'gallery').boss).toBe('bandit');
+    expect(specForLevel(4, 'full', 'gallery').boss).toBe('chrysalis');
+    const h = createHeadless();
+    h.session.startRun('quick', 9);
+    const w = h.session.world!;
+    w.phase = 'fighting';
+    for (const e of w.enemies) e.hp = 0;
+    h.session.update(1 / 60, idle);
+    h.session.update(1 / 60, idle);
+    expect(w.boss?.def.id).toBe('pitBoss');
+    expect(w.phase).toBe('fighting');
+    w.boss!.hp = 0;
+    h.session.update(1 / 60, idle);
+    h.session.update(1 / 60, idle);
+    expect(w.phase).toBe('cleared');
   });
 });

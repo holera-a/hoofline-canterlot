@@ -720,8 +720,99 @@ function buildMedic(): CreatureRig {
   return rig;
 }
 
+/** Pit Boss "Brass Knuckles": a huge earth pony bouncer in a waistcoat and bowler, brass knuckles glowing. */
+function buildPitBoss(): CreatureRig {
+  const rig = buildPony({
+    coat: 0x6a5240, coatRough: 0.75, mane: [0x1c1410, 0x3a2a20], eyes: 0x2a1a0a, vest: true, hat: true,
+    scale: 1.9, hoof: 0x1a120c, blood: 0xb3131f,
+  });
+  const brass = glowMaterial(0xffc857, 1.6);
+  for (const z of [0.45, -0.45]) rig.body.add(mesh(new TorusGeometry(0.16, 0.06, 6, 14), brass, 1, 1, 1, 1.0, 0.35, z).rotateY(Math.PI / 2));
+  const cigar = new Group();
+  cigar.add(mesh(CYL, std(0x5a3418, 0.8), 0.07, 0.5, 0.07, 0, 0, 0).rotateZ(Math.PI / 2));
+  cigar.add(ell(glowMaterial(0xff6a2a, 2.2), 0.08, 0.08, 0.08, 0.27, 0, 0));
+  cigar.position.set(0.9, 0.0, 0.2);
+  rig.head?.add(cigar);
+  return rig;
+}
+
+/** The One-Armed Bandit: a crimson slot cabinet on four stubby legs, three glowing reels for a face. */
+function buildBandit(): CreatureRig {
+  const root = new Group();
+  const body = new Group();
+  root.add(body);
+  const cab = std(0x8a1424, 0.45, 0.2);
+  const cabDark = std(0x4a0a12, 0.6, 0.2);
+  const brass = std(0xd8a838, 0.3, 0.85);
+  const bodyMaterials = [cab, cabDark, brass];
+  const gibs: GibPart[] = [];
+  const torso = new Group();
+  torso.add(outlined(mesh(BOX, cab, 1.6, 2.6, 2.4, 0, 2.1, 0)));
+  torso.add(mesh(BOX, brass, 1.7, 0.18, 2.5, 0, 3.45, 0));
+  torso.add(outlined(mesh(BOX, cabDark, 1.3, 0.7, 2.2, 0, 3.85, 0))); // marquee
+  const bulbs = glowMaterial(0xfff1b0, 2.2);
+  for (let i = 0; i < 5; i++) torso.add(ell(bulbs, 0.12, 0.12, 0.12, 0.68, 3.85, -0.8 + i * 0.4));
+  // the reels: the face of the machine, looking forward (+x)
+  const reelColors = [0xd4202c, 0x2f86b8, 0xf0b323];
+  const eyes: MeshBasicMaterial[] = [];
+  reelColors.forEach((c, i) => {
+    const z = (i - 1) * 0.7;
+    torso.add(mesh(BOX, std(0xf4efe2, 0.5), 0.1, 0.9, 0.6, 0.81, 2.45, z));
+    const sym = glowMaterial(c, 1.8);
+    eyes.push(sym);
+    torso.add(ell(sym, 0.08, 0.3, 0.3, 0.88, 2.45, z));
+  });
+  torso.add(mesh(BOX, brass, 0.14, 0.1, 2.1, 0.86, 1.85, 0)); // coin tray
+  body.add(torso);
+  gibs.push({ obj: torso, kind: 'torso' });
+  // the one arm: a lever with a red ball on the right side
+  const arm = new Group();
+  arm.add(mesh(CYL, std(0xbfbfbf, 0.25, 0.9), 0.12, 1.6, 0.12, 0, 0.8, 0));
+  arm.add(outlined(ell(std(0xc41a2a, 0.35), 0.42, 0.42, 0.42, 0, 1.65, 0)));
+  arm.position.set(0, 2.6, 1.3);
+  arm.rotation.x = -0.25;
+  body.add(arm);
+  gibs.push({ obj: arm, kind: 'limb' });
+  const legs: Group[] = [];
+  for (const [x, z] of [[0.55, 0.8], [0.55, -0.8], [-0.55, 0.8], [-0.55, -0.8]] as const) {
+    const pivot = new Group();
+    pivot.position.set(x, 0.85, z);
+    pivot.add(outlined(mesh(taper(0.22, 0.28, 0.85), brass, 1, 1, 1, 0, -0.4, 0)));
+    pivot.add(ell(cabDark, 0.5, 0.2, 0.42, 0.08, -0.82, 0));
+    body.add(pivot);
+    legs.push(pivot);
+    gibs.push({ obj: pivot, kind: 'limb' });
+  }
+  root.scale.setScalar(1.35);
+  return {
+    root, bodyMaterials, eyeMaterials: eyes, legs, wings: [], head: null, tail: null, body, hover: 0,
+    baseEyeColors: eyes.map((m) => m.color.clone()), gibs, blood: null,
+  };
+}
+
+/** Queen Chrysalis (and her mirror images): a tall changeling queen with a jagged crown and torn wings. */
+function buildChrysalis(): CreatureRig {
+  const rig = buildPony({
+    coat: 0x1a2026, coatRough: 0.35, coatMetal: 0.35, mane: [0x3fd0b8, 0x2a9a8a, 0x1f6a60], maneStyle: 'spiky',
+    eyes: 0x7dff6b, glowEyes: true, horn: 0x101a16, jaggedHorn: true, wings: { color: 0x7de8d0, opacity: 0.55 },
+    scale: 1.7, hover: 0.35, slim: true, holes: true, fangs: true, hoof: 0x0e1214, blood: 0x3fbf6a,
+  });
+  const crown = new Group();
+  const black = std(0x0c1012, 0.3, 0.6);
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 4 - 0.5) * 1.6;
+    crown.add(mesh(CONE, black, 0.12, 0.55 + (i === 2 ? 0.25 : 0), 0.12, Math.sin(a) * 0.05, 0.55, Math.sin(a) * 0.3).rotateX(a * 0.4));
+  }
+  crown.add(ell(glowMaterial(0x3fd0b8, 2), 0.12, 0.12, 0.12, 0.05, 0.62, 0));
+  rig.head?.add(crown);
+  return rig;
+}
+
 export function buildEnemy(id: EnemyId): CreatureRig {
   switch (id) {
+    case 'pitBoss': return buildPitBoss();
+    case 'bandit': return buildBandit();
+    case 'chrysalis': case 'decoy': return buildChrysalis();
     case 'guard': return buildGuard();
     case 'bomber': return buildBomber();
     case 'ursa': return buildUrsa();

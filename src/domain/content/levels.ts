@@ -36,24 +36,29 @@ export interface LevelSpec {
   readonly rounds: number;
   /** Multiplier for enemy health in this level (endless mode makes it grow). */
   readonly difficulty: number;
+  /** Floor boss that appears when the building is cleared (null = none). */
+  readonly boss: EnemyId | null;
+  /** QUICK run: shorter floors and weaker bosses. */
+  readonly quick: boolean;
 }
 
 const mix = (partial: Partial<Record<RegularEnemyId, number>>): Record<RegularEnemyId, number> => ({
   drone: 0, mage: 0, wolf: 0, bomber: 0, guard: 0, ursa: 0, sniper: 0, windigo: 0, medic: 0, ...partial,
 });
 
-const BASE: ReadonlyArray<Omit<LevelSpec, 'index' | 'difficulty' | 'kind' | 'theme' | 'name' | 'tagline'> & {
+const BASE: ReadonlyArray<Omit<LevelSpec, 'index' | 'difficulty' | 'kind' | 'theme' | 'name' | 'tagline' | 'boss' | 'quick'> & {
+  boss?: EnemyId;
   kind: LevelKind; theme: ThemeId; name: string; tagline: string;
 }> = [
   {
     kind: 'clear', theme: 'lobby', name: 'Canterlot Lobby',
     tagline: 'Welcome, high roller. Please check your hooves at the door.',
-    width: 64, height: 40, rooms: 10, wings: 3, budget: 40, mix: mix({ drone: 6, mage: 2, medic: 1 }), rounds: 0,
+    width: 82, height: 52, rooms: 10, wings: 3, budget: 46, boss: 'pitBoss', mix: mix({ drone: 6, mage: 2, medic: 1 }), rounds: 0,
   },
   {
     kind: 'clear', theme: 'slotHall', name: 'Slot Hall',
     tagline: 'A thousand machines, one lucky horseshoe.',
-    width: 72, height: 44, rooms: 12, wings: 3, budget: 72, mix: mix({ drone: 4, mage: 3, wolf: 1, bomber: 2, guard: 1, sniper: 2, medic: 1 }), rounds: 0,
+    width: 92, height: 58, rooms: 12, wings: 3, budget: 82, boss: 'bandit', mix: mix({ drone: 4, mage: 3, wolf: 1, bomber: 2, guard: 1, sniper: 2, medic: 1 }), rounds: 0,
   },
   {
     kind: 'gallery', theme: 'party', name: "Pinkie's Party Room",
@@ -63,7 +68,7 @@ const BASE: ReadonlyArray<Omit<LevelSpec, 'index' | 'difficulty' | 'kind' | 'the
   {
     kind: 'clear', theme: 'menagerie', name: "Discord's Menagerie",
     tagline: 'Every beast in Equestria is a guest. None of them paid.',
-    width: 80, height: 48, rooms: 14, wings: 4, budget: 120, mix: mix({ drone: 3, mage: 3, wolf: 2, bomber: 3, guard: 2, ursa: 1, sniper: 2, windigo: 3, medic: 2 }), rounds: 0,
+    width: 104, height: 64, rooms: 14, wings: 4, budget: 136, boss: 'chrysalis', mix: mix({ drone: 3, mage: 3, wolf: 2, bomber: 3, guard: 2, ursa: 1, sniper: 2, windigo: 3, medic: 2 }), rounds: 0,
   },
   {
     kind: 'boss', theme: 'vault', name: "Discord's Vault",
@@ -90,6 +95,8 @@ export function specForLevel(index: number, mode: RunMode, activity: 'gallery' |
   const quick = mode === 'quick';
   return {
     ...base,
+    boss: base.boss ?? null,
+    quick,
     index,
     difficulty,
     rooms: quick && base.kind === 'clear' ? Math.max(4, Math.round(base.rooms * 0.45)) : base.rooms,

@@ -101,17 +101,37 @@ button { font: inherit; }
 .buff { padding: 5px 12px 7px; min-width: 210px; text-align: right; border: 1px solid var(--c); border-right-width: 5px; background: rgba(14, 9, 7, 0.9); font-weight: 700; font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--c); animation: slidein 0.25s; }
 .buff i { display: block; height: 2px; margin-top: 4px; background: var(--c); transform-origin: left; }
 @keyframes slidein { from { transform: translateX(40px); opacity: 0; } }
-.lucky { padding: 9px 13px 8px; text-align: center; transition: transform 0.2s; }
-.lucky-title { font-family: var(--pixel); font-size: 12px; letter-spacing: 0.2em; color: var(--gold); margin-bottom: 7px; }
-.lucky-reels { display: flex; gap: 5px; justify-content: center; padding: 5px; background: #050302; border: 1px solid var(--brass-dim); }
-.reel { width: 62px; height: 62px; padding: 6px; background: linear-gradient(#f6ecd0, #d9c79a 50%, #f6ecd0); border: 1px solid #000; overflow: hidden; box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.45), inset 0 -3px 8px rgba(0, 0, 0, 0.35); }
-.reel svg { width: 100%; height: 100%; }
-.reel.land { animation: land 0.25s ease-out; }
-@keyframes land { 0% { transform: translateY(-14px); } 100% { transform: none; } }
-.lucky.spinning .reel { filter: blur(1.2px); }
-.lucky-caption { margin-top: 6px; font-family: var(--type); font-size: 12px; opacity: 0.8; min-height: 14px; }
-.lucky.pair { border-color: var(--gold); }
-.lucky.jackpot, .lucky.alicorn { animation: jackpot 0.3s 4 alternate; border-color: #fff; }
+/* ---- LUCKY STREAK: a little slot cabinet in the corner. Big reels that really roll,
+   chasing bulbs, and loud wins (pair = gold pulse, triple = flashing shake, alicorn = rainbow). */
+.lucky { position: relative; padding: 12px 16px 10px; text-align: center; background: linear-gradient(160deg, #5a1420, #2a0a10 60%, #1a0608); border: 2px solid var(--brass); border-radius: 14px 14px 6px 6px;
+  box-shadow: 0 0 0 4px rgba(14, 8, 6, 0.9), 0 0 0 5px var(--brass-dim), 0 10px 30px rgba(0, 0, 0, 0.6), 0 0 26px rgba(227, 179, 65, 0.25); --chase: 1.4s; }
+.lucky::after { display: none; }
+.lucky.hot { --chase: 0.55s; }
+.lucky.spinning { --chase: 0.3s; }
+.lucky-bulbs { position: absolute; inset: 4px; pointer-events: none; display: flex; flex-wrap: wrap; justify-content: space-between; align-content: space-between; }
+.lucky-bulbs i { flex: 0 0 11.11%; height: 7px; display: flex; justify-content: center; }
+.lucky-bulbs i::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #5a3a1a;
+  animation: chase var(--chase) steps(1) infinite; animation-delay: calc(var(--i) * var(--chase) / -6); }
+.lucky.jackpot .lucky-bulbs i::before, .lucky.alicorn .lucky-bulbs i::before { animation: allflash 0.16s steps(1) infinite; }
+.lucky-title { position: relative; font-family: var(--pixel); font-size: 17px; letter-spacing: 0.18em; color: var(--gold); margin: 2px 0 8px; text-shadow: 0 0 12px rgba(227, 179, 65, 0.7), 2px 2px 0 #000; animation: signhum 3.2s infinite; }
+.lucky-reels { position: relative; display: flex; gap: 6px; justify-content: center; padding: 6px; background: #050302; border: 2px solid #000; box-shadow: inset 0 0 0 2px var(--brass-dim); }
+.lucky-reels::after { content: ''; position: absolute; left: 4px; right: 4px; top: 50%; height: 2px; background: rgba(168, 30, 43, 0.55); pointer-events: none; }
+.reel { position: relative; width: 82px; height: 82px; padding: 8px; background: linear-gradient(90deg, #cdb98a, #fbf4e0 35%, #fbf4e0 65%, #cdb98a); border: 1px solid #000; overflow: hidden; box-shadow: inset 0 10px 12px -6px rgba(0, 0, 0, 0.7), inset 0 -10px 12px -6px rgba(0, 0, 0, 0.7); }
+.reel svg { width: 100%; height: 100%; display: block; }
+.reel.rolling svg { animation: reelroll 0.08s linear infinite; filter: blur(0.6px); }
+@keyframes reelroll { from { transform: translateY(-70%) scaleY(1.25); } to { transform: translateY(70%) scaleY(1.25); } }
+.reel.land { animation: lland 0.32s cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes lland { 0% { transform: translateY(-12px); box-shadow: inset 0 0 0 3px #fff3c4; } 60% { transform: translateY(3px); } 100% { transform: none; } }
+.lucky-caption { margin-top: 7px; font-family: var(--disp); font-weight: 600; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cream); min-height: 17px; }
+.lucky.won.pair { animation: lpair 0.5s ease-out 2; }
+.lucky.pair .lucky-caption { color: var(--gold); }
+@keyframes lpair { 50% { box-shadow: 0 0 0 4px rgba(14, 8, 6, 0.9), 0 0 0 5px var(--gold), 0 0 50px 10px rgba(227, 179, 65, 0.8); transform: scale(1.06); } }
+.lucky.won.jackpot { animation: ljack 0.12s steps(2) 10, lpair 0.6s ease-out 2; }
+.lucky.jackpot .lucky-caption { color: #ff6a5a; font-size: 18px; }
+@keyframes ljack { 0% { transform: translate(-4px, 2px) rotate(-1deg); } 100% { transform: translate(4px, -2px) rotate(1deg); } }
+.lucky.won.alicorn { animation: ljack 0.12s steps(2) 14, rainbowglow 0.6s linear 6; }
+.lucky.alicorn .lucky-caption { background: linear-gradient(90deg, #ff5a5a, #ffd23f, #7dff6b, #4dd2ff, #b96bff); -webkit-background-clip: text; background-clip: text; color: transparent; font-size: 18px; }
+.lucky.won .reel { box-shadow: inset 0 0 0 3px var(--gold), inset 0 0 20px rgba(227, 179, 65, 0.6); }
 .lucky.alicorn-mode { animation: rainbowglow 1s linear infinite; border-color: #ff6a8e; }
 @keyframes jackpot { to { transform: scale(1.1); } }
 @keyframes rainbowglow { to { filter: hue-rotate(360deg); } }

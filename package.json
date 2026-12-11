@@ -1,6 +1,6 @@
 {
   "name": "hoofline-canterlot",
-  "version": "0.1.0",
+  "version": "0.7.0",
   "description": "Hoofline Canterlot: a neon top-down shooter with a casino and My Little Pony lore (three.js). University semester project.",
   "scripts": {
     "dev": "vite --host",

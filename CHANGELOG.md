@@ -3,7 +3,7 @@
 All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](https://semver.org/).
 
-## [Unreleased] - 0.7.0 in progress: music and the Cashier's Cage
+## [0.7.0] - Sound, casino, Ukrainian, bosses
 
 ### Added
 - **New soundtrack engine** (`infrastructure/audio/MusicEngine.ts`, tracks as data in `tracks.ts`): synthesized tracks for the menu, story, casino, victory, game over, every location and the boss.
@@ -25,6 +25,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](ht
 - **Golden elevator transition** (`presentation/ElevatorTransition.ts`): stepping into the elevator closes two brass Art Deco doors (sunburst panels) over the screen, the car rides (floor dial needle sweeps, light bands pass through the seam, the car shakes), the bell rings and the doors open on the Cashier's Cage; leaving the casino plays it in reverse into the next floor. `RunSession` waits `ELEVATOR_CLOSE_TIME` (0.8 s) after the new `elevatorEntered` event before switching phase; new sound cues `liftDoors`, `liftRide`, `liftDing`.
 - **Flow-state music**: an acid 303-style line in every combat theme, a constant 16th ride once the fight is on, deeper side-chain pumping, the tempo leans forward up to +5 % with the combo, a heartbeat under the music on the last apple (`MusicState.danger`), fewer breakdowns in combat forms, and a fight never drops below a driving base intensity.
 - **More gameplay sounds**: a death sound for every enemy kind (changeling buzz, splintering timber, clattering armour, a dying roar, an icy shatter, piñata pop), rising combo stingers every 5 kills, a mechanical rack on weapon switch, spent shells after shotgun / SMG shots, a ringing clang when a bolt hits a Guard shield, a sharper alert stinger, a heavier dash.
+
+- **Floor bosses with special attacks** on every building floor (Lobby: Brass Knuckles the Pit Boss; Slot Hall: the One-Armed Bandit, a slot machine that spins its own reels to pick its attack; Menagerie: Queen Chrysalis with shooting mirror images). Each attack is named in the HUD; three stages each. The elevator opens only when the boss falls.
+- **Boss health scales with the player's power** (Discord too): `domain/rules/bossScaling.ts`; Discord also rests less between attacks.
+- **Upgrades are visible on the hero** (`infrastructure/three/outfit.ts`): horseshoes, horn rings, spring, cape, scarf, hoof wings, goggles, magnet, necklace, pocket watch, orbiting shields, apple brooches, blueprint scroll, weapon level rings; the floating weapon grows with its level.
+- **Lucky Streak panel redesign**: a small slot cabinet with chasing bulbs, bigger reels that roll, a pay line, and loud wins (gold pulse for a pair, flashing shake for a triple, rainbow for the alicorn).
+- **Roomier buildings**: Lobby 82x52, Slot Hall 92x58, Menagerie 104x64 (rooms and arenas are larger; enemy budgets +15 %).
 
 ### Changed
 - **Harder enemies** (the game was too easy): more health (drone 2, mage 3, wolf 6, guard 9, sniper 3, windigo 5, medic 4, Ursa 20, Discord 460), faster reactions (0.1-0.3 s after spotting you, wider field of view, 18 m sight range), mages fire 4-bolt bursts more often, faster and lead their target, snipers aim and reload faster, wolves wind up faster, windigos blink more often; the player's invulnerability after a hit is 0.9 s (was 1.2 s).
