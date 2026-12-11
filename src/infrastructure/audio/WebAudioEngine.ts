@@ -156,6 +156,7 @@ export class WebAudioEngine implements AudioPort {
     bus.on('enemyAlerted', () => this.throttle('alert', 0.25) && this.tone(880, 0.09, 'square', 0.09, 1175));
     bus.on('telegraph', (e) => {
       if (e.kind === 'charge') this.tone(110, 0.5, 'sawtooth', 0.22, 260);
+      else if (e.kind === 'fuse') this.tone(500, 0.9, 'square', 0.12, 1800);
       else if (e.kind === 'rain' || e.kind === 'summon') this.tone(200, 0.6, 'triangle', 0.25, 90);
       else this.tone(700, 0.18, 'sine', 0.14, 1100);
     });

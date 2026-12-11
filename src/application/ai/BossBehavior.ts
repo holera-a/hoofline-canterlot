@@ -20,6 +20,16 @@ export class BossBehavior implements EnemyBehavior {
     const stage: 1 | 2 | 3 = e.hp / e.maxHp > 0.66 ? 1 : e.hp / e.maxHp > 0.33 ? 2 : 3;
     this.hover(e, ctx, dt, stage);
 
+    if (stage > e.stageSeen) {
+      // Mercy at every stage change: a lucky apple falls and the boss pauses for a moment.
+      e.stageSeen = stage;
+      const p = ctx.world.player;
+      p.heal(1);
+      e.setPhase('move');
+      e.timer = 2.4;
+      ctx.bus.emit({ type: 'streakEffect', effect: 'heal', name: 'LUCKY APPLE', text: `Discord is rattled: stage ${stage}, +1 apple`, color: 0xe3b341, buff: null });
+    }
+
     if (e.phase === 'attack') {
       e.phaseTime -= dt;
       this.perform(e, ctx, dt, stage);

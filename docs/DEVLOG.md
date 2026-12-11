@@ -69,6 +69,20 @@ Feedback: *do not make it look like generic AI output; improve shooting effects,
   it exposed a hat that hid the whole head from above, mane strands that flared off the neck and near-black changelings.
 * **Flaky test:** the autopilot used `Math.random`; with a seeded RNG injected the test is deterministic.
 
+## Day 6 — Models and balance (v0.4)
+
+Feedback: *improve the models more, then gameplay and balance.*
+
+* **Models:** torso is now one lathe-turned body (`barrel()`), the neck is a curved tapered tube, hind legs are bent and
+  every creature gets an inverted-hull outline shell (`outlined()`; tagged `userData.outline` so shadows and the gore baker
+  skip it). The viewer scratch page again exposed problems early (hat size, near-black chitin).
+* **Gameplay:** two enemies that change how you move instead of only adding HP. The bomber forces you to prioritise targets
+  (hazard `owner` lets killing it defuse the blast). The guard forces flanking or kicking (`DamageOptions.ranged`).
+* **Bug found by a new test:** a bot got stuck for 15 simulated minutes. The cause was `roomAtPoint` defaulting to room 0 on
+  boundaries, so a VIP door could be unlocked only by a wing behind it. A solvability test over 120 seeds now guards this.
+* **Balance:** the perfect-aim bot clears levels 1-4 in 35-96 s and loses to the boss, so the boss got stage-change mercy
+  heals. A bot cannot judge human difficulty; real playtests stay on the roadmap.
+
 ## Technology decisions
 
 | Decision | Reason |

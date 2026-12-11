@@ -22,11 +22,12 @@ Legend: ✅ done · 🚧 in progress · ⬜ planned
 - ✅ New smooth creature models (ponies, changelings, timberwolf, piñata, Discord) and weapon models
 - ✅ Dismemberment, blood spray and persistent floor blood decals
 - ✅ Google Fonts (Bungee / Oswald / Special Elite) and a warm brass-and-crimson UI
+- ✅ Parasprite Bomber and Corrupted Royal Guard (v0.4), boss mercy heals, persisted mute
 - 🚧 Playtest and balance FULL RUN timing (target: 3-5 min per level for a human)
 - ⬜ Discord stage 3: rearrange the cover
 - ⬜ Reel **HOLD** buttons (pay bits to lock a reel before re-spinning)
 - ⬜ Character select: Unicorn / Pegasus / Earth pony passives
-- ⬜ More enemies: Ursa Minor (tank), Windigo, Parasprites
+- ⬜ More enemies: Ursa Minor (tank), Windigo
 - ⬜ Gamepad support
 - ⬜ Mobile / touch controls
 

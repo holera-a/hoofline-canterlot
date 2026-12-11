@@ -30,7 +30,7 @@ export type GameEvent =
     }
   | { type: 'enemySpawned'; enemy: EnemyId; x: number; z: number }
   | { type: 'enemyAlerted'; x: number; z: number }
-  | { type: 'telegraph'; kind: 'charge' | 'aim' | 'summon' | 'rain' | 'spiral'; x: number; z: number }
+  | { type: 'telegraph'; kind: 'charge' | 'aim' | 'summon' | 'rain' | 'spiral' | 'fuse'; x: number; z: number }
   | { type: 'playerHurt'; x: number; z: number; hp: number }
   | { type: 'shieldBlocked'; x: number; z: number }
   | { type: 'playerDied'; x: number; z: number }

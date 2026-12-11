@@ -11,6 +11,8 @@ export interface DamageOptions {
   dirX: number;
   dirZ: number;
   knock?: number;
+  /** Bolts and pellets can be stopped by a shield; kicks, dashes and explosions cannot. */
+  ranged?: boolean;
 }
 
 /**
@@ -28,6 +30,15 @@ export class CombatService {
 
   damageEnemy(enemy: Enemy, amount: number, opts: DamageOptions): boolean {
     if (!enemy.alive) return false;
+    const ai = enemy.def.ai;
+    if (opts.ranged && ai.kind === 'guard') {
+      // the shield covers the front: a bolt travelling against the guard's facing is mostly stopped
+      const f = enemy.facing;
+      if (opts.dirX * f.x + opts.dirZ * f.z < -0.35) {
+        amount *= ai.block;
+        this.bus.emit({ type: 'impact', x: enemy.pos.x + f.x * 1.1, z: enemy.pos.z + f.z * 1.1, color: 0xffe08a, wall: false });
+      }
+    }
     enemy.hp -= amount;
     enemy.flash = 0.12;
     const knock = opts.knock ?? 0;
@@ -46,6 +57,8 @@ export class CombatService {
   private killEnemy(enemy: Enemy, dirX: number, dirZ: number, heavy: boolean): void {
     const { world } = this;
     const player = world.player;
+    // a bomber that dies before its fuse burns down is defused
+    for (let i = world.hazards.length - 1; i >= 0; i--) if (world.hazards[i]!.owner === enemy.id) world.hazards.splice(i, 1);
     const points = world.combo.registerKill(enemy.def.score, player.mods.comboWindow);
     world.kills += 1;
     this.bus.emit({
@@ -72,6 +85,16 @@ export class CombatService {
       for (const b of world.projectiles) if (b.owner === 'enemy') b.dead = true;
     }
     this.onEnemyKilled(enemy);
+  }
+
+  /** A suicide attacker spends itself: no score, no loot, no combo (its fuse already did the damage). */
+  vanish(enemy: Enemy): void {
+    if (!enemy.alive) return;
+    enemy.hp = 0;
+    this.bus.emit({
+      type: 'enemyKilled', id: enemy.id, enemy: enemy.def.id, x: enemy.pos.x, z: enemy.pos.z, dirX: 0, dirZ: 0, heavy: true,
+      points: 0, combo: this.world.combo.count, multiplier: this.world.combo.multiplier,
+    });
   }
 
   /** Spawns coins; big amounts are split into at most 10 coins of higher value. */

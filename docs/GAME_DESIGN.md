@@ -116,11 +116,15 @@ Weapons 2-5 are unlocked in the casino (⭐ cards).
 | **Changeling Drone** | 1 | Rushes you around obstacles (BFS flow field) |
 | **Changeling Mage** | 2 | Keeps distance, fires 3-bolt bursts; horn glows first |
 | **Timberwolf** | 4 | Winds up (eyes flash), then charges in a straight line, rests |
+| **Parasprite Bomber** | 1 | Sprints at you; within ~3 units it lights a 0.95 s fuse and explodes (radius 3.4). Killing it first defuses it |
+| **Corrupted Royal Guard** | 6 | Shield held forward: ranged damage from the front is cut to 15 %. Kick, dash, explosions or a flank get full damage |
 | **Party Piñata / Golden Piñata** | 1 / 2 | Harmless; wander and bounce; bits + a lever pull when popped |
 | **Discord** | 360 | Boss, see §4 |
 
 All enemies have an **awareness state**: *idle* (stands guard), *patrol* (walks a route) or *alerted* (hunts you).
 Sight range is 15 units; noise radii: shot 15, kick 9, explosion 20, nearby death 8 (walls halve it).
+
+Boss mercy: each time Discord changes stage the player is healed by one apple and gets 2.4 s without attacks.
 
 ## 8. Scoring & combo
 

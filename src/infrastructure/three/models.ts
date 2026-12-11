@@ -4,7 +4,7 @@
  * of the level do the work. Creatures face +X in local space; the scene rotates them.
  */
 import {
-  BoxGeometry, BufferGeometry, CatmullRomCurve3, Color, ConeGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group,
+  BackSide, BoxGeometry, BufferGeometry, CatmullRomCurve3, LatheGeometry, Vector2, Color, ConeGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group,
   Material, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, SphereGeometry, Shape, TorusGeometry, TubeGeometry, Vector3,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -37,9 +37,8 @@ function mesh(geo: BufferGeometry, mat: Material, sx = 1, sy = 1, sz = 1, x = 0,
 const ell = (mat: Material, sx: number, sy: number, sz: number, x = 0, y = 0, z = 0): Mesh => mesh(SPH, mat, sx, sy, sz, x, y, z);
 
 /** A tube that tapers from radius r0 to r1 along the given points (mane locks, tails, tentacles). */
-function strand(points: ReadonlyArray<readonly [number, number, number]>, r0: number, r1: number, mat: Material, segs = 16): Mesh {
+function strand(points: ReadonlyArray<readonly [number, number, number]>, r0: number, r1: number, mat: Material, segs = 16, radial = 8): Mesh {
   const curve = new CatmullRomCurve3(points.map((p) => new Vector3(p[0], p[1], p[2])));
-  const radial = 8;
   const geo = new TubeGeometry(curve, segs, 1, radial, false);
   const pos = geo.attributes.position!;
   const c = new Vector3();
@@ -53,6 +52,31 @@ function strand(points: ReadonlyArray<readonly [number, number, number]>, r0: nu
   }
   geo.computeVertexNormals();
   return new Mesh(geo, mat);
+}
+
+const OUTLINE_MAT = new MeshBasicMaterial({ color: 0x120c09, side: BackSide });
+OUTLINE_MAT.onBeforeCompile = (sh) => {
+  sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed += normalize(normal) * 0.045;');
+};
+
+/** Adds a dark inverted-hull outline: ink lines make the creatures read against any floor from above. */
+function outlined<T extends Mesh>(m: T): T {
+  const shell = new Mesh(m.geometry, OUTLINE_MAT);
+  shell.userData.outline = true;
+  m.add(shell);
+  return m;
+}
+
+/** Smooth body of revolution along X (rump at -x, chest at +x). */
+function barrel(len: number, profile: (t: number) => number): BufferGeometry {
+  const pts: Vector2[] = [];
+  for (let i = 0; i <= 24; i++) {
+    const t = i / 24;
+    pts.push(new Vector2(Math.max(0.001, profile(t)), -len / 2 + len * t));
+  }
+  const geo = new LatheGeometry(pts, 28);
+  geo.rotateZ(-Math.PI / 2);
+  return geo;
 }
 
 const legGeo = new Map<string, CylinderGeometry>();
@@ -149,18 +173,21 @@ export function buildPony(o: PonyOptions): CreatureRig {
 
   // ---------------- torso (one group so it can fall as a single piece)
   const torso = new Group();
-  torso.add(ell(coat, 1.4, 0.78 * slim, 0.72 * slim, 0, 0.98, 0));
-  torso.add(ell(coat, 0.85, 0.88 * slim, 0.74 * slim, 0.48, 1.02, 0));
-  torso.add(ell(coat, 0.82, 0.84 * slim, 0.74 * slim, -0.48, 0.99, 0));
-  const neck = mesh(taper(0.2 * slim, 0.3 * slim, 0.62), coat, 1, 1, 1, 0.84, 1.36, 0);
-  neck.rotation.z = -0.52;
+  // one smooth barrel: deep chest, tucked waist, round rump
+  const trunk = outlined(new Mesh(barrel(1.9, (t) => Math.sqrt(Math.max(0, 1 - (2 * t - 1) ** 2)) ** 0.8 * (0.36 + 0.1 * t - 0.05 * Math.sin(t * 6.28)) * slim), coat));
+  trunk.scale.set(1, 1.08, 0.92);
+  trunk.position.set(0.02, 1.0, 0);
+  torso.add(trunk);
+  const neck = outlined(strand([[0.5, 1.15, 0], [0.72, 1.45, 0], [0.92, 1.76, 0], [1.04, 1.92, 0]], 0.3 * slim, 0.17 * slim, coat, 12, 14));
   torso.add(neck);
   if (o.vest) {
     const vest = mat(0x7a1424, 0.5);
-    torso.add(ell(vest, 0.55, 0.9, 0.8, 0.12, 1.0, 0));
+    const band = new Mesh(barrel(0.5, (t) => 0.495 * Math.pow(Math.max(0, 1 - (2 * t - 1) ** 6), 0.5) * slim), vest);
+    band.scale.set(1, 1.08, 0.92);
+    band.position.set(0.28, 1.0, 0);
+    torso.add(band);
     const gold = std(0xd8a838, 0.25, 0.9);
-    for (let i = 0; i < 3; i++) torso.add(ell(gold, 0.07, 0.07, 0.07, -0.1 + i * 0.2, 1.43, 0));
-    torso.add(mesh(new TorusGeometry(0.36, 0.025, 8, 28), gold, 1, 1, 1, 0.12, 1.0, 0).rotateY(Math.PI / 2));
+    for (let i = 0; i < 3; i++) torso.add(ell(gold, 0.07, 0.07, 0.07, 0.1 + i * 0.18, 1.5, 0));
   }
   if (o.cutie !== undefined) {
     const mark = std(o.cutie, 0.3, 0.2);
@@ -180,7 +207,7 @@ export function buildPony(o: PonyOptions): CreatureRig {
   } else {
     maneMats.forEach((m, i) => {
       const dz = (i - (maneMats.length - 1) / 2) * 0.05;
-      maneGroup.add(strand([[1.04, 1.86, dz], [0.88, 1.74, dz * 1.1], [0.68, 1.5, dz * 1.2], [0.42, 1.32, dz * 1.35], [0.2, 1.04, dz * 1.5]], 0.09, 0.025, m));
+      maneGroup.add(strand([[1.12, 2.16, dz], [0.94, 2.02, dz * 1.1], [0.74, 1.78, dz * 1.2], [0.48, 1.54, dz * 1.35], [0.2, 1.42, dz * 1.5]], 0.09, 0.025, m));
     });
   }
   torso.add(maneGroup);
@@ -192,11 +219,14 @@ export function buildPony(o: PonyOptions): CreatureRig {
   for (const [x, z] of [[0.55, 0.25], [0.55, -0.25], [-0.55, 0.25], [-0.55, -0.25]] as const) {
     const pivot = new Group();
     pivot.position.set(x, 0.72, z);
-    const r = 0.13 * slim;
-    pivot.add(mesh(taper(r, r * 0.72, 0.36), coat, 1, 1, 1, 0, -0.18, 0));
-    pivot.add(ell(coat, r * 1.5, r * 1.5, r * 1.5, 0, -0.36, 0));
-    pivot.add(mesh(taper(r * 0.7, r * 0.6, 0.3), coat, 1, 1, 1, 0, -0.5, 0));
-    pivot.add(mesh(taper(r * 0.85, r * 1.0, 0.1), hoofMat, 1, 1, 1, 0.01, -0.68, 0));
+    const r = 0.15 * slim;
+    const hind = x < 0;
+    const pts: Array<[number, number, number]> = hind
+      ? [[0, 0, 0], [-0.1, -0.2, 0], [0.03, -0.42, 0], [0, -0.58, 0]]
+      : [[0, 0, 0], [0.02, -0.26, 0], [0, -0.58, 0]];
+    pivot.add(outlined(strand(pts, r, r * 0.46, coat, 10, 10)));
+    pivot.add(ell(coat, r * 1.5, r * 1.3, r * 1.5, 0, -0.5, 0)); // fetlock
+    pivot.add(outlined(mesh(taper(r * 0.62, r * 0.78, 0.12), hoofMat, 1, 1, 1, 0.01, -0.64, 0)));
     if (o.holes) {
       const hole = std(0x0a0c0e, 0.9);
       for (let k = 0; k < 3; k++) pivot.add(mesh(CYL, hole, 0.085, r * 2.12, 0.085, 0, -0.18 - k * 0.15, 0).rotateX(Math.PI / 2));
@@ -208,10 +238,12 @@ export function buildPony(o: PonyOptions): CreatureRig {
 
   // ---------------- head
   const head = new Group();
-  head.position.set(1.04, 1.62, 0);
+  head.position.set(1.12, 1.9, 0);
   head.scale.setScalar(1.2); // big cartoon head: it has to read from straight above
-  head.add(ell(coat, 0.56, 0.5 * slim, 0.5 * slim, 0.08, 0, 0));
-  head.add(ell(coat, 0.4, 0.3 * slim, 0.34 * slim, 0.44, -0.13, 0));
+  head.add(outlined(ell(coat, 0.6, 0.54 * slim, 0.54 * slim, 0.08, 0, 0)));
+  head.add(outlined(ell(coat, 0.42, 0.32 * slim, 0.36 * slim, 0.46, -0.14, 0)));
+  head.add(ell(coat, 0.22, 0.3 * slim, 0.2, 0.28, -0.14, 0.2));
+  head.add(ell(coat, 0.22, 0.3 * slim, 0.2, 0.28, -0.14, -0.2)); // cheeks
   head.add(ell(std(0x1a1218, 0.5), 0.07, 0.06, 0.08, 0.64, -0.08, 0.1));
   head.add(ell(std(0x1a1218, 0.5), 0.07, 0.06, 0.08, 0.64, -0.08, -0.1));
   const eyeMats: MeshBasicMaterial[] = [];
@@ -267,8 +299,8 @@ export function buildPony(o: PonyOptions): CreatureRig {
     hat.add(mesh(CYL, felt, 0.26, 0.3, 0.26, 0, 0.17, 0));
     hat.add(mesh(CYL, felt, 0.46, 0.03, 0.46, 0, 0.02, 0));
     hat.add(mesh(CYL, std(0xb3222e, 0.45), 0.27, 0.07, 0.27, 0, 0.06, 0));
-    hat.position.set(-0.22, 0.27, 0.14); // jaunty: perched on the back of the head, off to one side
-    hat.rotation.set(-0.35, 0, 0.4);
+    hat.position.set(-0.1, 0.2, 0.2); // jaunty: perched on the back of the head, off to one side
+    hat.rotation.set(-0.5, 0, 0.7);
     head.add(hat);
   }
   body.add(head);
@@ -513,8 +545,57 @@ function buildDiscord(): CreatureRig {
   return { root, bodyMaterials, eyeMaterials: eyes, legs: [], wings, head, tail: null, body, hover: 0.8, baseEyeColors: eyes.map((m) => m.color.clone()), gibs, blood: 0x6b3a1e };
 }
 
+/** Parasprite bomber: a rust-coloured scrapper with a glowing blast sac strapped to its back. */
+function buildBomber(): CreatureRig {
+  const rig = buildPony({
+    coat: 0x6e3a26, coatRough: 0.55, mane: [0xe8792b, 0xb84a1c], maneStyle: 'spiky', eyes: 0xffb030, glowEyes: true,
+    wings: { color: 0xffd08a, opacity: 0.55 }, scale: 0.9, hover: 0.3, slim: true, fangs: true, hoof: 0x24150e, blood: 0xb3131f,
+  });
+  const sacMat = glowMaterial(0xff7a1f, 1.9);
+  const sac = new Group();
+  sac.add(ell(sacMat, 0.62, 0.55, 0.62, -0.05, 1.62, 0));
+  sac.add(mesh(new TorusGeometry(0.3, 0.05, 8, 20), std(0x2a1a12, 0.6), 1, 1, 1, -0.05, 1.5, 0).rotateX(Math.PI / 2));
+  for (const z of [0.3, -0.3]) sac.add(mesh(CYL, std(0x2a1a12, 0.6), 0.07, 0.9, 0.07, -0.05, 1.2, z).rotateZ(0.3));
+  rig.body.add(sac);
+  rig.gibs.push({ obj: sac, kind: 'torso' });
+  return rig;
+}
+
+/** Corrupted Royal Guard: white-and-gold armoured pony with a big round shield held in front. */
+function buildGuard(): CreatureRig {
+  const rig = buildPony({
+    coat: 0xdad3c4, coatRough: 0.5, mane: [0x8a1020, 0x5a0a14], eyes: 0xff3a2a, glowEyes: true, horn: undefined,
+    scale: 1.1, hoof: 0x3a2a14, blood: 0xb3131f,
+  });
+  const gold = std(0xd8a838, 0.3, 0.85);
+  const goldDark = std(0xa07a20, 0.4, 0.8);
+  // breastplate and helmet
+  const plate = new Mesh(barrel(0.7, (t) => 0.5 * Math.pow(Math.max(0, 1 - (2 * t - 1) ** 6), 0.5)), gold);
+  plate.scale.set(1, 1.08, 0.92);
+  plate.position.set(0.32, 1.0, 0);
+  rig.body.add(plate);
+  rig.gibs.push({ obj: plate, kind: 'torso' });
+  const helm = new Group();
+  helm.add(ell(gold, 0.74, 0.5, 0.66, 0.05, 0.22, 0));
+  helm.add(mesh(CONE, std(0x8a1020, 0.7), 0.12, 0.5, 0.3, -0.05, 0.62, 0)); // plume
+  helm.position.set(0, 0, 0);
+  rig.head!.add(helm);
+  // the shield
+  const shield = new Group();
+  shield.add(mesh(CYL, gold, 1.5, 0.12, 1.5, 0, 0, 0).rotateZ(Math.PI / 2));
+  shield.add(mesh(CYL, goldDark, 1.1, 0.16, 1.1, 0.03, 0, 0).rotateZ(Math.PI / 2));
+  shield.add(ell(gold, 0.3, 0.3, 0.3, 0.12, 0, 0));
+  shield.add(mesh(new TorusGeometry(0.75, 0.05, 8, 30), goldDark, 1, 1, 1, 0.02, 0, 0).rotateY(Math.PI / 2));
+  shield.position.set(1.55, 1.25, 0);
+  rig.body.add(shield);
+  rig.gibs.push({ obj: shield, kind: 'limb' });
+  return rig;
+}
+
 export function buildEnemy(id: EnemyId): CreatureRig {
   switch (id) {
+    case 'guard': return buildGuard();
+    case 'bomber': return buildBomber();
     case 'drone': return buildChangeling(false);
     case 'mage': return buildChangeling(true);
     case 'wolf': return buildWolf();

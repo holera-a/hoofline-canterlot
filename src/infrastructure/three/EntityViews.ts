@@ -49,7 +49,7 @@ export class EntityViews {
 
   constructor(scene: Scene, tracerTexture: Texture) {
     scene.add(this.group);
-    this.player.root.traverse((o) => { if (o instanceof Mesh) o.castShadow = true; });
+    this.player.root.traverse((o) => { if (o instanceof Mesh && !o.userData.outline) o.castShadow = true; });
     this.group.add(this.player.root);
 
     this.weaponHolder.position.set(0.1, 2.0, 0);
@@ -108,7 +108,7 @@ export class EntityViews {
     const bar = new Mesh(new BoxGeometry(1.6, 0.14, 0.14), glowMaterial(0xff2b6b, 1.5));
     const alertMark = new Mesh(new BoxGeometry(0.22, 0.7, 0.22), glowMaterial(0xff3a2a, 2.2));
     for (const m of [barBack, bar, alertMark]) m.visible = false;
-    rig.root.traverse((o) => { if (o instanceof Mesh) o.castShadow = true; });
+    rig.root.traverse((o) => { if (o instanceof Mesh && !o.userData.outline) o.castShadow = true; });
     this.group.add(rig.root, barBack, bar, alertMark);
     v = { rig, walk: Math.random() * 6, lastX: e.pos.x, lastZ: e.pos.z, heading: 0, shown: 0, bar, barBack, alertMark };
     this.enemies.set(e.id, v);

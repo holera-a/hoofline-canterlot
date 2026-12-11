@@ -3,6 +3,23 @@
 All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](https://semver.org/).
 
+## [0.4.0] - Models, new enemies, balance
+
+### Added
+- **Parasprite Bomber**: a fast, fragile bug that lights a fuse (orange flash and a hazard ring) when it gets close and then detonates. Shooting it before the fuse ends defuses the blast.
+- **Corrupted Royal Guard**: an armoured pony with a big gold shield. Ranged hits to the front deal only 15 % damage; kicks, dashes, explosions and shots from behind deal full damage. Frontal hits spark off the shield.
+- Boss mercy: every time Discord enters a new stage the player gets +1 apple (banner "LUCKY APPLE") and two seconds of breathing room.
+- The mute setting is now remembered between sessions.
+- Tests: wing-unlock solvability over 120 seeds, bomber fuse/defuse, guard shield.
+
+### Changed
+- Pony, changeling and mage models rebuilt around a smooth lathe-turned body, curved neck, bent hind legs, fetlocks, hooves, a vest and a smaller jaunty hat; every creature gets a dark inverted-hull outline for a readable silhouette.
+- Chromatic aberration reduced; scorch marks are warmer; changelings are no longer near-black.
+- Slot Hall and High Rollers' Lounge now include bombers and guards; the Lobby stays gentle.
+
+### Fixed
+- **Soft-lock in level generation**: when a door lay on a room boundary, `roomAtPoint` fell back to room 0, which could place a VIP door behind its own wing (about 5 % of seeds). It now falls back to the nearest room.
+
 ## [0.3.0] - Art direction, shooting VFX, UI redesign
 
 ### Added

@@ -214,7 +214,7 @@ export class Gore {
       part.obj.updateWorldMatrix(true, true);
       part.obj.traverse((o: Object3D) => {
         const m = o as Mesh;
-        if (!m.isMesh || !m.visible) return;
+        if (!m.isMesh || !m.visible || m.userData.outline) return;
         const g = m.geometry.clone();
         g.applyMatrix4(m.matrixWorld);
         add(m.material, g);

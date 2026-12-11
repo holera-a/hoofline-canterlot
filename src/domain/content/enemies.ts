@@ -2,12 +2,14 @@
  * Enemy definitions (data only). The `ai` field selects which behaviour
  * strategy (src/application/ai) controls the enemy.
  */
-export type EnemyId = 'drone' | 'mage' | 'wolf' | 'pinata' | 'goldPinata' | 'discord';
+export type EnemyId = 'drone' | 'mage' | 'wolf' | 'bomber' | 'guard' | 'pinata' | 'goldPinata' | 'discord';
 
 export type EnemyAiConfig =
   | { kind: 'rush' }
   | { kind: 'shoot'; keepMin: number; keepMax: number; fireEvery: number; burst: number; bulletSpeed: number }
   | { kind: 'charge'; chargeSpeed: number; windup: number; chargeTime: number; rest: number }
+  | { kind: 'guard'; /** Fraction of ranged damage that gets through the shield from the front. */ block: number }
+  | { kind: 'bomb'; trigger: number; fuse: number; radius: number }
   | { kind: 'boss' }
   | { kind: 'wander'; speed: number };
 
@@ -40,6 +42,14 @@ export const ENEMIES: Readonly<Record<EnemyId, EnemyDef>> = {
     id: 'wolf', name: 'Timberwolf', hp: 4, speed: 5.4, radius: 0.8, cost: 3,
     bits: [3, 6], score: 350, touchDamage: 1,
     ai: { kind: 'charge', chargeSpeed: 17, windup: 0.55, chargeTime: 0.7, rest: 0.9 },
+  },
+  guard: {
+    id: 'guard', name: 'Corrupted Royal Guard', hp: 6, speed: 4.3, radius: 0.8, cost: 4,
+    bits: [4, 7], score: 400, touchDamage: 1, ai: { kind: 'guard', block: 0.15 },
+  },
+  bomber: {
+    id: 'bomber', name: 'Parasprite Bomber', hp: 1, speed: 7.4, radius: 0.5, cost: 2,
+    bits: [2, 3], score: 150, touchDamage: 0, ai: { kind: 'bomb', trigger: 3.2, fuse: 0.95, radius: 3.4 },
   },
   pinata: {
     id: 'pinata', name: 'Party Pinata', hp: 1, speed: 4, radius: 0.65, cost: 0,

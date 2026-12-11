@@ -49,7 +49,7 @@ describe('BSP level generator', () => {
     expect(vip.length).toBeGreaterThan(0);
     expect(vip.every((d) => !d.open)).toBe(true);
     const before = level.connectivity().reached;
-    level.openDoor(vip[0]!.id);
+    for (const d of vip) level.openDoor(d.id);
     expect(level.connectivity().reached).toBeGreaterThan(before);
   });
 
@@ -68,5 +68,47 @@ describe('BSP level generator', () => {
     const quick = specForLevel(4, 'quick', 'gallery');
     expect(quick.budget).toBeLessThan(full.budget * 0.5);
     expect(quick.rooms).toBeLessThan(full.rooms);
+  });
+});
+
+describe('wing unlock order is always solvable', () => {
+  /** Simulates the player: clear every accessible wing, which opens the VIP doors it owns. */
+  function solvable(level: ReturnType<typeof generateLevel>): boolean {
+    const wingOf = (roomId: number): number => level.rooms[roomId]!.wing;
+    const start = wingOf(level.rooms.find((r) => r.entrance)!.id);
+    const accessible = new Set<number>([start]);
+    const opened = new Set<number>(level.doors.filter((d) => !d.vip).map((d) => d.id));
+    let changed = true;
+    while (changed) {
+      changed = false;
+      // every accessible wing gets cleared, which opens the VIP doors it unlocks
+      for (const d of level.doors) {
+        if (d.vip && d.unlockWing !== null && accessible.has(d.unlockWing) && !opened.has(d.id)) {
+          opened.add(d.id);
+          changed = true;
+        }
+      }
+      // wings next to an opened door of an accessible wing become accessible
+      for (const d of level.doors) {
+        if (!opened.has(d.id)) continue;
+        const [wa, wb] = [wingOf(d.rooms[0]), wingOf(d.rooms[1])];
+        if (accessible.has(wa) && !accessible.has(wb)) { accessible.add(wb); changed = true; }
+        if (accessible.has(wb) && !accessible.has(wa)) { accessible.add(wa); changed = true; }
+      }
+    }
+    return accessible.size === level.wings.length;
+  }
+
+  it('every wing can be reached for many seeds, levels and modes', () => {
+    const bad: string[] = [];
+    for (const mode of ['full', 'quick'] as const) {
+      for (const index of [1, 2, 4]) {
+        for (let seed = 1; seed <= 120; seed++) {
+          const level = generateLevel(specForLevel(index, mode, 'gallery'), createRng(seed));
+          if (!solvable(level)) bad.push(`${mode} L${index} seed ${seed}`);
+        }
+      }
+    }
+    expect(bad).toEqual([]);
   });
 });

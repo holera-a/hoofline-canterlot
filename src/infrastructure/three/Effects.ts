@@ -14,7 +14,7 @@ const PLAYER_BLOOD = 0xc4161f;
 
 /** Blood colour of each creature (null = does not bleed: wood and candy). */
 const BLOOD: Record<EnemyId, number | null> = {
-  drone: 0xb3131f, mage: 0xb3131f, wolf: null, pinata: null, goldPinata: null, discord: 0x6b3a1e,
+  drone: 0xb3131f, mage: 0xb3131f, bomber: 0xb3131f, guard: 0xb3131f, wolf: null, pinata: null, goldPinata: null, discord: 0x6b3a1e,
 };
 
 /**
@@ -173,7 +173,10 @@ export class Effects {
       p.burst(e.x, 1.3, e.z, 3, 0xff8a4a, 4, 0.08, 0.2, 1);
     });
     bus.on('enemyAlerted', (e) => p.ring(e.x, e.z, 1.4, 0xff5a3a, 0.35));
-    bus.on('telegraph', (e) => p.ring(e.x, e.z, e.kind === 'rain' ? 3 : 2.2, 0xffa43a, 0.4));
+    bus.on('telegraph', (e) => {
+      if (e.kind === 'fuse') sprites.flash('round', e.x, 1.5, e.z, 0, 0.8, 2.2, 0xff8a2a, 0.3, 1.6);
+      else p.ring(e.x, e.z, e.kind === 'rain' ? 3 : 2.2, 0xffa43a, 0.4);
+    });
     bus.on('playerHurt', (e) => {
       gore.spray(e.x, 1.3, e.z, rnd(-1, 1), rnd(-1, 1), 16, PLAYER_BLOOD, 1.1);
       gore.splat(e.x, e.z, 0.9, PLAYER_BLOOD, 0, 0, 6);
@@ -268,7 +271,7 @@ export class Effects {
     this.aberration *= Math.exp(-dt * 7);
     this.hueKick *= Math.exp(-dt * 4);
     u.uTime!.value = time;
-    u.uAberration!.value = 0.0007 + this.aberration + heat * 0.0012;
+    u.uAberration!.value = 0.0004 + this.aberration + heat * 0.0008;
     u.uHue!.value = Math.sin(time * 1.3) * this.hueKick;
     u.uWobble!.value = heat * 0.2;
     u.uSaturation!.value = 1.0 + heat * 0.12;

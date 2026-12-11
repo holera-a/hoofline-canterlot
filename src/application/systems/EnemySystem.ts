@@ -1,5 +1,6 @@
 import { Enemy } from '../../domain/entities/Enemy';
 import { damp, dist } from '../../domain/math/geometry';
+import { BombBehavior } from '../ai/BombBehavior';
 import { BossBehavior } from '../ai/BossBehavior';
 import { ChargerBehavior } from '../ai/ChargerBehavior';
 import type { EnemyBehavior, EnemyContext } from '../ai/EnemyBehavior';
@@ -20,6 +21,8 @@ export class EnemySystem implements EnemyContext {
     charge: new ChargerBehavior(),
     boss: new BossBehavior(),
     wander: new WanderBehavior(),
+    bomb: new BombBehavior(),
+    guard: new RushBehavior(),
   };
   private flowTimer = 0;
   readonly speedScale: number;
@@ -63,8 +66,8 @@ export class EnemySystem implements EnemyContext {
     this.world.pendingSpawns.push({ enemy: id, x, z, timer: delay, total: delay, alerted: true });
   }
 
-  addHazard(x: number, z: number, radius: number, delay: number): void {
-    this.world.hazards.push({ x, z, radius, timer: delay, total: delay });
+  addHazard(x: number, z: number, radius: number, delay: number, owner?: number): void {
+    this.world.hazards.push({ x, z, radius, timer: delay, total: delay, owner });
   }
 
   // ----------------------------------------------------------- main update

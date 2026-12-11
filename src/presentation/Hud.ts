@@ -96,9 +96,9 @@ export class Hud {
     bus.on('rouletteWin', (e) => this.popupAt(e.x, e.z, `+${e.bits} BITS`, '#e3b341', true));
     bus.on('comboBroken', () => this.reelCaption.classList.remove('hot'));
     bus.on('enemyKilled', (e) => {
-      const milestone = COMBO_CALLS[e.combo];
+      const milestone = e.points > 0 ? COMBO_CALLS[e.combo] : undefined;
       if (milestone) this.showBanner(milestone, `${e.combo} kills in a row`, '#e3b341');
-      this.popupAt(e.x, e.z, `+${e.points}`, e.multiplier >= 3 ? '#ffe14d' : '#ffffff', e.multiplier >= 5);
+      if (e.points > 0) this.popupAt(e.x, e.z, `+${e.points}`, e.multiplier >= 3 ? '#ffe14d' : '#ffffff', e.multiplier >= 5);
     });
     bus.on('playerHurt', () => {
       this.root.classList.remove('hurt');

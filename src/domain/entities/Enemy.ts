@@ -26,6 +26,8 @@ export class Enemy {
   blocked = false;
   /** Direction locked at the start of a charge. */
   readonly lockDir: Vec2 = { x: 1, z: 0 };
+  /** Boss: highest stage (1-3) reached so far; each new stage gives the player a breather. */
+  stageSeen = 1;
   /** Boss attack index. */
   pattern = 0;
   /** Name of the boss attack currently being performed. */

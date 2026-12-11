@@ -21,7 +21,7 @@ export interface EnemyContext {
   steer(e: Enemy, dirX: number, dirZ: number, speed: number, dt: number): void;
   /** Queue a telegraphed enemy spawn. */
   spawnEnemy(id: EnemyId, x: number, z: number, delay: number): void;
-  addHazard(x: number, z: number, radius: number, delay: number): void;
+  addHazard(x: number, z: number, radius: number, delay: number, owner?: number): void;
 }
 
 /**

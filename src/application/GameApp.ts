@@ -26,7 +26,9 @@ export class GameApp {
   private last = 0;
   private lastPointer = { x: 0, z: 0 };
 
-  constructor(private readonly deps: GameAppDeps) {}
+  constructor(private readonly deps: GameAppDeps) {
+    if (deps.session.save.muted) deps.audio.toggleMute(); // restore the saved preference
+  }
 
   /** Call once per animation frame with a millisecond timestamp. */
   frame(nowMs: number): void {
@@ -47,7 +49,7 @@ export class GameApp {
 
   private handleGlobalKeys(s: InputState): void {
     const { session, audio } = this.deps;
-    if (s.mute) audio.toggleMute();
+    if (s.mute) session.rememberMuted(audio.toggleMute());
     if (s.pause) session.togglePause();
     if (s.restart && !session.attract && (session.phase === 'level' || session.phase === 'gameOver' || session.phase === 'victory')) {
       session.startRun(session.mode);

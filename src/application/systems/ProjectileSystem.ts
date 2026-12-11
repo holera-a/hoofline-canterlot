@@ -92,7 +92,7 @@ export class ProjectileSystem {
         this.expire(b, true);
         return true;
       }
-      this.combat.damageEnemy(e, b.damage, { crit: b.crit, dirX, dirZ, knock: b.knock });
+      this.combat.damageEnemy(e, b.damage, { crit: b.crit, dirX, dirZ, knock: b.knock, ranged: true });
       if (b.pierceLeft <= 0) {
         b.dead = true;
         return true;

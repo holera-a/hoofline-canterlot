@@ -20,7 +20,10 @@ The casino pays out in **bits**, the pony currency. Lately the machines have bee
 slot-machine technicians while a Queen's lieutenants harvest love from every happy gambler.
 Discord tolerates them because they keep his tables full. Their mages cast green bolts; their
 drones swarm. **Timberwolves** from the Everfree Forest were hired as "security" (Discord thought
-that was funny).
+that was funny). **Parasprites**, once a harmless swarm, now work as the casino's "fireworks
+department": each one carries a glowing sac that goes off when it gets close. The **Royal Guard**
+ponies were brought down from the palace to "protect the house" and came back corrupted, shields
+polished and eyes empty.
 
 ## The protagonist
 

@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { ENEMIES } from '../src/domain/content/enemies';
+import { Enemy } from '../src/domain/entities/Enemy';
 import { createHeadless } from './helpers';
 
 describe('headless simulation (bot plays the game)', () => {
@@ -157,4 +159,72 @@ describe('full-length levels', () => {
     expect(tFull).toBeGreaterThan(55); // bot seconds; humans peek, retreat and replan -> 3-4 min
     expect(tFull).toBeGreaterThan(tQuick * 2);
   }, 120000);
+});
+
+describe('parasprite bomber', () => {
+  function setup() {
+    const h = createHeadless();
+    h.session.startRun('quick', 5);
+    const w = h.session.world!;
+    w.godMode = false;
+    w.phase = 'fighting';
+    w.enemies.length = 0;
+    w.pendingSpawns.length = 0;
+    // park the player in the open and put a bomber just inside its trigger range
+    const p = w.player;
+    const bomber = new Enemy(w.newId(), ENEMIES.bomber, p.pos.x + 2.5, p.pos.z, 1);
+    bomber.alert = 'alerted';
+    w.enemies.push(bomber);
+    return { h, w, bomber };
+  }
+  const idle = { moveX: 0, moveZ: 0, aimX: 0, aimZ: 0, fire: false, dash: false, kick: false, weaponSlot: null, weaponCycle: 0, swapWeapon: false };
+
+  it('lights a fuse when it gets close and blows up the spot it stopped on', () => {
+    const { h, w, bomber } = setup();
+    for (let i = 0; i < 20; i++) h.session.update(1 / 60, idle);
+    expect(bomber.phase).toBe('windup');
+    expect(w.hazards.some((hz) => hz.owner === bomber.id)).toBe(true);
+    const hp = w.player.hp;
+    for (let i = 0; i < 120; i++) h.session.update(1 / 60, idle);
+    expect(bomber.alive).toBe(false);
+    expect(w.hazards.length).toBe(0);
+    expect(w.player.hp).toBeLessThanOrEqual(hp); // standing in the blast hurts
+  });
+
+  it('killing it before the fuse burns down defuses it', () => {
+    const { h, w, bomber } = setup();
+    for (let i = 0; i < 20; i++) h.session.update(1 / 60, idle);
+    expect(w.hazards.length).toBe(1);
+    w.player.hp = 3;
+    // direct kill through the combat rules, as a bolt would
+    (h.session.sim as unknown as { combat: { damageEnemy: (e: Enemy, a: number, o: { dirX: number; dirZ: number }) => boolean } }).combat.damageEnemy(bomber, 5, { dirX: 1, dirZ: 0 });
+    expect(w.hazards.length).toBe(0);
+    for (let i = 0; i < 120; i++) h.session.update(1 / 60, idle);
+    expect(w.player.hp).toBe(3);
+  });
+});
+
+describe('corrupted royal guard', () => {
+  it('stops most ranged damage from the front, but not from behind, kicks or blasts', () => {
+    const h = createHeadless();
+    h.session.startRun('quick', 5);
+    const w = h.session.world!;
+    const combat = (h.session.sim as unknown as { combat: { damageEnemy: (e: Enemy, a: number, o: { dirX: number; dirZ: number; ranged?: boolean }) => boolean } }).combat;
+    const make = (): Enemy => {
+      const g = new Enemy(w.newId(), ENEMIES.guard, 0, 0, 1);
+      g.facing.x = -1; // looking towards -x, so a shot flying +x hits the shield
+      g.facing.z = 0;
+      w.enemies.push(g);
+      return g;
+    };
+    const front = make();
+    combat.damageEnemy(front, 1, { dirX: 1, dirZ: 0, ranged: true });
+    expect(front.hp).toBeCloseTo(6 - 0.15, 5);
+    const back = make();
+    combat.damageEnemy(back, 1, { dirX: -1, dirZ: 0, ranged: true });
+    expect(back.hp).toBe(5);
+    const kicked = make();
+    combat.damageEnemy(kicked, 1, { dirX: 1, dirZ: 0 }); // kicks / blasts are not "ranged"
+    expect(kicked.hp).toBe(5);
+  });
 });

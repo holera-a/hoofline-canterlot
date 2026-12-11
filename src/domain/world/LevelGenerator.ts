@@ -163,8 +163,18 @@ function tryBuilding(spec: LevelSpec, rng: Rng, withFurniture: boolean): { bluep
   walk(root);
 
   const roomAtPoint = (x: number, z: number): number => {
-    const r = rooms.find((rm) => x >= rm.rect.x0 && x <= rm.rect.x1 && z >= rm.rect.z0 && z <= rm.rect.z1);
-    return r ? r.id : 0;
+    const inside = rooms.find((rm) => x >= rm.rect.x0 && x <= rm.rect.x1 && z >= rm.rect.z0 && z <= rm.rect.z1);
+    if (inside) return inside.id;
+    // The probe point can land in the wall thickness next to a room; use the closest room (never "room 0").
+    let best = rooms[0]!;
+    let bestD = Infinity;
+    for (const rm of rooms) {
+      const dx = Math.max(rm.rect.x0 - x, 0, x - rm.rect.x1);
+      const dz = Math.max(rm.rect.z0 - z, 0, z - rm.rect.z1);
+      const d = dx * dx + dz * dz;
+      if (d < bestD) { bestD = d; best = rm; }
+    }
+    return best.id;
   };
   interface RawDoor { node: BspNode; a: number; b: number }
   const rawDoors: RawDoor[] = internals.map((node) => {
@@ -364,7 +374,7 @@ function placeEnemies(
   };
   const totalWeight = rooms.reduce((sum, r) => sum + weightOf(r), 0) || 1;
   const placements: EnemyPlacement[] = [];
-  const kinds: Array<'drone' | 'mage' | 'wolf'> = ['drone', 'mage', 'wolf'];
+  const kinds: Array<'drone' | 'mage' | 'wolf' | 'bomber' | 'guard'> = ['drone', 'mage', 'wolf', 'bomber', 'guard'];
 
   for (const room of rooms) {
     let budget = Math.round((spec.budget * weightOf(room)) / totalWeight);
@@ -378,7 +388,7 @@ function placeEnemies(
       if (!spot) continue;
       taken.push(spot);
       const patrol: Vec2[] = [];
-      if (id !== 'mage' && rng.chance(0.35)) {
+      if (id !== 'mage' && id !== 'bomber' && rng.chance(0.35)) {
         for (let i = 0; i < 2; i++) {
           const p = findFreeSpot(room.rect, props, doorCenters, [], rng);
           if (p) patrol.push(p);

@@ -14,7 +14,7 @@ const FxShader = {
   uniforms: {
     tDiffuse: { value: null },
     uTime: { value: 0 },
-    uAberration: { value: 0.0012 },
+    uAberration: { value: 0.0006 },
     uVignette: { value: 0.75 },
     uScan: { value: 0.0 },
     uHue: { value: 0 },
@@ -50,7 +50,7 @@ const FxShader = {
       vec2 uv = vUv;
       uv += uWobble * vec2(sin(uv.y * 14.0 + uTime * 2.6), cos(uv.x * 11.0 + uTime * 2.1)) * 0.006;
       vec2 d = uv - 0.5;
-      float ab = uAberration * (0.4 + dot(d, d) * 3.0);
+      float ab = uAberration * (0.4 + dot(d, d) * 2.0);
       vec3 col;
       col.r = texture2D(tDiffuse, uv + d * ab).r;
       col.g = texture2D(tDiffuse, uv).g;

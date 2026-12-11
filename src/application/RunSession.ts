@@ -224,6 +224,12 @@ export class RunSession {
     }
   }
 
+  /** Remembers the sound preference between visits. */
+  rememberMuted(muted: boolean): void {
+    this.save.muted = muted;
+    this.repo.save(this.save);
+  }
+
   // -------------------------------------------------------------- internals
   private unlockAllWeapons(): void {
     for (const id of WEAPON_ORDER) this.player.unlockWeapon(id);

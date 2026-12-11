@@ -117,7 +117,8 @@ anything interested subscribes. Adding a new reaction (say, a controller rumble)
 | **State machine** | `RunSession` phases, `CasinoSession` phases, enemy phases |
 | **Data-driven design** | `domain/content/*` tables: weapons, enemies, upgrades, levels, themes, buffs |
 | **Object pool** | `infrastructure/three/particles.ts` (ring buffers + `InstancedMesh`) |
-| **Composite / Flyweight (rendering)** | `models.ts` builds creatures from tagged parts; `Gore.ts` bakes torn-off parts into a few merged meshes per material |
+| **Composite / Flyweight (rendering)** | `models.ts` builds creatures from tagged parts; `Gore.ts` bakes torn-off parts into a few merged meshes per material; outline shells (`userData.outline`) are skipped by shadows and by the gore baker |
+| **Decorator-like rule in the combat service** | `CombatService.damageEnemy` modifies damage by enemy AI config (`guard` shield uses `DamageOptions.ranged` and the facing vector); `BombBehavior` registers hazards with an `owner` so `killEnemy` can defuse them |
 | **Facade** | `LevelSimulation` hides ~8 systems behind `update()` |
 | **Recursion** | BSP level generator |
 

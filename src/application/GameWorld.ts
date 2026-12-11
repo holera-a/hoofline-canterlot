@@ -32,6 +32,8 @@ export interface Hazard {
   radius: number;
   timer: number;
   total: number;
+  /** Enemy that lit this fuse; killing the enemy defuses it. */
+  owner?: number;
 }
 
 /** A roulette bet pad. */
