@@ -16,6 +16,22 @@ npm install
 npm run dev          # http://localhost:5173
 ```
 
+### Windows
+
+Download `HooflineCanterlot-<version>-win64.zip` from the GitHub **Releases** page, unzip it anywhere
+and run `Hoofline Canterlot.exe` (`F11` toggles full screen). Windows SmartScreen may warn about an
+unsigned app: *More info → Run anyway*.
+
+To build it yourself (works on Linux/macOS too, no Wine needed):
+
+```bash
+npm run build
+npm run package:win   # -> release/Hoofline Canterlot-win32-x64/
+```
+
+The desktop shell (`desktop/main.cjs`) is a small Electron window that serves the web build through a
+private `app://` protocol, so the game runs exactly as in the browser.
+
 | URL parameter | Effect |
 |---|---|
 | `?demo` | Cheat keys for showing the game: `F1` god mode, `F2` all weapons, `F3` clear level, `F4` +300 bits, `Shift+F4` heal |

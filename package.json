@@ -8,7 +8,8 @@
     "preview": "vite preview --host",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "package:win": "node scripts/package-win.mjs"
   },
   "keywords": [
     "three.js",
@@ -29,8 +30,10 @@
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "@electron/packager": "^18.3.6",
     "@types/node": "^26.6.12",
     "@types/three": "^0.187.0",
+    "electron": "^33.2.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
