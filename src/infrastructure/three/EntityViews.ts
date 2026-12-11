@@ -1,0 +1,268 @@
+import {
+  AdditiveBlending, BoxGeometry, Color, DoubleSide, Group, InstancedMesh, Mesh, MeshBasicMaterial, Object3D,
+  RingGeometry, Scene, TorusGeometry, CylinderGeometry,
+} from 'three';
+import type { EnemyId } from '../../domain/content/enemies';
+import type { WeaponId } from '../../domain/content/weapons';
+import type { Enemy } from '../../domain/entities/Enemy';
+import type { GameWorld } from '../../application/GameWorld';
+import { angleDiff } from '../../domain/math/geometry';
+import { animateRig, buildEnemy, buildPlayer, buildWeaponModel, glowMaterial, type CreatureRig } from './models';
+
+const MAX_PROJECTILES = 600;
+const MAX_PICKUPS = 400;
+
+interface EnemyView {
+  rig: CreatureRig;
+  walk: number;
+  lastX: number;
+  lastZ: number;
+  heading: number;
+  shown: number; // 0..1 fade/pop scale for line-of-sight reveal
+  bar: Mesh;
+  barBack: Mesh;
+  alertMark: Mesh;
+}
+
+/** Draws every moving thing of the current world: player, enemies, bolts, coins, spawn/hazard rings. */
+export class EntityViews {
+  readonly group = new Group();
+  private readonly player = buildPlayer();
+  private playerHeading = 0;
+  private playerWalk = 0;
+  private readonly weaponModels = new Map<WeaponId, Group>();
+  private weaponHolder = new Group();
+  private weaponShown: WeaponId | null = null;
+  private readonly halo: Mesh;
+  private readonly enemies = new Map<number, EnemyView>();
+  private readonly bolts: InstancedMesh;
+  private readonly coins: InstancedMesh;
+  private readonly warnRings: Mesh[] = [];
+  private readonly dummy = new Object3D();
+  private readonly color = new Color();
+  /** Enemies that are in view of the player are drawn; others stay hidden (Hotline Miami fog of war). */
+  hideOutOfSight = true;
+
+  constructor(scene: Scene) {
+    scene.add(this.group);
+    this.group.add(this.player.root);
+
+    this.weaponHolder.position.set(0.1, 2.0, 0);
+    this.player.root.add(this.weaponHolder);
+    this.halo = new Mesh(new TorusGeometry(1.1, 0.07, 6, 28), glowMaterial(0xffffff, 1.8));
+    this.halo.rotation.x = Math.PI / 2;
+    this.halo.position.y = 0.2;
+    this.group.add(this.halo);
+
+    const boltMat = new MeshBasicMaterial({ toneMapped: false });
+    this.bolts = new InstancedMesh(new BoxGeometry(1, 0.28, 0.28), boltMat, MAX_PROJECTILES);
+    this.bolts.frustumCulled = false;
+    this.bolts.count = 0;
+    const coinMat = new MeshBasicMaterial({ color: new Color(0xffd23f).multiplyScalar(1.8), toneMapped: false });
+    this.coins = new InstancedMesh(new CylinderGeometry(0.34, 0.34, 0.1, 10), coinMat, MAX_PICKUPS);
+    this.coins.frustumCulled = false;
+    this.coins.count = 0;
+    this.group.add(this.bolts, this.coins);
+
+    const ringGeo = new RingGeometry(0.9, 1, 36);
+    ringGeo.rotateX(-Math.PI / 2);
+    for (let i = 0; i < 40; i++) {
+      const m = new Mesh(ringGeo, new MeshBasicMaterial({ transparent: true, depthWrite: false, side: DoubleSide, toneMapped: false, blending: AdditiveBlending }));
+      m.visible = false;
+      this.group.add(m);
+      this.warnRings.push(m);
+    }
+  }
+
+  /** Clears everything tied to a previous world. */
+  reset(): void {
+    for (const v of this.enemies.values()) v.rig.root.removeFromParent();
+    this.enemies.clear();
+  }
+
+  get playerRig(): CreatureRig {
+    return this.player;
+  }
+
+  private getEnemyView(e: Enemy): EnemyView {
+    let v = this.enemies.get(e.id);
+    if (v) return v;
+    const rig = buildEnemy(e.def.id as EnemyId);
+    const barBack = new Mesh(new BoxGeometry(1.6, 0.12, 0.12), new MeshBasicMaterial({ color: 0x220018, toneMapped: false }));
+    const bar = new Mesh(new BoxGeometry(1.6, 0.14, 0.14), glowMaterial(0xff2b6b, 1.5));
+    const alertMark = new Mesh(new BoxGeometry(0.22, 0.7, 0.22), glowMaterial(0xff3a2a, 2.2));
+    for (const m of [barBack, bar, alertMark]) m.visible = false;
+    this.group.add(rig.root, barBack, bar, alertMark);
+    v = { rig, walk: Math.random() * 6, lastX: e.pos.x, lastZ: e.pos.z, heading: 0, shown: 0, bar, barBack, alertMark };
+    this.enemies.set(e.id, v);
+    return v;
+  }
+
+  update(world: GameWorld, t: number, dt: number, showPlayer: boolean): void {
+    this.updatePlayer(world, t, dt, showPlayer);
+    this.updateEnemies(world, t, dt);
+    this.updateBolts(world, t);
+    this.updateCoins(world, t);
+    this.updateRings(world, t);
+  }
+
+  // ---------------------------------------------------------------- player
+  private updatePlayer(world: GameWorld, t: number, dt: number, show: boolean): void {
+    const p = world.player;
+    const rig = this.player;
+    rig.root.visible = show;
+    this.halo.visible = show && (p.invincible || p.hasBuff('fury'));
+    if (!show) return;
+    const speed = Math.hypot(p.vel.x, p.vel.z);
+    this.playerWalk += dt * (4 + speed * 1.1);
+    const targetHeading = -p.aim; // rotation.y turns +X toward -Z
+    this.playerHeading += angleDiff(this.playerHeading, targetHeading) * Math.min(1, dt * 18);
+    rig.root.position.set(p.pos.x, 0, p.pos.z);
+    rig.root.rotation.y = this.playerHeading;
+    const blink = p.invulnerable > 0 && p.dashTime <= 0 && Math.floor(t * 20) % 2 === 0;
+    rig.root.visible = !blink;
+    // dash = stretched, kick = lunge forward
+    const stretch = p.dashTime > 0 ? 1.35 : 1;
+    rig.root.scale.set(1.05 * stretch, 1.05 / (stretch * 0.9 + 0.1), 1.05);
+    if (p.kickAnim > 0) rig.body.position.x = 0.5 * (p.kickAnim / 0.22);
+    else rig.body.position.x = 0;
+    animateRig(rig, t, speed, this.playerWalk, p.muzzle > 0 ? 0.25 : 0, 0, p.muzzle);
+
+    if (p.hasBuff('alicorn')) {
+      this.halo.visible = true;
+      (this.halo.material as MeshBasicMaterial).color.setHSL((t * 0.8) % 1, 1, 0.6).multiplyScalar(2);
+    } else {
+      (this.halo.material as MeshBasicMaterial).color.setHex(0xffd23f).multiplyScalar(1.8);
+    }
+    this.halo.position.set(p.pos.x, 0.2, p.pos.z);
+    this.halo.scale.setScalar(1 + Math.sin(t * 8) * 0.06);
+
+    if (this.weaponShown !== p.current) {
+      this.weaponHolder.clear();
+      let model = this.weaponModels.get(p.current);
+      if (!model) {
+        model = buildWeaponModel(p.current);
+        this.weaponModels.set(p.current, model);
+      }
+      this.weaponHolder.add(model);
+      this.weaponShown = p.current;
+    }
+    this.weaponHolder.position.set(0.9, 1.7 + Math.sin(t * 4) * 0.06, 0);
+    this.weaponHolder.rotation.z = p.muzzle > 0 ? 0.35 * p.muzzle : 0;
+  }
+
+  // --------------------------------------------------------------- enemies
+  private updateEnemies(world: GameWorld, t: number, dt: number): void {
+    const live = new Set<number>();
+    const px = world.player.pos.x;
+    const pz = world.player.pos.z;
+    for (const e of world.enemies) {
+      const v = this.getEnemyView(e);
+      live.add(e.id);
+
+      const visible = !this.hideOutOfSight || e.alert === 'alerted' && Math.hypot(e.pos.x - px, e.pos.z - pz) < 7
+        || world.level.hasLineOfSight(px, pz, e.pos.x, e.pos.z) || e.def.id === 'discord' || !world.player.alive;
+      v.shown += ((visible ? 1 : 0) - v.shown) * Math.min(1, dt * 14);
+      const rig = v.rig;
+      const s = v.shown;
+      const spawnPop = Math.min(1, e.age / 0.25);
+      rig.root.visible = s > 0.04;
+      rig.root.position.set(e.pos.x, 0, e.pos.z);
+      const base = (rig.root.userData.baseScale as number | undefined) ?? (rig.root.userData.baseScale = rig.root.scale.x);
+      rig.root.scale.setScalar(base * s * spawnPop);
+
+      const moved = Math.hypot(e.pos.x - v.lastX, e.pos.z - v.lastZ);
+      v.lastX = e.pos.x;
+      v.lastZ = e.pos.z;
+      v.walk += moved * 2.2 + dt * 2;
+      const target = -Math.atan2(e.facing.z, e.facing.x);
+      v.heading += angleDiff(v.heading, target) * Math.min(1, dt * 12);
+      rig.root.rotation.y = v.heading;
+      const windup = e.phase === 'windup' || e.phase === 'aim' || e.phase === 'summon';
+      animateRig(rig, t, moved / Math.max(dt, 0.001), v.walk, e.flash > 0 ? 0.9 : 0, windup ? 1 : e.alert === 'alerted' ? 0.35 : 0, windup ? 1 : 0);
+      rig.root.scale.y *= windup ? 1 + Math.sin(t * 40) * 0.04 : 1;
+
+      // health bar for tough enemies, "!" marker when freshly alerted
+      const showBar = e.maxHp > 2 && e.hp < e.maxHp && e.def.id !== 'discord' && v.shown > 0.5;
+      v.bar.visible = v.barBack.visible = showBar;
+      if (showBar) {
+        const f = Math.max(0.001, e.hp / e.maxHp);
+        v.barBack.position.set(e.pos.x, 3.2, e.pos.z - 1);
+        v.bar.position.set(e.pos.x - (1 - f) * 0.8, 3.22, e.pos.z - 1);
+        v.bar.scale.x = f;
+      }
+      const alerted = e.alert === 'alerted' && e.age < 0.9 && e.room >= 0;
+      v.alertMark.visible = alerted && v.shown > 0.5;
+      if (v.alertMark.visible) v.alertMark.position.set(e.pos.x, 3.4 + Math.sin(t * 20) * 0.1, e.pos.z);
+    }
+    for (const [id, v] of this.enemies) {
+      if (live.has(id)) continue;
+      v.rig.root.removeFromParent();
+      v.bar.removeFromParent();
+      v.barBack.removeFromParent();
+      v.alertMark.removeFromParent();
+      this.enemies.delete(id);
+    }
+  }
+
+  // ----------------------------------------------------------- projectiles
+  private updateBolts(world: GameWorld, t: number): void {
+    let n = 0;
+    for (const p of world.projectiles) {
+      if (p.dead || n >= MAX_PROJECTILES) continue;
+      const angle = Math.atan2(p.vel.z, p.vel.x);
+      const len = p.spin ? p.radius * 2.2 : Math.max(0.8, p.radius * 5);
+      this.dummy.position.set(p.pos.x, 1.2, p.pos.z);
+      this.dummy.rotation.set(p.spin ? t * 18 : 0, p.spin ? t * 12 : -angle, 0);
+      if (p.spin) this.dummy.rotation.set(0, t * 18, 0);
+      const thick = Math.max(0.5, p.radius * 2.4);
+      this.dummy.scale.set(p.spin ? thick : len, thick, thick);
+      this.dummy.updateMatrix();
+      this.bolts.setMatrixAt(n, this.dummy.matrix);
+      if (p.rainbow) this.color.setHSL((t * 2 + p.id * 0.13) % 1, 1, 0.6);
+      else this.color.setHex(p.color);
+      this.color.multiplyScalar(p.owner === 'enemy' ? 2.2 : 2.6);
+      this.bolts.setColorAt(n, this.color);
+      n++;
+    }
+    this.bolts.count = n;
+    this.bolts.instanceMatrix.needsUpdate = true;
+    if (this.bolts.instanceColor) this.bolts.instanceColor.needsUpdate = true;
+  }
+
+  private updateCoins(world: GameWorld, t: number): void {
+    let n = 0;
+    for (const c of world.pickups) {
+      if (c.dead || n >= MAX_PICKUPS) continue;
+      const s = Math.min(1, c.age / 0.15) * (c.value > 3 ? 1.5 : 1);
+      this.dummy.position.set(c.pos.x, 0.7 + Math.sin(t * 6 + c.id) * 0.12, c.pos.z);
+      this.dummy.rotation.set(Math.PI / 2, 0, t * 6 + c.id);
+      this.dummy.scale.setScalar(s);
+      this.dummy.updateMatrix();
+      this.coins.setMatrixAt(n++, this.dummy.matrix);
+    }
+    this.coins.count = n;
+    this.coins.instanceMatrix.needsUpdate = true;
+  }
+
+  // ---------------------------------------------- spawn / hazard warnings
+  private updateRings(world: GameWorld, t: number): void {
+    let i = 0;
+    const use = (x: number, z: number, radius: number, hex: number, k: number): void => {
+      const m = this.warnRings[i++];
+      if (!m) return;
+      m.visible = true;
+      m.position.set(x, 0.15, z);
+      m.scale.setScalar(Math.max(0.05, radius));
+      (m.material as MeshBasicMaterial).color.setHex(hex).multiplyScalar(1 + k * 1.5);
+      (m.material as MeshBasicMaterial).opacity = 0.35 + k * 0.65;
+    };
+    for (const s of world.pendingSpawns) use(s.x, s.z, 0.8 + (1 - s.timer / s.total) * 0.6, 0x7dff6b, 1 - s.timer / s.total);
+    for (const h of world.hazards) {
+      const k = 1 - h.timer / h.total;
+      use(h.x, h.z, h.radius, Math.floor(t * (6 + k * 20)) % 2 ? 0xff2b3a : 0xffd23f, k);
+    }
+    for (; i < this.warnRings.length; i++) this.warnRings[i]!.visible = false;
+  }
+}
+

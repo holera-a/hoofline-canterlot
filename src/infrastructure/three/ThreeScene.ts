@@ -1,0 +1,157 @@
+import {
+  AmbientLight, Color, HemisphereLight, PerspectiveCamera, Plane, PointLight, Raycaster, Scene, Vector2, Vector3,
+  WebGLRenderer,
+} from 'three';
+import type { EventBus } from '../../application/EventBus';
+import type { GameWorld } from '../../application/GameWorld';
+import type { FrameView, ScenePort } from '../../application/ports';
+import type { RunSession } from '../../application/RunSession';
+import type { Vec2 } from '../../domain/math/geometry';
+import { Effects } from './Effects';
+import { EntityViews } from './EntityViews';
+import { LevelView } from './LevelView';
+import { Particles } from './particles';
+import { createPost, type PostFx } from './post';
+
+const CAMERA_HEIGHT = 30;
+const CAMERA_BACK = 6;
+const AIM_PLANE_Y = 0.8;
+
+/**
+ * The three.js adapter. It implements two ports from the application layer:
+ * `ScenePort` (answers camera questions) and `FrameView` (draws a frame).
+ * Nothing outside `infrastructure/three` ever touches three.js.
+ */
+export class ThreeScene implements ScenePort, FrameView {
+  private readonly renderer: WebGLRenderer;
+  private readonly scene = new Scene();
+  private readonly camera = new PerspectiveCamera(38, 1, 1, 200);
+  private readonly post: PostFx;
+  private readonly particles: Particles;
+  private readonly effects: Effects;
+  private readonly entities: EntityViews;
+  private readonly light: PointLight;
+  private readonly ambient: AmbientLight;
+  private readonly hemi: HemisphereLight;
+  private levelView: LevelView | null = null;
+  private currentWorld: GameWorld | null = null;
+  private readonly look = new Vector3();
+  private readonly camPos = new Vector3();
+  private readonly lean = new Vector2();
+  private readonly ray = new Raycaster();
+  private readonly plane = new Plane(new Vector3(0, 1, 0), -AIM_PLANE_Y);
+  private readonly pointer = { x: 0, y: 0 };
+  private clock = 0;
+  private width = 1;
+  private height = 1;
+
+  constructor(private readonly container: HTMLElement, bus: EventBus) {
+    this.renderer = new WebGLRenderer({ antialias: false, powerPreference: 'high-performance', alpha: false });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+    this.renderer.domElement.className = 'game-canvas';
+    container.prepend(this.renderer.domElement);
+
+    this.scene.background = new Color(0x0a0016);
+    this.ambient = new AmbientLight(0xb89cff, 1.1);
+    this.hemi = new HemisphereLight(0xff8ad8, 0x1b1050, 0.9);
+    this.light = new PointLight(0xffe2b0, 90, 34, 1.4);
+    this.light.position.set(0, 6, 0);
+    this.scene.add(this.ambient, this.hemi, this.light);
+
+    this.post = createPost(this.renderer, this.scene, this.camera, 1, 1);
+    this.particles = new Particles(this.scene);
+    this.effects = new Effects(bus, this.particles, this.post);
+    this.entities = new EntityViews(this.scene);
+
+    window.addEventListener('resize', () => this.resize());
+    window.addEventListener('pointermove', (e) => {
+      const r = container.getBoundingClientRect();
+      this.pointer.x = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
+      this.pointer.y = Math.max(-1, Math.min(1, -(((e.clientY - r.top) / r.height) * 2 - 1)));
+    });
+    this.resize();
+    this.camPos.set(0, CAMERA_HEIGHT, CAMERA_BACK);
+  }
+
+  private resize(): void {
+    this.width = Math.max(1, this.container.clientWidth);
+    this.height = Math.max(1, this.container.clientHeight);
+    this.renderer.setSize(this.width, this.height, false);
+    this.renderer.domElement.style.width = '100%';
+    this.renderer.domElement.style.height = '100%';
+    this.post.setSize(this.width, this.height);
+    this.camera.aspect = this.width / this.height;
+    // keep the visible width roughly constant on narrow screens
+    this.camera.fov = this.camera.aspect < 1.4 ? 38 * (1.4 / this.camera.aspect) ** 0.6 : 38;
+    this.camera.updateProjectionMatrix();
+  }
+
+  // --------------------------------------------------------------- ScenePort
+  pointerToWorld(ndcX: number, ndcY: number): Vec2 | null {
+    this.camera.updateMatrixWorld();
+    this.ray.setFromCamera(new Vector2(ndcX, ndcY), this.camera);
+    const hit = this.ray.ray.intersectPlane(this.plane, new Vector3());
+    return hit ? { x: hit.x, z: hit.z } : null;
+  }
+
+  worldToScreen(x: number, z: number): { x: number; y: number } | null {
+    const v = new Vector3(x, 1.6, z).project(this.camera);
+    if (v.z > 1) return null;
+    return { x: (v.x * 0.5 + 0.5) * this.width, y: (-v.y * 0.5 + 0.5) * this.height };
+  }
+
+  // --------------------------------------------------------------- FrameView
+  update(session: RunSession, realDt: number, simDt: number): void {
+    this.clock += realDt;
+    const world = session.world;
+    if (world !== this.currentWorld) this.bindWorld(world);
+
+    let heat = 0;
+    let focus: Vec2 = { x: 0, z: 0 };
+    if (world && this.levelView) {
+      const p = world.player;
+      focus = p.pos;
+      heat = Math.min(1, session.combo.count / 24);
+      this.levelView.update(world, this.clock);
+      this.entities.update(world, this.clock, realDt, session.phase === 'level' || session.phase === 'menu' || session.phase === 'gameOver' ? p.alive || session.phase === 'menu' : false);
+      this.light.position.set(p.pos.x, 7, p.pos.z);
+      this.light.color.setHex(p.hasBuff('alicorn') ? 0xffffff : 0xffe2b0);
+    }
+    this.particles.update(simDt);
+
+    // camera rig: follow the player, lean toward the cursor, shake
+    const sc = this.camera;
+    const lean = this.lean;
+    const ptr = this.pointer;
+    lean.x += ((ptr.x * 5) - lean.x) * Math.min(1, realDt * 5);
+    lean.y += ((ptr.y * 3.5) - lean.y) * Math.min(1, realDt * 5);
+    const shake = this.effects.shake;
+    const tx = focus.x + lean.x + (Math.random() - 0.5) * shake;
+    const tz = focus.z - lean.y + (Math.random() - 0.5) * shake;
+    this.camPos.x += (tx - this.camPos.x) * Math.min(1, realDt * 7);
+    this.camPos.z += (tz + CAMERA_BACK - this.camPos.z) * Math.min(1, realDt * 7);
+    sc.position.set(this.camPos.x, CAMERA_HEIGHT, this.camPos.z);
+    this.look.set(this.camPos.x, 0, this.camPos.z - CAMERA_BACK);
+    sc.lookAt(this.look);
+
+    this.effects.update(realDt, this.clock, heat, 0);
+    this.post.composer.render(realDt);
+  }
+
+  private bindWorld(world: GameWorld | null): void {
+    this.currentWorld = world;
+    this.levelView?.dispose();
+    this.levelView = null;
+    this.entities.reset();
+    if (!world) {
+      this.scene.background = new Color(0x120022);
+      return;
+    }
+    this.scene.background = new Color(world.theme.background);
+    this.levelView = new LevelView(world.level, world.theme, world);
+    this.scene.add(this.levelView.group);
+    this.ambient.color.setHex(world.theme.neonB).lerp(new Color(0xb89cff), 0.6);
+    this.hemi.color.setHex(world.theme.neonA);
+    this.camPos.set(world.player.pos.x, CAMERA_HEIGHT, world.player.pos.z + CAMERA_BACK);
+  }
+}
