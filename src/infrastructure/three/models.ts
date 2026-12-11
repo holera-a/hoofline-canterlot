@@ -54,9 +54,9 @@ function strand(points: ReadonlyArray<readonly [number, number, number]>, r0: nu
   return new Mesh(geo, mat);
 }
 
-const OUTLINE_MAT = new MeshBasicMaterial({ color: 0x120c09, side: BackSide });
+const OUTLINE_MAT = new MeshBasicMaterial({ color: 0x1a0d14, side: BackSide });
 OUTLINE_MAT.onBeforeCompile = (sh) => {
-  sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed += normalize(normal) * 0.045;');
+  sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed += normalize(normal) * 0.06;');
 };
 
 /** Adds a dark inverted-hull outline: ink lines make the creatures read against any floor from above. */

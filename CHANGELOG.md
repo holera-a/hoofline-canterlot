@@ -3,6 +3,14 @@
 All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](https://semver.org/).
 
+## [0.6.1] - Cartoon look
+
+### Changed
+- **Toon shading**: diffuse light of every material is cut into three flat bands (patched `lights_physical_pars_fragment`, `infrastructure/three/toon.ts`).
+- **Ink outlines everywhere**: a depth-based edge-detection pass draws lines around furniture, walls and characters; character hulls are thicker.
+- Brighter, bolder palette: saturated carpets, softer vignette, no film grain, neutral tone mapping, more saturation, indigo-tinted backdrop, less texture noise.
+- Fixed three.js warnings (`PCFSoftShadowMap`, undefined blending).
+
 ## [0.6.0] - Weapon slots, story, themed locations, new enemies
 
 ### Added

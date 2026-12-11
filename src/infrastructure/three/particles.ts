@@ -1,5 +1,5 @@
 import {
-  AdditiveBlending, BoxGeometry, Color, InstancedMesh, Mesh, MeshBasicMaterial, RingGeometry, DoubleSide,
+  AdditiveBlending, NormalBlending, BoxGeometry, Color, InstancedMesh, Mesh, MeshBasicMaterial, RingGeometry, DoubleSide,
 } from 'three';
 import type { Scene } from 'three';
 
@@ -23,7 +23,7 @@ class Pool {
   constructor(private readonly capacity: number, additive: boolean) {
     const mat = new MeshBasicMaterial({
       toneMapped: false, transparent: additive, depthWrite: !additive,
-      blending: additive ? AdditiveBlending : undefined,
+      blending: additive ? AdditiveBlending : NormalBlending,
     });
     this.mesh = new InstancedMesh(new BoxGeometry(1, 1, 1), mat, capacity);
     this.mesh.frustumCulled = false;

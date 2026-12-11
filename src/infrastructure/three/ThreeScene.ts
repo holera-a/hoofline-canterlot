@@ -1,5 +1,5 @@
 import {
-  ACESFilmicToneMapping, AmbientLight, Color, DirectionalLight, HemisphereLight, PCFSoftShadowMap, PerspectiveCamera, Plane,
+  NeutralToneMapping, AmbientLight, Color, DirectionalLight, HemisphereLight, PCFShadowMap, PerspectiveCamera, Plane,
   PointLight, Raycaster, Scene, Vector2, Vector3, WebGLRenderer,
 } from 'three';
 import type { EventBus } from '../../application/EventBus';
@@ -14,6 +14,7 @@ import { LevelView } from './LevelView';
 import { Particles } from './particles';
 import { Sprites } from './sprites';
 import { createPost, type PostFx } from './post';
+import { installToonShading } from './toon';
 
 const CAMERA_HEIGHT = 33;
 const CAMERA_BACK = 7;
@@ -52,12 +53,13 @@ export class ThreeScene implements ScenePort, FrameView {
   private height = 1;
 
   constructor(private readonly container: HTMLElement, bus: EventBus) {
+    installToonShading();
     this.renderer = new WebGLRenderer({ antialias: false, powerPreference: 'high-performance', alpha: false });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
-    this.renderer.toneMapping = ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
+    this.renderer.toneMapping = NeutralToneMapping;
+    this.renderer.toneMappingExposure = 0.95;
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = PCFSoftShadowMap;
+    this.renderer.shadowMap.type = PCFShadowMap;
     this.renderer.domElement.className = 'game-canvas';
     container.prepend(this.renderer.domElement);
 
@@ -179,15 +181,15 @@ export class ThreeScene implements ScenePort, FrameView {
       return;
     }
     const th = world.theme;
-    this.scene.background = new Color(th.background);
+    this.scene.background = new Color(th.background).lerp(new Color(0x2a1a4a), 0.45);
     this.levelView = new LevelView(world.level, th, world);
     this.scene.add(this.levelView.group);
     this.gore.reset(world.level.width + 4, world.level.height + 4);
     // darker levels get less ambient light and a stronger sun, so shadows and lamps do the work
     const dark = th.darkness;
-    this.ambient.color.setHex(th.lamp).lerp(new Color(0xffffff), 0.55);
-    this.ambient.intensity = 0.95 - dark * 0.5;
-    this.hemi.intensity = 0.75 - dark * 0.35;
+    this.ambient.color.setHex(th.lamp).lerp(new Color(0xffffff), 0.8);
+    this.ambient.intensity = 1.0 - dark * 0.5;
+    this.hemi.intensity = 0.8 - dark * 0.35;
     this.sun.intensity = 1.5 + dark * 0.6;
     this.light.intensity = 30 + dark * 40;
     this.camPos.set(world.player.pos.x, CAMERA_HEIGHT, world.player.pos.z + CAMERA_BACK);

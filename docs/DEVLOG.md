@@ -106,6 +106,14 @@ Playtest feedback: *weapon choice is unclear, locations look alike, no story, to
 * **Themes.** `FloorTheme.furniture` is a data set (`wall / open / post`), so a new location needs no generator change.
 * **Story.** `domain/content/story.ts` is plain data; `StoryView` is a typewriter dialogue UI. `RunSession` gained a `story` phase (disabled in tests by default).
 
+## Day 9 — Cartoon look (v0.6.1)
+
+Request: *make the graphics more cartoony.* Three cheap, global changes instead of rebuilding assets:
+
+* `toon.ts` patches the three.js lighting chunk so diffuse lighting is stepped (shadow / mid / lit).
+* `post.ts` gets an `OutlinePass`: second derivative of the linearised depth buffer (flat floors give ~0, edges give lines). The composer owns a render target with a `DepthTexture`.
+* Palette, exposure, saturation, vignette and texture noise were retuned; domain code is untouched.
+
 ## Technology decisions
 
 | Decision | Reason |

@@ -163,3 +163,7 @@ zero console errors) rather than by unit tests.
 * **Themes as data**: `FloorTheme.furniture` (`wall | open | post` sets) and `rug` flag select props; `LevelView` maps prop kinds to meshes.
 * **Story**: `domain/content/story.ts` (data) -> `RunSession` phase `story` -> `presentation/StoryView.ts`. `storyEnabled` defaults to false so headless tests skip it.
 * **Blueprint**: `Player.hasBlueprint` (domain), `presentation/Minimap.ts` and floor arrows in `EntityViews` (infrastructure) both read the same `Level`; nothing flows back.
+
+## Notes for v0.6.1 (cartoon look)
+
+Purely infrastructure: `toon.ts` (banded diffuse lighting), `OutlinePass` in `post.ts` (depth-based ink lines), and retuned lighting/textures. The domain and application layers are unchanged.

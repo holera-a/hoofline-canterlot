@@ -134,7 +134,7 @@ export class LevelView {
     if (!m) {
       const [rough, metal] = FLOOR_SURFACE[kind];
       const tex = floorTexture(kind);
-      m = new MeshStandardMaterial({ map: tex, roughness: rough, metalness: metal, bumpMap: tex, bumpScale: kind === 'marble' ? 0.3 : 0.9 });
+      m = new MeshStandardMaterial({ map: tex, roughness: rough, metalness: metal, bumpMap: tex, bumpScale: 0.25 });
       this.floorMats.set(kind, m);
     }
     return m;

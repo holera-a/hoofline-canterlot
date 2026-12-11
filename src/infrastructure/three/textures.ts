@@ -136,7 +136,7 @@ function paintCarpet(g: CanvasRenderingContext2D, r: () => number, base: string,
       const cy = j * step + step / 2;
       wrapped(SIZE, (dx, dy) => {
         g.strokeStyle = line;
-        g.globalAlpha = 0.55;
+        g.globalAlpha = 0.4;
         g.beginPath();
         g.moveTo(cx + dx, cy - step * 0.42 + dy);
         g.lineTo(cx + step * 0.42 + dx, cy + dy);
@@ -293,9 +293,9 @@ function paintCobble(g: CanvasRenderingContext2D, r: () => number): void {
 const FLOOR_PAINTERS: Record<FloorKind, (g: CanvasRenderingContext2D, r: () => number) => void> = {
   marble: paintMarble,
   parquet: (g, r) => paintParquet(g, r),
-  carpetBurgundy: (g, r) => paintCarpet(g, r, '#5c1520', '#c9a24a', '#e8c872'),
-  carpetTeal: (g, r) => paintCarpet(g, r, '#123c40', '#c9a24a', '#e8c872'),
-  carpetGreen: (g, r) => paintCarpet(g, r, '#12392a', '#c9a24a', '#e8c872'),
+  carpetBurgundy: (g, r) => paintCarpet(g, r, '#8c2233', '#c9a24a', '#e8c872'),
+  carpetTeal: (g, r) => paintCarpet(g, r, '#17707a', '#c9a24a', '#e8c872'),
+  carpetGreen: (g, r) => paintCarpet(g, r, '#1d7a46', '#c9a24a', '#e8c872'),
   concrete: paintConcrete,
   felt: paintFelt,
   steel: paintSteel,
@@ -317,7 +317,7 @@ export function floorTexture(kind: FloorKind): CanvasTexture {
     const [c, g] = canvas();
     const r = rng(kind.length * 977 + kind.charCodeAt(0));
     FLOOR_PAINTERS[kind](g, r);
-    grain(g, SIZE, kind === 'marble' ? 6 : 12, r);
+    grain(g, SIZE, 3, r);
     t = finish(c);
     floorCache.set(kind, t);
   }
@@ -405,7 +405,7 @@ export function wallTexture(kind: WallKind): CanvasTexture {
       g.fill();
     }
   }
-  grain(g, SIZE, 14, r);
+  grain(g, SIZE, 4, r);
   t = finish(c);
   wallCache.set(kind, t);
   return t;

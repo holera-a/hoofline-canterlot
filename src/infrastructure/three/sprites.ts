@@ -1,5 +1,5 @@
 import {
-  AdditiveBlending, CanvasTexture, Color, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace,
+  AdditiveBlending, NormalBlending, CanvasTexture, Color, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace,
 } from 'three';
 import type { Scene, Texture } from 'three';
 
@@ -126,7 +126,7 @@ function makePool(scene: Scene, count: number, tex: Texture, additive: boolean, 
   if (anchorLeft) geo.translate(0.5, 0, 0);
   const items: Item[] = [];
   for (let i = 0; i < count; i++) {
-    const mat = new MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, blending: additive ? AdditiveBlending : undefined });
+    const mat = new MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, blending: additive ? AdditiveBlending : NormalBlending });
     const mesh = new Mesh(geo, mat);
     mesh.visible = false;
     mesh.renderOrder = additive ? 6 : 5;

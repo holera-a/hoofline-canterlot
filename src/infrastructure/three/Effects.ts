@@ -303,7 +303,7 @@ export class Effects {
     u.uAberration!.value = 0.0004 + this.aberration + heat * 0.0008;
     u.uHue!.value = Math.sin(time * 1.3) * this.hueKick;
     u.uWobble!.value = heat * 0.2;
-    u.uSaturation!.value = 1.0 + heat * 0.12;
+    u.uSaturation!.value = 1.1 + heat * 0.12;
     (u.uFlash!.value as unknown as number[])[0] = this.flash.r;
     (u.uFlash!.value as unknown as number[])[1] = this.flash.g;
     (u.uFlash!.value as unknown as number[])[2] = this.flash.b;
