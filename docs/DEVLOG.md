@@ -136,6 +136,15 @@ panel is hard to see.*
   to reach about +280.
 * **Bosses.** One strategy class with per-boss rotations; health scales with `playerPower(player)`.
 
+## Day 11 — The story becomes a film (v0.7.1)
+
+* Scenes are now three SVG layers moved in `update()` with the mouse (parallax) and a sine drift; all small motion is CSS
+  keyframes on SVG classes (`transform-box: fill-box`), so the TypeScript only swaps layers and sets moods.
+* Moods are data on the story lines; the bust SVG contains every brow and mouth, CSS shows the one for `data-mood`.
+* A class-name clash (`.lucky` for the HUD panel and the story character) produced a framed bust: lesson, scope HUD styles.
+* Playtest: the One-Armed Bandit got stuck in a doorway and still hit the player across the map. Bosses now need line of sight
+  and range to attack, their bolts expire, and a stuck boss hops along its flow-field path.
+
 ## Technology decisions
 
 | Decision | Reason |

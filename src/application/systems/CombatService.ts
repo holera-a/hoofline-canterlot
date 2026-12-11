@@ -153,12 +153,12 @@ export class CombatService {
   }
 
   /** Fires a hostile bolt (mage bursts, boss patterns). */
-  spawnEnemyBolt(x: number, z: number, angle: number, speed: number, color = 0x7dff6b): void {
+  spawnEnemyBolt(x: number, z: number, angle: number, speed: number, color = 0x7dff6b, life = 4): void {
     const world = this.world;
     world.projectiles.push(
       new Projectile({
         id: world.newId(), owner: 'enemy', x, z, vx: Math.cos(angle) * speed, vz: Math.sin(angle) * speed,
-        damage: 1, radius: 0.32, life: 4, color,
+        damage: 1, radius: 0.32, life, color,
       }),
     );
     this.bus.emit({ type: 'enemyShot', x, z });

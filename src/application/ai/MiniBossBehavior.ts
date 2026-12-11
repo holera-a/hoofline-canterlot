@@ -22,6 +22,11 @@ type Attack =
   | 'spin' | 'cherry' | 'bar' | 'sevens' | 'jackpot'
   | 'mirror' | 'greenfire' | 'dive' | 'swarm';
 
+/** Bosses only start an attack within this distance and with a line of sight. */
+const ATTACK_RANGE = 22;
+/** Boss bolts fade after this long (about 25 units): they do not cross the whole map. */
+const BOLT_LIFE = 2.1;
+
 const ROTATIONS: Partial<Record<EnemyId, readonly (readonly Attack[])[]>> = {
   pitBoss: [
     ['cards', 'chips', 'dice', 'charge'],
@@ -44,6 +49,9 @@ const BANDIT_ROLLS: readonly (readonly Attack[])[] = [
 ];
 
 export class MiniBossBehavior implements EnemyBehavior {
+  /** Where each boss stood a moment ago (stuck detection). */
+  private readonly anchors = new Map<number, { x: number; z: number; t: number }>();
+
   update(e: Enemy, ctx: EnemyContext, dt: number): void {
     const frac = e.hp / e.maxHp;
     const stage: 1 | 2 | 3 = frac > 0.66 ? 1 : frac > 0.33 ? 2 : 3;
@@ -65,14 +73,45 @@ export class MiniBossBehavior implements EnemyBehavior {
     }
 
     this.move(e, ctx, dt, stage);
+    this.unstick(e, ctx, dt);
     e.timer -= dt;
-    if (e.timer <= 0) {
+    // attack only with a clear view and within range: no more shots across the whole map
+    const p = ctx.world.player;
+    const inRange = dist(e.pos.x, e.pos.z, p.pos.x, p.pos.z) < ATTACK_RANGE && ctx.hasLineOfSight(e);
+    if (e.timer <= 0 && inRange) {
       const rotation = ROTATIONS[e.def.id]![stage - 1]!;
       e.attack = rotation[e.pattern % rotation.length]!;
       e.pattern += 1;
       e.counter = 0;
       this.start(e, ctx, stage);
     }
+  }
+
+  /**
+   * A big body can wedge itself in a doorway: if the boss hardly moved for a while although it
+   * wants to walk, it hops a few steps along its path (and the HUD sees a blink).
+   */
+  private unstick(e: Enemy, ctx: EnemyContext, dt: number): void {
+    let a = this.anchors.get(e.id);
+    if (!a) this.anchors.set(e.id, (a = { x: e.pos.x, z: e.pos.z, t: 0 }));
+    if (dist(e.pos.x, e.pos.z, a.x, a.z) > 0.8) {
+      a.x = e.pos.x;
+      a.z = e.pos.z;
+      a.t = 0;
+      return;
+    }
+    a.t += dt;
+    if (a.t < 1.4) return;
+    a.t = 0;
+    const dir = ctx.pathDirection(e);
+    if (dir.x === 0 && dir.z === 0) return;
+    const from = { x: e.pos.x, z: e.pos.z };
+    e.pos.x += dir.x * 3;
+    e.pos.z += dir.z * 3;
+    ctx.world.level.resolveCircle(e.pos, e.radius);
+    a.x = e.pos.x;
+    a.z = e.pos.z;
+    ctx.bus.emit({ type: 'blinked', fromX: from.x, fromZ: from.z, toX: e.pos.x, toZ: e.pos.z });
   }
 
   touchHurts(): boolean {
@@ -247,7 +286,7 @@ export class MiniBossBehavior implements EnemyBehavior {
           for (let i = 0; i < n; i++) {
             const a = toward + (i / n) * Math.PI * 2;
             if (Math.abs(Math.atan2(Math.sin(a - toward), Math.cos(a - toward))) < 0.45) continue;
-            ctx.combat.spawnEnemyBolt(e.pos.x, e.pos.z, a, 10.5 * sp, 0xe3b341);
+            ctx.combat.spawnEnemyBolt(e.pos.x, e.pos.z, a, 10.5 * sp, 0xe3b341, BOLT_LIFE);
           }
           e.counter += 1;
         }
@@ -262,7 +301,7 @@ export class MiniBossBehavior implements EnemyBehavior {
           e.timer = 0.32;
           const base = this.aimAt(e, ctx, 16, 0.5) + (e.counter % 2 ? 0.12 : -0.12);
           const n = 5 + stage;
-          for (let i = 0; i < n; i++) ctx.combat.spawnEnemyBolt(e.pos.x, e.pos.z, base + (i - (n - 1) / 2) * 0.16, 16 * sp, 0xefe3c4);
+          for (let i = 0; i < n; i++) ctx.combat.spawnEnemyBolt(e.pos.x, e.pos.z, base + (i - (n - 1) / 2) * 0.16, 16 * sp, 0xefe3c4, BOLT_LIFE);
           e.counter += 1;
         }
         break;
@@ -293,7 +332,7 @@ export class MiniBossBehavior implements EnemyBehavior {
           e.timer = 0.55;
           const speed = 17 * sp;
           const base = this.aimAt(e, ctx, speed, 0.85);
-          for (let i = 0; i < 5; i++) ctx.combat.spawnEnemyBolt(e.pos.x, e.pos.z, base + (i - 2) * 0.07, speed + i * 0.6, 0xd4202c);
+          for (let i = 0; i < 5; i++) ctx.combat.spawnEnemyBolt(e.pos.x, e.pos.z, base + (i - 2) * 0.07, speed + i * 0.6, 0xd4202c, BOLT_LIFE);
           e.counter += 1;
         }
         e.vel.x = damp(e.vel.x, 0, 8, dt);
@@ -312,7 +351,7 @@ export class MiniBossBehavior implements EnemyBehavior {
           const turn = (green ? 0.36 : 0.19) * (e.id % 2 ? 1 : -1);
           for (let a = 0; a < arms; a++) {
             const angle = e.counter * turn + (a / arms) * Math.PI * 2;
-            ctx.combat.spawnEnemyBolt(e.pos.x, e.pos.z, angle, (green ? 9.5 : 12) * sp, green ? 0x7dff6b : jackpot ? 0xffd23f : 0x4dd2ff);
+            ctx.combat.spawnEnemyBolt(e.pos.x, e.pos.z, angle, (green ? 9.5 : 12) * sp, green ? 0x7dff6b : jackpot ? 0xffd23f : 0x4dd2ff, BOLT_LIFE);
           }
           e.counter += 1;
         }
@@ -329,7 +368,7 @@ export class MiniBossBehavior implements EnemyBehavior {
           e.pos.z = e.lockDir.z;
           ctx.bus.emit({ type: 'blinked', fromX: from.x, fromZ: from.z, toX: e.pos.x, toZ: e.pos.z });
           const n = 14 + stage * 4;
-          for (let i = 0; i < n; i++) ctx.combat.spawnEnemyBolt(e.pos.x, e.pos.z, (i / n) * Math.PI * 2, 11 * sp, 0x7dff6b);
+          for (let i = 0; i < n; i++) ctx.combat.spawnEnemyBolt(e.pos.x, e.pos.z, (i / n) * Math.PI * 2, 11 * sp, 0x7dff6b, BOLT_LIFE);
           ctx.bus.emit({ type: 'explosion', x: e.pos.x, z: e.pos.z, radius: 2.6, color: 0x7dff6b, hostile: true });
           if (dist(e.pos.x, e.pos.z, p.pos.x, p.pos.z) < 2.6 + p.radius) ctx.combat.hurtPlayer(e.pos.x, e.pos.z);
         }

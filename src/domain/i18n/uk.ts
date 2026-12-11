@@ -153,6 +153,11 @@ export const UK: Readonly<Record<string, string>> = {
   'tier.3': 'ЕПІЧНЕ',
   'tier.4': 'ЛЕГЕНДАРНЕ',
   // ---- story UI
+  'story.onTheTrain': "Нічний потяг до Кантерлоту",
+  'story.endKicker': "КІНЕЦЬ",
+  'story.endTitle': "...чи ні?",
+  'story.endText': "Лакі Стрік · Поштарка Парсел · пан А. Квілл · Пінкі Пай · і Дискорд, на чергуванні зі шваброю.",
+  'story.endLine': "Дякуємо за гру. Заклад зачинено. Поки що.",
   'story.who.lucky': 'Лакі Стрік',
   'story.who.parcel': 'Поштарка Парсел',
   'story.hint': 'ENTER &middot; далі &nbsp;&nbsp; ESC &middot; пропустити',

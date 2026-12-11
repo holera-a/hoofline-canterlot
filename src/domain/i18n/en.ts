@@ -151,6 +151,11 @@ export const EN_UI: Readonly<Record<string, string>> = {
   'tier.3': 'EPIC',
   'tier.4': 'LEGENDARY',
   // ---- story
+  'story.onTheTrain': "The night train to Canterlot",
+  'story.endKicker': "THE END",
+  'story.endTitle': "...or is it?",
+  'story.endText': "Lucky Streak · Postmare Parcel · Mr. A. Quill · Pinkie Pie · and Discord, on mop duty.",
+  'story.endLine': "Thank you for playing. The house is closed. For now.",
   'story.who.lucky': 'Lucky Streak',
   'story.who.parcel': 'Postmare Parcel',
   'story.hint': 'ENTER &middot; continue &nbsp;&nbsp; ESC &middot; skip',

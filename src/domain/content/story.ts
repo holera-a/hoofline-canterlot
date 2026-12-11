@@ -7,12 +7,15 @@ import { RUN_LENGTH, specForLevel, type RunMode } from './levels';
 
 export type Speaker = 'narrator' | 'lucky' | 'parcel';
 export type TimeOfDay = 'dawn' | 'day' | 'dusk' | 'night';
+/** Facial expression of the speaker for one line (the art switches brows and mouth). */
+export type Mood = 'neutral' | 'happy' | 'angry' | 'surprised' | 'sad' | 'smirk';
 
 export interface StoryLine {
   readonly who: Speaker;
   /** English text; the UI shows the translation stored under `key`. */
   readonly text: string;
   readonly key?: string;
+  readonly mood?: Mood;
 }
 
 /** An item handed over in a scene (shown as a card). */
@@ -34,8 +37,8 @@ export interface StoryScene {
 }
 
 const N = (text: string): StoryLine => ({ who: 'narrator', text });
-const L = (text: string): StoryLine => ({ who: 'lucky', text });
-const P = (text: string): StoryLine => ({ who: 'parcel', text });
+const L = (text: string, mood: Mood = 'neutral'): StoryLine => ({ who: 'lucky', text, mood });
+const P = (text: string, mood: Mood = 'neutral'): StoryLine => ({ who: 'parcel', text, mood });
 
 type Activity = 'gallery' | 'roulette';
 
@@ -65,11 +68,11 @@ const SCENES: Record<string, Omit<StoryScene, 'destination' | 'id'>> = {
     time: 'dawn', place: 'Ponyville, 6:12 a.m.',
     lines: [
       N('Lucky Streak\'s cottage. On the shelf stands a jar with a cutie mark painted on it. It has been empty for eleven days.'),
-      P('Special delivery for Miss Streak! Registered, sealed, and smelling faintly of cheese.'),
-      L('Cheese? I have not ordered any cheese.'),
+      P('Special delivery for Miss Streak! Registered, sealed, and smelling faintly of cheese.', 'happy'),
+      L('Cheese? I have not ordered any cheese.', 'surprised'),
       P('It is from a Mr. A. Quill, retired architect of Canterlot Casino. He writes: "Dear Miss Streak. The casino pays out too well. Something under it feeds on the happiness of every gambler. Your sister\'s jar is in the vault, if it is still anything at all. I enclose my plans."'),
       N('Inside the envelope: the original blueprints of the casino. Every wall. Every door. Even the doors that open the wrong way.'),
-      L('Then I am going back. This time with a horn, a plan, and a very bad attitude.'),
+      L('Then I am going back. This time with a horn, a plan, and a very bad attitude.', 'angry'),
     ],
     gift: { name: 'Blueprint', text: 'Shows enemies through the walls, with the way they are heading. Press TAB to switch it on and off.' },
   },
@@ -78,7 +81,7 @@ const SCENES: Record<string, Omit<StoryScene, 'destination' | 'id'>> = {
     lines: [
       N('The lobby is quiet again. Lucky is home, apples on the table, hooves in a bucket of ice.'),
       P('Telegram! Mr. Quill says: "The lobby was only the shop front. The Slot Hall is where they take the love. Every machine has a changeling at the lever."'),
-      L('So I pull the lever on the changelings.'),
+      L('So I pull the lever on the changelings.', 'smirk'),
       P('He adds: "Watch for medics. If you leave one alive it patches the rest. And there is a sniper on the gallery. Mind the red line."'),
     ],
   },
@@ -87,8 +90,8 @@ const SCENES: Record<string, Omit<StoryScene, 'destination' | 'id'>> = {
     lines: [
       N('A pink envelope bursts open on the doorstep and a shower of confetti falls out.'),
       P('Pinkie Pie says there is a secret party room under the casino. Everypony is invited. Nopony was told. Your job: pop everything that moves.'),
-      L('Even the guests?'),
-      P('Especially not the guests. Aim at the piñatas. The golden ones pay double, and some of them bite.'),
+      L('Even the guests?', 'surprised'),
+      P('Especially not the guests. Aim at the piñatas. The golden ones pay double, and some of them bite.', 'happy'),
     ],
   },
   floor3_roulette: {
@@ -96,8 +99,8 @@ const SCENES: Record<string, Omit<StoryScene, 'destination' | 'id'>> = {
     lines: [
       N('A black card slides under the door. No stamp. No sender. It smells of cigars and bad decisions.'),
       P('"The house invites Miss Streak to the Roulette Pit." Twelve spins. Three pads on the floor: red, black, green. The ball decides who stays on their hooves.'),
-      L('And the pads that lose?'),
-      P('They explode. Quill underlined that part twice.'),
+      L('And the pads that lose?', 'surprised'),
+      P('They explode. Quill underlined that part twice.', 'smirk'),
     ],
   },
   floor4: {
@@ -105,10 +108,10 @@ const SCENES: Record<string, Omit<StoryScene, 'destination' | 'id'>> = {
     lines: [
       N('The cottage smells of smoke and apple pie. Lucky is bandaging a hoof when the mail pony lands on the roof.'),
       P('Quill again. Discord has been importing guests for his private menagerie. Timberwolves, a lonely Ursa Minor who followed the lights and never left, windigos from the north. And the Royal Guard.'),
-      L('The Guard is on his side?'),
-      P('They went in as visitors and came out corrupted. Shields up and eyes empty. Do not shoot them from the front.'),
-      L('Tell me not everything in there is hungry.'),
-      P('Define hungry.'),
+      L('The Guard is on his side?', 'surprised'),
+      P('They went in as visitors and came out corrupted. Shields up and eyes empty. Do not shoot them from the front.', 'sad'),
+      L('Tell me not everything in there is hungry.', 'sad'),
+      P('Define hungry.', 'smirk'),
     ],
   },
   floor5: {
@@ -116,7 +119,7 @@ const SCENES: Record<string, Omit<StoryScene, 'destination' | 'id'>> = {
     lines: [
       N('One last letter. The paper is wet, as if somepony was crying on it, or running through chocolate rain.'),
       P('"The vault. The jar is there. So is he. I cannot draw you a plan of Discord. He keeps moving the walls. Bring spare apples. Quill."'),
-      L('I always do.'),
+      L('I always do.', 'smirk'),
       N('Lucky packs the jar-shaped hole in her heart, a thermos, and every weapon she owns.'),
     ],
   },
@@ -124,9 +127,9 @@ const SCENES: Record<string, Omit<StoryScene, 'destination' | 'id'>> = {
     time: 'dawn', place: 'Ponyville, sunrise',
     lines: [
       N('The jar is back on the shelf. Full of bits. Nopony asks where the cheese came from.'),
-      P('Good news! Discord has been sentenced to community service: he is the casino\'s new chocolate-rain mop.'),
-      L('Then the house loses.'),
-      P('For now. Mr. Quill says the Spirit of Chaos has a very long memory and a very short temper.'),
+      P('Good news! Discord has been sentenced to community service: he is the casino\'s new chocolate-rain mop.', 'happy'),
+      L('Then the house loses.', 'happy'),
+      P('For now. Mr. Quill says the Spirit of Chaos has a very long memory and a very short temper.', 'sad'),
       N('Lucky Streak puts on her hat, sharpens her horn and looks at the door. The letterbox rattles. There is another envelope.'),
     ],
   },

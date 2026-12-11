@@ -242,39 +242,6 @@ body.aiming, body.aiming #game { cursor: none; }
 .mm-canvas { display: block; width: 230px; height: auto; image-rendering: auto; }
 @media (max-width: 900px) { .minimap { display: none; } }
 
-/* ---------------------------------------------------------------- story scenes */
-.story { background: #0d0a09; pointer-events: auto; cursor: pointer; justify-content: flex-end; padding: 0; }
-.story-art { position: absolute; inset: 0; }
-.story-art svg { width: 100%; height: 100%; display: block; }
-.story-art .flame { transform-origin: 50% 100%; animation: flicker 0.9s ease-in-out infinite alternate; }
-@keyframes flicker { to { transform: scale(1.04, 0.95); } }
-.story-place { position: absolute; left: 28px; top: 22px; font-family: var(--type); font-size: 14px; letter-spacing: 0.12em; color: var(--cream); padding: 6px 12px; background: rgba(13, 10, 9, 0.7); border: 1px solid var(--brass-dim); }
-.story-stage { position: absolute; inset: 0 0 0 0; pointer-events: none; }
-.story-char { position: absolute; bottom: 150px; width: min(30vw, 420px); filter: brightness(0.72) saturate(0.85) drop-shadow(0 10px 20px rgba(0, 0, 0, 0.6)); transition: filter 0.25s, transform 0.25s; }
-.story-char svg { width: 100%; display: block; }
-.story-char.lucky { left: 7vw; }
-.story-char.parcel { right: 7vw; transform: scaleX(-1); }
-.story-char.speaking { filter: brightness(1) saturate(1) drop-shadow(0 10px 22px rgba(0, 0, 0, 0.6)); }
-.story-char.lucky.speaking { transform: translateY(-8px); }
-.story-char.parcel.speaking { transform: scaleX(-1) translateY(-8px); }
-.story-panel { position: relative; z-index: 2; margin: 0 auto 28px; width: min(980px, 92vw); min-height: 142px; padding: 26px 34px 28px; background: rgba(14, 9, 7, 0.94); border: 1px solid var(--brass); box-shadow: 0 0 0 4px rgba(14, 9, 7, 0.94), 0 0 0 5px var(--brass-dim); }
-.story-name { position: absolute; left: 30px; top: -15px; padding: 4px 16px; background: var(--crimson); color: #fff; font-weight: 700; letter-spacing: 0.16em; font-size: 14px; text-transform: uppercase; border: 1px solid var(--brass); }
-.story-text { font-family: var(--type); font-size: clamp(16px, 1.7vw, 21px); line-height: 1.5; color: var(--cream); min-height: 66px; white-space: pre-wrap; }
-.story-panel.narration .story-text { font-style: italic; color: #d8c9a4; }
-.story-hint { position: absolute; right: 22px; bottom: 8px; font-size: 11px; letter-spacing: 0.18em; color: var(--brass); opacity: 0.8; animation: blinkhint 1.4s infinite; }
-@keyframes blinkhint { 50% { opacity: 0.3; } }
-.story-card { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%) scale(0.85) rotate(-1.5deg); opacity: 0; pointer-events: none; width: min(380px, 80vw); text-align: center; padding: 20px 26px 22px; background: #e8d8b0; color: #2a1608; border: 3px double #2a1608; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.7); transition: opacity 0.3s, transform 0.3s; z-index: 3; }
-.story-card.show { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(-1.5deg); }
-.story-card.ticket { background: #f1e2b8; }
-.sc-kicker { font-weight: 700; font-size: 12px; letter-spacing: 0.3em; color: #7a1424; }
-.sc-icon { width: 150px; margin: 8px auto 4px; }
-.sc-icon.small { width: 96px; }
-.sc-icon svg { width: 100%; }
-.sc-floor { font-weight: 700; letter-spacing: 0.22em; font-size: 14px; text-transform: uppercase; color: #5a3a1a; }
-.sc-title { font-family: var(--pixel); font-size: 24px; letter-spacing: 0.06em; line-height: 1.15; margin: 2px 0 6px; }
-.sc-text { font-family: var(--type); font-size: 14px; line-height: 1.4; }
-.story[data-time="night"] .story-place { color: #bcd0ff; }
-@media (max-width: 800px) { .story-char { width: 38vw; bottom: 190px; } }
 
 /* Slow motion on cool kills: a dark cinematic vignette with a thin crimson rim. */
 .hud::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; z-index: 0;

@@ -3,6 +3,20 @@
 All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](https://semver.org/).
 
+## [0.7.1] - Story as a film, Lucky Streak on top
+
+### Added
+- **New story scenes** (`presentation/StoryView.ts`, `storyArt.ts`, `story.css`): cinematic letterbox bars that open and close, three SVG layers per place moving with the mouse (parallax) and a slow drift, a dissolve-in for every scene and an Art Deco brass wipe between places.
+  - **The cottage** lives: rain streaks and lightning (the room flashes too) at night, dust in a sunbeam at dawn, fireflies at dusk, birds and clouds by day, a crackling fire with sparks, steam from the tea, a flickering lamp, swaying curtains.
+  - **The night train** for the ticket: the landscape rushes past at three speeds (hills, trees, telegraph poles and rails), the train rattles, wheels spin, smoke puffs, and the destination glows on the horizon: a domed palace, a SLOTS neon tower, party tents with balloons, a spinning roulette wheel, a hedge dome with eyes, a vault door in a cliff; a searchlight sweeps the sky.
+  - **Characters act**: moods per line (`StoryLine.mood`: neutral, happy, angry, surprised, sad, smirk) change brows and mouth; idle breathing and head bob, blinking, a talking mouth while the typewriter types, a jump on surprise; the speaker steps forward.
+  - **Epilogue**: sunrise, the jar on the shelf full of glowing bits, and a closing card ("THE END ...or is it?" with the cast).
+- **Lucky Streak at the top centre**, bigger (92 px reels), with a lever that is pulled on every spin, light rays behind a win, coin bursts (and coin showers for triples / alicorn) and coloured screen-edge flashes.
+
+### Fixed
+- **Floor bosses no longer attack across the map**: they start an attack only with a line of sight within 22 units, their bolts fade after 2.1 s, they are a little slimmer (radius 1.1-1.15) and hop forward along their path when wedged in a doorway (the One-Armed Bandit used to get stuck and shoot from one spot).
+- The story character "Lucky" no longer picks up the HUD panel styles.
+
 ## [0.7.0] - Sound, casino, Ukrainian, bosses
 
 ### Added

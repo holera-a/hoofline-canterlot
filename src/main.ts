@@ -12,6 +12,7 @@ import '@fontsource/yeseva-one/cyrillic-400.css';
 import '@fontsource/pt-mono/cyrillic-400.css';
 import './presentation/styles.css';
 import './presentation/casino.css';
+import './presentation/story.css';
 
 import { EventBus } from './application/EventBus';
 import { GameApp } from './application/GameApp';

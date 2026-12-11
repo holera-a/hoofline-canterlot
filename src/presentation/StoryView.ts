@@ -1,22 +1,35 @@
 import type { AudioPort } from '../application/ports';
 import type { RunSession } from '../application/RunSession';
-import type { Speaker, StoryScene } from '../domain/content/story';
+import type { Mood, Speaker, StoryScene } from '../domain/content/story';
 import { h } from './dom';
 import type { Texts } from './texts';
-import { GIFT_ICONS, TICKET_ICON, homeScene, ponyBust } from './storyArt';
+import { GIFT_ICONS, TICKET_ICON, homeLayers, journeyLayers, ponyBust, type SceneLayers } from './storyArt';
 
 const CHARS_PER_SECOND = 48;
+/** How far (px) each layer moves with the mouse: the back barely, the front a lot. */
+const DEPTH = { back: 10, mid: 22, front: 40 } as const;
+const WIPE_MS = 520;
 
-type Step = { kind: 'line'; index: number } | { kind: 'gift' } | { kind: 'ticket' };
+type Step = { kind: 'line'; index: number } | { kind: 'gift' } | { kind: 'ticket' } | { kind: 'end' };
+type Place = 'home' | 'journey';
 
 /**
- * The home scene between floors: the cottage, two characters, a typewriter dialogue, an item card
- * (the Blueprint on the first visit) and a ticket that says where Lucky goes next. The text lives in
- * `domain/content/story.ts`; this class only shows it and forwards Enter / click.
+ * The story between floors, staged like a film:
+ *  - cinematic letterbox bars, a dissolve-in on every scene and an Art Deco wipe between places
+ *  - three SVG layers per place (back / mid / front) that move with the mouse (parallax) and drift
+ *  - living details (rain, lightning, dust, fireflies, steam, fire, a flickering lamp; on the train
+ *    the landscape rushes past in three speeds)
+ *  - two characters with moods per line, idle breathing, blinking, and a mouth that talks while the
+ *    typewriter types
+ *  - the cottage for the dialogue, the night train with the destination on the horizon for the
+ *    ticket, and a sunrise epilogue with a closing card.
+ * The text lives in `domain/content/story.ts`; this class only shows it and forwards Enter / click.
  */
 export class StoryView {
   readonly root: HTMLElement;
-  private readonly art: HTMLElement;
+  private readonly stage: HTMLElement;
+  private readonly layers: { back: HTMLElement; mid: HTMLElement; front: HTMLElement };
+  private readonly wipe: HTMLElement;
   private readonly place: HTMLElement;
   private readonly lucky: HTMLElement;
   private readonly parcel: HTMLElement;
@@ -29,22 +42,41 @@ export class StoryView {
   private steps: Step[] = [];
   private stepIndex = 0;
   private typed = 0;
+  private placeNow: Place = 'home';
+  private wiping = false;
+  private mx = 0;
+  private my = 0;
+  private time = 0;
 
   constructor(parent: HTMLElement, private readonly session: RunSession, private readonly audio: AudioPort, private readonly tx: Texts) {
     this.root = h('div', 'screen story', '', parent);
     this.root.hidden = true;
-    this.art = h('div', 'story-art', '', this.root);
+    this.stage = h('div', 'story-art', '', this.root);
+    this.layers = {
+      back: h('div', 'story-layer back', '', this.stage),
+      mid: h('div', 'story-layer mid', '', this.stage),
+      front: h('div', 'story-layer front', '', this.stage),
+    };
+    const chars = h('div', 'story-stage', '', this.root);
+    this.lucky = h('div', 'story-char lucky', ponyBust('lucky'), chars);
+    this.parcel = h('div', 'story-char parcel', ponyBust('parcel'), chars);
+    h('div', 'story-vignette', '', this.root);
+    h('div', 'letterbox top', '', this.root);
+    h('div', 'letterbox bottom', '', this.root);
     this.place = h('div', 'story-place', '', this.root);
-    const stage = h('div', 'story-stage', '', this.root);
-    this.lucky = h('div', 'story-char lucky', ponyBust('lucky'), stage);
-    this.parcel = h('div', 'story-char parcel', ponyBust('parcel'), stage);
     this.card = h('div', 'story-card', '', this.root);
     this.panel = h('div', 'story-panel', '', this.root);
     this.name = h('div', 'story-name', '', this.panel);
     this.text = h('div', 'story-text', '', this.panel);
     this.hint = h('div', 'story-hint', '', this.panel);
+    this.wipe = h('div', 'story-wipe', '<i></i><i></i><i></i>', this.root);
     tx.tr.onChange(() => this.shown && this.render());
     this.root.addEventListener('click', () => this.advance());
+    this.root.addEventListener('mousemove', (e) => {
+      const r = this.root.getBoundingClientRect();
+      this.mx = ((e.clientX - r.left) / r.width) * 2 - 1;
+      this.my = ((e.clientY - r.top) / r.height) * 2 - 1;
+    });
     window.addEventListener('keydown', (e) => this.onKey(e));
   }
 
@@ -75,7 +107,7 @@ export class StoryView {
   }
 
   private advance(): void {
-    if (!this.active) return;
+    if (!this.active || this.wiping) return;
     const s = this.step;
     // the first press finishes the typewriter, the next one moves on
     if (s.kind === 'line' && this.typed < this.lineText().length) {
@@ -84,12 +116,53 @@ export class StoryView {
     }
     this.audio.play('uiClick');
     if (this.stepIndex >= this.steps.length - 1) {
-      this.session.finishStory();
+      // leaving: close the letterbox, then hand over to the game
+      this.wiping = true;
+      this.root.classList.add('leaving');
+      window.setTimeout(() => {
+        this.wiping = false;
+        this.root.classList.remove('leaving');
+        this.session.finishStory();
+      }, 450);
       return;
     }
     this.stepIndex += 1;
     this.typed = 0;
-    this.render();
+    const next = this.step;
+    const wantPlace: Place = next.kind === 'ticket' ? 'journey' : 'home';
+    if (wantPlace !== this.placeNow) this.wipeTo(wantPlace);
+    else this.render();
+  }
+
+  /** The Art Deco wipe: brass panels sweep across, the place changes behind them, they sweep away. */
+  private wipeTo(place: Place): void {
+    this.wiping = true;
+    this.wipe.classList.remove('run');
+    void this.wipe.offsetWidth;
+    this.wipe.classList.add('run');
+    this.audio.play('liftDoors');
+    window.setTimeout(() => {
+      this.setPlace(place);
+      this.render();
+    }, WIPE_MS);
+    window.setTimeout(() => {
+      this.wiping = false;
+    }, WIPE_MS * 2);
+  }
+
+  private setPlace(place: Place): void {
+    const scene = this.shown!;
+    this.placeNow = place;
+    let art: SceneLayers;
+    if (place === 'journey') art = journeyLayers(scene.time, scene.destination?.theme ?? 'lobby');
+    else art = homeLayers(scene.time, scene.id === 'epilogue');
+    this.layers.back.innerHTML = art.back;
+    this.layers.mid.innerHTML = art.mid;
+    this.layers.front.innerHTML = art.front;
+    this.root.dataset.place = place;
+    this.root.classList.remove('enter');
+    void this.root.offsetWidth;
+    this.root.classList.add('enter');
   }
 
   private begin(scene: StoryScene): void {
@@ -97,45 +170,57 @@ export class StoryView {
     this.steps = scene.lines.map((_l, index) => ({ kind: 'line', index }) as Step);
     if (scene.gift) this.steps.push({ kind: 'gift' });
     if (scene.destination) this.steps.push({ kind: 'ticket' });
+    else this.steps.push({ kind: 'end' });
     this.stepIndex = 0;
     this.typed = 0;
-    this.art.innerHTML = homeScene(scene.time);
-    this.place.textContent = scene.placeKey ? this.tx.tr.t(scene.placeKey) : scene.place;
     this.root.dataset.time = scene.time;
+    this.root.dataset.scene = scene.id;
+    this.setPlace('home');
     this.render();
   }
 
   private render(): void {
     const scene = this.shown!;
+    const tr = this.tx.tr;
     const s = this.step;
     this.card.className = 'story-card';
     this.card.innerHTML = '';
     let who: Speaker = 'narrator';
+    let mood: Mood = 'neutral';
     if (s.kind === 'line') {
       who = scene.lines[s.index]!.who;
+      mood = scene.lines[s.index]!.mood ?? 'neutral';
     } else if (s.kind === 'gift') {
-      const g = scene.gift!;
-      void g;
-      this.card.innerHTML = `<div class="sc-kicker">${this.tx.tr.t('story.itemReceived')}</div><div class="sc-icon">${GIFT_ICONS.blueprint}</div><div class="sc-title">${this.tx.tr.t('story.gift.name')}</div><div class="sc-text">${this.tx.tr.t('story.gift.text')}</div>`;
+      this.card.innerHTML = `<div class="sc-kicker">${tr.t('story.itemReceived')}</div><div class="sc-icon">${GIFT_ICONS.blueprint}</div><div class="sc-title">${tr.t('story.gift.name')}</div><div class="sc-text">${tr.t('story.gift.text')}</div>`;
       this.card.classList.add('show', 'gift');
-    } else {
+      mood = 'happy';
+    } else if (s.kind === 'ticket') {
       const d = scene.destination!;
       this.card.innerHTML =
-        `<div class="sc-kicker">${this.tx.tr.t('story.nextStop')}</div><div class="sc-icon small">${TICKET_ICON}</div><div class="sc-floor">${this.tx.tr.t('common.floor', { n: d.index })}</div>` +
-        `<div class="sc-title">${this.tx.tr.t(`level.${d.theme}.name`)}</div><div class="sc-text">${this.tx.tr.t(`level.${d.theme}.tagline`)}</div>`;
+        `<div class="sc-kicker">${tr.t('story.nextStop')}</div><div class="sc-icon small">${TICKET_ICON}</div><div class="sc-floor">${tr.t('common.floor', { n: d.index })}</div>` +
+        `<div class="sc-title">${tr.t(`level.${d.theme}.name`)}</div><div class="sc-text">${tr.t(`level.${d.theme}.tagline`)}</div>`;
       this.card.classList.add('show', 'ticket');
+    } else {
+      this.card.innerHTML = `<div class="sc-kicker">${tr.t('story.endKicker')}</div><div class="sc-title end">${tr.t('story.endTitle')}</div><div class="sc-text">${tr.t('story.endText')}</div>`;
+      this.card.classList.add('show', 'end');
     }
+    // the speaker gets the mood of the line; the listener keeps a calm face
+    this.lucky.dataset.mood = who === 'lucky' ? mood : s.kind === 'gift' || s.kind === 'end' ? 'happy' : 'neutral';
+    this.parcel.dataset.mood = who === 'parcel' ? mood : 'neutral';
     this.panel.classList.toggle('narration', who === 'narrator');
     this.panel.classList.toggle('card-step', s.kind !== 'line');
-    this.name.textContent = who === 'narrator' ? '' : this.tx.tr.t(`story.who.${who}`);
+    this.name.textContent = who === 'narrator' ? '' : tr.t(`story.who.${who}`);
     this.name.hidden = who === 'narrator';
     this.lucky.classList.toggle('speaking', who === 'lucky');
     this.parcel.classList.toggle('speaking', who === 'parcel');
     this.root.classList.toggle('talk-l', who === 'lucky');
     this.root.classList.toggle('talk-p', who === 'parcel');
     const last = this.stepIndex >= this.steps.length - 1;
-    this.hint.innerHTML = this.tx.tr.t(last ? (scene.destination ? 'story.hintBoard' : 'story.hintEnd') : 'story.hint');
-    this.place.textContent = scene.placeKey ? this.tx.tr.t(scene.placeKey) : scene.place;
+    this.hint.innerHTML = tr.t(last ? (scene.destination ? 'story.hintBoard' : 'story.hintEnd') : 'story.hint');
+    this.place.textContent = this.placeNow === 'journey' ? tr.t('story.onTheTrain') : scene.placeKey ? tr.t(scene.placeKey) : scene.place;
+    this.place.classList.remove('pop');
+    void this.place.offsetWidth;
+    this.place.classList.add('pop');
   }
 
   update(realDt: number): void {
@@ -146,19 +231,37 @@ export class StoryView {
       return;
     }
     if (this.shown !== this.session.story) this.begin(this.session.story!);
+    this.time += realDt;
+
+    // parallax: layers follow the mouse at different depths, plus a slow cinematic drift
+    const driftX = Math.sin(this.time * 0.13) * 6;
+    const driftY = Math.cos(this.time * 0.11) * 4;
+    for (const key of ['back', 'mid', 'front'] as const) {
+      const d = DEPTH[key];
+      this.layers[key].style.transform = `translate3d(${(-this.mx * d + driftX * (d / 20)).toFixed(1)}px, ${(-this.my * d * 0.5 + driftY * (d / 20)).toFixed(1)}px, 0) scale(1.06)`;
+    }
+    const cx = (-this.mx * 30).toFixed(1);
+    this.lucky.style.setProperty('--px', `${cx}px`);
+    this.parcel.style.setProperty('--px', `${cx}px`);
+
     const s = this.step;
+    let talking = false;
     if (s.kind === 'line') {
       const full = this.lineText();
       if (this.typed < full.length) {
         const before = Math.floor(this.typed);
         this.typed = Math.min(full.length, this.typed + realDt * CHARS_PER_SECOND);
         if (Math.floor(this.typed / 3) !== Math.floor(before / 3)) this.audio.play('slotTick');
+        talking = true;
       }
       const shownText = full.slice(0, Math.floor(this.typed));
       if (this.text.textContent !== shownText) this.text.textContent = shownText;
     } else {
-      const t = this.tx.tr.t(this.shown!.destination && s.kind === 'ticket' ? 'story.ticketLine' : 'story.giftLine');
+      const key = s.kind === 'ticket' ? 'story.ticketLine' : s.kind === 'end' ? 'story.endLine' : 'story.giftLine';
+      const t = this.tx.tr.t(key);
       if (this.text.textContent !== t) this.text.textContent = t;
     }
+    this.lucky.classList.toggle('talking', talking && this.lucky.classList.contains('speaking'));
+    this.parcel.classList.toggle('talking', talking && this.parcel.classList.contains('speaking'));
   }
 }

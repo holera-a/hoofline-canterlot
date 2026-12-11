@@ -1,0 +1,153 @@
+/* ==========================================================================
+   Story scenes: a little film between floors (letterbox, parallax layers, living details,
+   expressive characters, Art Deco wipes).
+   ========================================================================== */
+.story { background: #0d0a09; pointer-events: auto; cursor: pointer; justify-content: flex-end; padding: 0; overflow: hidden; }
+.story-art { position: absolute; inset: 0; overflow: hidden; }
+.story-layer { position: absolute; inset: -3%; will-change: transform; }
+.story-layer svg { width: 100%; height: 100%; display: block; }
+.story.enter .story-layer.back { animation: sceneIn 1.2s ease-out; }
+.story.enter .story-layer.mid { animation: sceneIn 1.2s 0.1s ease-out backwards; }
+.story.enter .story-layer.front { animation: sceneIn 1.2s 0.2s ease-out backwards; }
+@keyframes sceneIn { from { opacity: 0; filter: blur(6px) brightness(0.4); } }
+.story-vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.55) 100%); }
+
+/* cinematic letterbox: bars slide in when a scene starts and close when it ends */
+.letterbox { position: absolute; left: 0; right: 0; height: 9vh; background: #000; z-index: 4; pointer-events: none; animation: lbIn 0.7s ease-out; }
+.letterbox.top { top: 0; } .letterbox.bottom { bottom: 0; height: 5vh; }
+@keyframes lbIn { from { height: 0; } }
+.story.leaving .letterbox { height: 50vh; transition: height 0.45s ease-in; }
+
+/* ---- living details (SVG classes from storyArt.ts) */
+.story svg * { transform-box: fill-box; }
+.story .flame { transform-origin: 50% 100%; animation: flicker 0.9s ease-in-out infinite alternate; }
+@keyframes flicker { to { transform: scale(1.04, 0.92); } }
+.story .fireglow { animation: glowpulse 1.3s ease-in-out infinite alternate; }
+.story .lampglow { animation: lampflicker 4s infinite; }
+@keyframes glowpulse { to { opacity: 0.6; } }
+@keyframes lampflicker { 0%, 100% { opacity: 1; } 47% { opacity: 1; } 48% { opacity: 0.55; } 49% { opacity: 1; } 71% { opacity: 0.8; } 72% { opacity: 1; } }
+.story .sparks circle { animation: spark 2.1s linear infinite; animation-delay: var(--d); opacity: 0; }
+@keyframes spark { 0% { transform: translate(0, 0); opacity: 1; } 100% { transform: translate(14px, -120px); opacity: 0; } }
+.story .steam path { animation: steam 2.4s ease-in infinite; animation-delay: var(--d); opacity: 0; }
+@keyframes steam { 0% { transform: translateY(10px) scaleY(0.6); opacity: 0; } 30% { opacity: 0.65; } 100% { transform: translateY(-40px) scaleY(1.2); opacity: 0; } }
+.story .rain { animation: rain 0.55s linear infinite; }
+.story .rain.slow { animation-duration: 0.8s; }
+@keyframes rain { from { transform: translate(14px, -60px); } to { transform: translate(-14px, 60px); } }
+.story .lightning { opacity: 0; animation: lightning 7s infinite; }
+@keyframes lightning { 0%, 91%, 100% { opacity: 0; } 92% { opacity: 0.9; } 93% { opacity: 0.1; } 94% { opacity: 0.7; } 96% { opacity: 0; } }
+.story[data-time="night"][data-place="home"] .story-vignette { animation: roomflash 7s infinite; }
+@keyframes roomflash { 0%, 91%, 100% { background-color: transparent; } 92% { background-color: rgba(200, 210, 255, 0.12); } 94% { background-color: rgba(200, 210, 255, 0.08); } 96% { background-color: transparent; } }
+.story .twinkle { animation: twinkle 2.6s ease-in-out infinite alternate; animation-delay: var(--d); }
+@keyframes twinkle { to { opacity: 0.25; } }
+.story .firefly { animation: firefly 4s ease-in-out infinite alternate; animation-delay: var(--d); filter: drop-shadow(0 0 6px #fff6a0); }
+@keyframes firefly { 0% { transform: translate(0, 0); opacity: 0.2; } 50% { opacity: 1; } 100% { transform: translate(30px, -26px); opacity: 0.3; } }
+.story .dust { animation: dust 6s ease-in-out infinite alternate; animation-delay: var(--d); opacity: 0.6; }
+@keyframes dust { to { transform: translate(40px, -70px); opacity: 0.1; } }
+.story .beam { animation: beampulse 5s ease-in-out infinite alternate; }
+@keyframes beampulse { from { opacity: 0.05; } to { opacity: 0.11; } }
+.story .birds { animation: birds 12s linear infinite; }
+@keyframes birds { from { transform: translateX(-60px); } to { transform: translateX(420px); } }
+.story .cloud { animation: birds 30s linear infinite; }
+.story .sun { animation: glowpulse 3s ease-in-out infinite alternate; }
+.story .curtain { transform-origin: 50% 0; animation: curtain 5s ease-in-out infinite alternate; }
+@keyframes curtain { to { transform: skewX(2deg); } }
+.story .jarglow { animation: glowpulse 1.6s ease-in-out infinite alternate; }
+
+/* the journey: landscape rushes past at three speeds, the train rattles, smoke puffs */
+.story .scroll { animation: scroll 16s linear infinite; }
+.story .scroll.fast { animation-duration: 6s; }
+.story .scroll.faster { animation-duration: 2.2s; }
+@keyframes scroll { from { transform: translateX(0); } to { transform: translateX(-3200px); } }
+.story svg .scroll { transform-box: view-box; }
+.story .train { animation: rattle 0.18s steps(2) infinite; transform-box: view-box; }
+@keyframes rattle { 50% { transform: translateY(2px); } }
+.story .wheelspin { animation: wheel 0.5s linear infinite; transform-box: view-box; }
+@keyframes wheel { to { transform: rotate(-360deg); } }
+.story .smoke circle { animation: smoke 1.8s ease-out infinite; animation-delay: var(--d); opacity: 0; }
+@keyframes smoke { 0% { transform: translate(0, 0) scale(0.4); opacity: 0.9; } 100% { transform: translate(260px, -220px) scale(2.2); opacity: 0; } }
+.story .winlight { animation: glowpulse 2.2s ease-in-out infinite alternate; }
+.story .headlamp { filter: drop-shadow(0 0 18px #ffe9a0); }
+.story .searchlight { transform-box: view-box; animation: search 5s ease-in-out infinite alternate; }
+@keyframes search { from { transform: rotate(-18deg); } to { transform: rotate(18deg); } }
+.story .wheel { transform-box: view-box; animation: wheel 6s linear infinite reverse; }
+.story .balloon { animation: bob 2.4s ease-in-out infinite alternate; animation-delay: var(--d); }
+@keyframes bob { to { transform: translateY(-14px); } }
+.story .neon { animation: lampflicker 3s infinite; }
+.story .eyes { animation: lampflicker 2.5s infinite; }
+.story[data-place="journey"] .story-stage { opacity: 0; transform: translateY(40px); }
+
+/* ---- characters: breathing, blinking, moods, talking */
+.story-stage { position: absolute; inset: 0; pointer-events: none; transition: opacity 0.4s, transform 0.4s; }
+.story-char { position: absolute; bottom: calc(5vh + 140px); width: min(30vw, 420px); filter: brightness(0.68) saturate(0.8) drop-shadow(0 10px 20px rgba(0, 0, 0, 0.6)); transition: filter 0.25s; --px: 0px; }
+.story-char svg { width: 100%; display: block; overflow: visible; animation: breathe 3.6s ease-in-out infinite; transform-origin: 50% 100%; }
+.story-char.parcel svg { animation-delay: -1.3s; }
+@keyframes breathe { 50% { transform: scale(1.012, 1.025); } }
+.story-char.lucky { left: 6vw; transform: translateX(var(--px)); animation: charInL 0.7s ease-out; }
+.story-char.parcel { right: 6vw; transform: translateX(var(--px)) scaleX(-1); animation: charInR 0.7s ease-out; }
+@keyframes charInL { from { transform: translateX(-60%); opacity: 0; } }
+@keyframes charInR { from { transform: translateX(60%) scaleX(-1); opacity: 0; } }
+.story-char.speaking { filter: brightness(1.04) saturate(1.05) drop-shadow(0 10px 22px rgba(0, 0, 0, 0.6)); }
+.story-char.lucky.speaking { transform: translateX(var(--px)) translateY(-10px); }
+.story-char.parcel.speaking { transform: translateX(var(--px)) translateY(-10px) scaleX(-1); }
+.story-char .bust-head { transform-origin: 40% 80%; animation: headbob 5s ease-in-out infinite; }
+.story-char.talking .bust-head { animation: headtalk 0.5s ease-in-out infinite alternate; }
+@keyframes headbob { 50% { transform: rotate(1.2deg); } }
+@keyframes headtalk { to { transform: rotate(-2deg) translateY(2px); } }
+.story-char .lid { transform-origin: 50% 0; transform: scaleY(0); animation: blink 4.2s infinite; }
+.story-char.parcel .lid { animation-delay: -2s; }
+@keyframes blink { 0%, 94%, 100% { transform: scaleY(0); } 96% { transform: scaleY(1); } }
+.story-char .brow, .story-char .mouth { display: none; }
+.story-char[data-mood="neutral"] .m-neutral, .story-char[data-mood="happy"] .m-happy, .story-char[data-mood="angry"] .m-angry,
+.story-char[data-mood="surprised"] .m-surprised, .story-char[data-mood="sad"] .m-sad, .story-char[data-mood="smirk"] .m-smirk { display: inline; }
+.story-char:not([data-mood]) .m-neutral { display: inline; }
+.story-char .talkmouth { opacity: 0; transform-origin: 50% 50%; }
+.story-char.talking .talkmouth { animation: talk 0.16s steps(2) infinite; }
+.story-char.talking .mouth { display: none !important; }
+@keyframes talk { 0% { opacity: 1; transform: scaleY(1); } 100% { opacity: 1; transform: scaleY(0.35); } }
+.story-char[data-mood="angry"] svg { animation: breathe 1.6s ease-in-out infinite; }
+.story-char[data-mood="surprised"] .bust-head { animation: jump 0.35s ease-out; }
+@keyframes jump { 40% { transform: translateY(-14px); } }
+
+/* ---- place caption, dialogue panel, cards */
+.story-place { position: absolute; left: 28px; top: calc(9vh + 18px); z-index: 5; font-family: var(--type); font-size: 14px; letter-spacing: 0.12em; color: var(--cream); padding: 6px 12px; background: rgba(13, 10, 9, 0.75); border: 1px solid var(--brass-dim); }
+.story-place.pop { animation: placeIn 0.6s ease-out; }
+@keyframes placeIn { from { transform: translateX(-30px); opacity: 0; } }
+.story[data-time="night"] .story-place { color: #bcd0ff; }
+.story-panel { position: relative; z-index: 6; margin: 0 auto calc(5vh + 14px); width: min(980px, 92vw); min-height: 132px; padding: 24px 34px 26px; background: rgba(14, 9, 7, 0.94); border: 1px solid var(--brass); box-shadow: 0 0 0 4px rgba(14, 9, 7, 0.94), 0 0 0 5px var(--brass-dim); animation: panelIn 0.6s 0.2s ease-out backwards; }
+@keyframes panelIn { from { transform: translateY(30px); opacity: 0; } }
+.story-name { position: absolute; left: 30px; top: -15px; padding: 4px 16px; background: var(--crimson); color: #fff; font-weight: 700; letter-spacing: 0.16em; font-size: 14px; text-transform: uppercase; border: 1px solid var(--brass); }
+.story-text { font-family: var(--type); font-size: clamp(16px, 1.7vw, 21px); line-height: 1.5; color: var(--cream); min-height: 62px; white-space: pre-wrap; }
+.story-panel.narration .story-text { font-style: italic; color: #d8c9a4; }
+.story-hint { position: absolute; right: 22px; bottom: 8px; font-size: 11px; letter-spacing: 0.18em; color: var(--brass); opacity: 0.8; animation: blinkhint 1.4s infinite; }
+@keyframes blinkhint { 50% { opacity: 0.3; } }
+.story-card.show { animation: cardDrop 0.6s cubic-bezier(0.3, 1.4, 0.5, 1); }
+@keyframes cardDrop { from { transform: translate(-50%, -90%) scale(0.6) rotate(-14deg); opacity: 0; } }
+.story-card.end { background: #14100c; color: var(--cream); border-color: var(--brass); width: min(560px, 86vw); }
+.story-card.end .sc-kicker { color: var(--gold); letter-spacing: 0.6em; }
+.sc-title.end { font-size: 44px; color: var(--gold); }
+
+/* ---- the Art Deco wipe between places: three brass panels sweep across and away */
+.story-wipe { position: absolute; inset: 0; z-index: 8; pointer-events: none; overflow: hidden; }
+.story-wipe i { position: absolute; top: -10%; bottom: -10%; left: -30%; width: 160%; transform: translateX(-130%) skewX(-14deg);
+  background: linear-gradient(90deg, #6e4f1c, #e3c06a 20%, #f6dc8e 50%, #c79a3a 80%, #6e4f1c); border-right: 10px solid #1a0f02; }
+.story-wipe i:nth-child(2) { background: #1a0f02; width: 150%; }
+.story-wipe i:nth-child(3) { background: repeating-linear-gradient(90deg, #a81e2b 0 40px, #7a1424 40px 80px); width: 140%; }
+.story-wipe.run i { animation: wipe 1.04s cubic-bezier(0.7, 0, 0.3, 1); }
+.story-wipe.run i:nth-child(2) { animation-delay: 0.04s; } .story-wipe.run i:nth-child(3) { animation-delay: 0.08s; }
+@keyframes wipe { 0% { transform: translateX(-130%) skewX(-14deg); } 45%, 55% { transform: translateX(0) skewX(-14deg); } 100% { transform: translateX(130%) skewX(-14deg); } }
+
+@media (max-width: 800px) { .story-char { width: 38vw; bottom: calc(5vh + 190px); } }
+.story-card { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%) scale(0.85) rotate(-1.5deg); opacity: 0; pointer-events: none; width: min(380px, 80vw); text-align: center; padding: 20px 26px 22px; background: #e8d8b0; color: #2a1608; border: 3px double #2a1608; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.7); transition: opacity 0.3s, transform 0.3s; z-index: 3; }
+.story-card.show { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(-1.5deg); }
+.story-card.ticket { background: #f1e2b8; }
+.sc-kicker { font-weight: 700; font-size: 12px; letter-spacing: 0.3em; color: #7a1424; }
+.sc-icon { width: 150px; margin: 8px auto 4px; }
+.sc-icon.small { width: 96px; }
+.sc-icon svg { width: 100%; }
+.sc-floor { font-weight: 700; letter-spacing: 0.22em; font-size: 14px; text-transform: uppercase; color: #5a3a1a; }
+.sc-title { font-family: var(--pixel); font-size: 24px; letter-spacing: 0.06em; line-height: 1.15; margin: 2px 0 6px; }
+.sc-text { font-family: var(--type); font-size: 14px; line-height: 1.4; }
+/* the character "lucky" must not pick up the HUD's Lucky Streak panel styles */
+.story-char.lucky { padding: 0; background: none; border: none; border-radius: 0; box-shadow: none; text-align: left; animation: charInL 0.7s ease-out; }
+.story-char.lucky::after, .story-char.lucky::before { display: none; }
+.story .smoke circle { filter: blur(8px); fill-opacity: 0.55; }
