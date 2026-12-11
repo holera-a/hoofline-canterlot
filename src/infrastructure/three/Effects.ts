@@ -207,6 +207,13 @@ export class Effects {
       }
       this.shake = Math.max(this.shake, 1);
     });
+    bus.on('appleDropped', (e) => p.ring(e.x, e.z, 1.6, 0xff4a5a, 0.35));
+    bus.on('appleEaten', (e) => {
+      p.burst(e.x, 1.2, e.z, 18, 0xff4a5a, 5, 0.15, 0.5, 3);
+      p.burst(e.x, 1.4, e.z, 10, 0x7dff6b, 4, 0.12, 0.45, 2);
+      p.ring(e.x, e.z, 2.6, 0x7dff6b, 0.45);
+      this.flashColor(0.1, 0.9, 0.3, 0.18);
+    });
     bus.on('playerHurt', (e) => {
       gore.spray(e.x, 1.3, e.z, rnd(-1, 1), rnd(-1, 1), 16, PLAYER_BLOOD, 1.1);
       gore.splat(e.x, e.z, 0.9, PLAYER_BLOOD, 0, 0, 6);

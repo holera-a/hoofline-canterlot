@@ -2,7 +2,11 @@ import { dist } from '../../domain/math/geometry';
 import type { EventBus } from '../EventBus';
 import type { GameWorld } from '../GameWorld';
 
-/** Coins burst out of enemies, slow down, get pulled in by the magnet and are collected. */
+/**
+ * Coins burst out of enemies, slow down, get pulled in by the magnet and are collected.
+ * Apples are not pulled: the player walks over one to eat it, and only when hurt
+ * (a full-health player leaves it on the floor for later).
+ */
 export class PickupSystem {
   constructor(
     private readonly world: GameWorld,
@@ -19,7 +23,8 @@ export class PickupSystem {
       c.age += dt;
       const d = dist(c.pos.x, c.pos.z, p.pos.x, p.pos.z);
 
-      if (p.alive && c.age > 0.35 && d < magnetRange) {
+      const apple = c.kind === 'apple';
+      if (!apple && p.alive && c.age > 0.35 && d < magnetRange) {
         // accelerate towards the player
         const pull = 38 * (1 - d / (magnetRange + 0.01)) + 10;
         c.vel.x += ((p.pos.x - c.pos.x) / (d || 1)) * pull * dt * 6;
@@ -33,6 +38,14 @@ export class PickupSystem {
       c.pos.z += c.vel.z * dt;
       world.level.resolveCircle(c.pos, 0.25);
 
+      if (apple) {
+        if (p.alive && d < p.radius + 0.7 && c.age > 0.4 && p.hp < p.maxHp) {
+          c.dead = true;
+          p.heal(c.value);
+          this.bus.emit({ type: 'appleEaten', x: c.pos.x, z: c.pos.z, hp: p.hp });
+        }
+        continue;
+      }
       if (p.alive && d < p.radius + 0.55 && c.age > 0.2) {
         c.dead = true;
         p.bits += c.value;

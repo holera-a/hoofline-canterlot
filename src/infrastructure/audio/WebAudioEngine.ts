@@ -365,6 +365,17 @@ export class WebAudioEngine implements AudioPort {
     });
     bus.on('reflect', () => this.tone(1700, 0.15, 'triangle', 0.3, 900));
     bus.on('bitCollected', () => this.coin());
+    bus.on('appleDropped', () => {
+      this.thump(260, 140, 0.08, 0.3);
+      this.tone(880, 0.12, 'triangle', 0.12, 1320);
+    });
+    bus.on('appleEaten', () => {
+      // a wet crunch, then a warm rising chime
+      this.noise(0.09, 0.55, 3200, 1200, 'bandpass');
+      this.crack(0.3, 0.03, 2600);
+      this.noise(0.07, 0.4, 2400, 900, 'bandpass', 0.08);
+      this.arpeggio([523, 659, 784, 1047], 0.055, 'triangle', 0.28);
+    });
     bus.on('weaponChanged', () => {
       // a mechanical rack: clack - clack
       this.crack(0.35, 0.03, 2200);

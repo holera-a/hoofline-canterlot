@@ -53,6 +53,7 @@ export const UK: Readonly<Record<string, string>> = {
   'stats.newRecord': 'НОВИЙ РЕКОРД',
   // ---- HUD
   'hud.bits': '{n} {n|БІТ|БІТИ|БІТІВ}',
+  'hud.apple': '+1 ЯБЛУКО',
   'hud.bitsPopup': '+{n} {n|БІТ|БІТИ|БІТІВ}',
   'hud.combo': 'x{m}  КОМБО {n}',
   'hud.dash': 'РИВОК',

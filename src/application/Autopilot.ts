@@ -61,6 +61,19 @@ export class Autopilot {
         }
       }
     }
+    // ---- hurt: a reachable apple nearby beats the next fight ----
+    if (this.nav && world.phase !== 'cleared' && p.hp < p.maxHp) {
+      let best = 14;
+      for (const c of world.pickups) {
+        if (c.dead || c.kind !== 'apple') continue;
+        const d = this.reachDistance(c.pos);
+        if (d < best) {
+          best = d;
+          target = c.pos;
+          enemyTarget = false;
+        }
+      }
+    }
     if (!target) {
       // nothing reachable: wait in place (e.g. enemies are still spawning)
       return { ...IDLE_INTENT, aimX: p.pos.x, aimZ: p.pos.z + 1 };

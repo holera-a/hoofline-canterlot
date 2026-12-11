@@ -40,6 +40,7 @@ export class Hud {
   private readonly bossName: HTMLElement;
   private readonly banner: HTMLElement;
   private readonly popups: HTMLElement;
+  private readonly healFlash: HTMLElement;
   private readonly hint: HTMLElement;
   private readonly clearCard: HTMLElement;
   private bannerTimer = 0;
@@ -105,6 +106,7 @@ export class Hud {
     this.banner = h('div', 'banner', '', root);
     this.clearCard = h('div', 'clear-card', '', root);
     this.popups = h('div', 'popups', '', root);
+    this.healFlash = h('div', 'heal-flash', '', root);
     this.hint = tx.bind(h('div', 'hint', '', root), () => t('hud.hint'));
     tx.tr.onChange(() => { this.lastWeaponKey = ''; this.lastBuffKey = ''; });
 
@@ -134,6 +136,12 @@ export class Hud {
       this.root.classList.remove('slowmo');
       void this.root.offsetWidth;
       this.root.classList.add('slowmo');
+    });
+    bus.on('appleEaten', (e) => {
+      this.popupAt(e.x, e.z, this.t('hud.apple'), '#ff5a64', true);
+      this.healFlash.classList.remove('on');
+      void this.healFlash.offsetWidth;
+      this.healFlash.classList.add('on');
     });
     bus.on('playerHurt', () => {
       this.root.classList.remove('hurt');

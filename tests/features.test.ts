@@ -298,3 +298,43 @@ describe('home between floors (Hotline Miami style)', () => {
     expect(storyBefore(5, 'full', 'gallery').lines.some((l) => l.key === 'story.skeleton')).toBe(true);
   });
 });
+
+describe('healing apples', () => {
+  it('medics drop apples often, floor bosses always, party guests never', async () => {
+    const { appleChance } = await import('../src/domain/rules/loot');
+    expect(appleChance('medic', 'medic', false)).toBeGreaterThan(0.3);
+    expect(appleChance('pitBoss', 'miniboss', false)).toBe(1);
+    expect(appleChance('pinata', 'pinata', true)).toBe(0);
+    expect(appleChance('drone', 'drone', false)).toBe(0);
+    expect(appleChance('drone', 'drone', true)).toBeGreaterThan(0);
+  });
+
+  it('an apple heals one apple of health, but stays on the floor while the player is healthy', async () => {
+    const { Pickup } = await import('../src/domain/entities/Pickup');
+    const { h, w, step } = arena();
+    const eaten: number[] = [];
+    h.bus.on('appleEaten', (e) => eaten.push(e.hp));
+    const p = w.player;
+    w.pickups.push(new Pickup(w.newId(), p.pos.x, p.pos.z, 0, 0, 1, 'apple'));
+    step(0.6);
+    expect(eaten).toHaveLength(0); // full health: not picked up
+    p.hp = p.maxHp - 2;
+    step(0.3);
+    expect(eaten).toEqual([p.maxHp - 1]);
+    expect(w.pickups.filter((c) => c.kind === 'apple' && !c.dead)).toHaveLength(0);
+  });
+
+  it('killing a medic can drop an apple', () => {
+    const { w, add, step } = arena();
+    let dropped = 0;
+    for (let i = 0; i < 12; i++) {
+      const m = add('medic', 4 + i, 3);
+      m.hp = 0.1;
+      const before = w.pickups.length;
+      // shoot it point blank
+      step(0.4, { ...idle, aimX: m.pos.x, aimZ: m.pos.z, fire: true });
+      if (w.pickups.some((c, idx) => idx >= before && c.kind === 'apple')) dropped++;
+    }
+    expect(dropped).toBeGreaterThan(0);
+  });
+});

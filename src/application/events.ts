@@ -43,6 +43,8 @@ export type GameEvent =
   | { type: 'doorSlam'; id: number; x: number; z: number; hits: number }
   | { type: 'reflect'; x: number; z: number }
   | { type: 'bitCollected'; x: number; z: number; value: number }
+  | { type: 'appleEaten'; x: number; z: number; hp: number }
+  | { type: 'appleDropped'; x: number; z: number }
   | { type: 'weaponChanged'; weapon: WeaponId }
   | { type: 'comboBroken' }
   /** Time slows down for a spectacular kill (real seconds, 0..1 strength). */

@@ -2,6 +2,7 @@ import { Enemy } from '../../domain/entities/Enemy';
 import { Pickup } from '../../domain/entities/Pickup';
 import { Projectile } from '../../domain/entities/Projectile';
 import { dist } from '../../domain/math/geometry';
+import { appleChance } from '../../domain/rules/loot';
 import type { EventBus } from '../EventBus';
 import type { GameWorld } from '../GameWorld';
 
@@ -67,6 +68,9 @@ export class CombatService {
     });
     const [lo, hi] = enemy.def.bits;
     this.dropBits(enemy.pos.x, enemy.pos.z, Math.round(world.rng.int(lo, hi) * player.mods.bits));
+    if (world.rng.next() < appleChance(enemy.def.id, enemy.def.ai.kind, player.hp < player.maxHp)) {
+      this.dropApple(enemy.pos.x, enemy.pos.z);
+    }
 
     if (enemy === world.boss || enemy.def.id === 'discord') {
       // A boss falls: everything it summoned vanishes with it.
@@ -95,6 +99,13 @@ export class CombatService {
       type: 'enemyKilled', id: enemy.id, enemy: enemy.def.id, x: enemy.pos.x, z: enemy.pos.z, dirX: 0, dirZ: 0, heavy: true,
       points: 0, combo: this.world.combo.count, multiplier: this.world.combo.multiplier,
     });
+  }
+
+  /** Drops a healing apple that rolls a little away from the body. */
+  dropApple(x: number, z: number): void {
+    const a = this.world.rng.range(0, Math.PI * 2);
+    this.world.pickups.push(new Pickup(this.world.newId(), x, z, Math.cos(a) * 2.5, Math.sin(a) * 2.5, 1, 'apple'));
+    this.bus.emit({ type: 'appleDropped', x, z });
   }
 
   /** Spawns coins; big amounts are split into at most 10 coins of higher value. */

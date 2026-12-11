@@ -1,6 +1,6 @@
 import {
   AdditiveBlending, BoxGeometry, Color, ConeGeometry, DoubleSide, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D,
-  RingGeometry, Scene, TorusGeometry, CylinderGeometry, PlaneGeometry,
+  RingGeometry, Scene, TorusGeometry, CylinderGeometry, PlaneGeometry, SphereGeometry,
 } from 'three';
 import type { Texture } from 'three';
 import type { EnemyId } from '../../domain/content/enemies';
@@ -20,6 +20,7 @@ const TAIL_REACH = 1.55;
 /** Half-width of the head / rump used for the side rays. */
 const BODY_HALF_WIDTH = 0.35;
 const MAX_PICKUPS = 400;
+const MAX_APPLES = 32;
 const WHITE = new Color(1, 1, 1);
 /** How far (world units) the Blueprint reveals unseen enemies. */
 const BLUEPRINT_RANGE = 26;
@@ -58,6 +59,9 @@ export class EntityViews {
   private readonly enemies = new Map<number, EnemyView>();
   private readonly bolts: InstancedMesh;
   private readonly coins: InstancedMesh;
+  private readonly apples: InstancedMesh;
+  private readonly appleLeaves: InstancedMesh;
+  private readonly appleGlow: InstancedMesh;
   private readonly warnRings: Mesh[] = [];
   private readonly dummy = new Object3D();
   private readonly color = new Color();
@@ -92,7 +96,19 @@ export class EntityViews {
     this.coins = new InstancedMesh(new CylinderGeometry(0.34, 0.34, 0.1, 10), coinMat, MAX_PICKUPS);
     this.coins.frustumCulled = false;
     this.coins.count = 0;
-    this.group.add(this.bolts, this.boltGlow, this.coins);
+    // healing apples: shiny red body, green leaf, and a soft pulsing halo on the floor
+    const appleMat = new MeshStandardMaterial({ color: 0xe0202e, roughness: 0.3, metalness: 0.1, emissive: new Color(0x5a0008), emissiveIntensity: 0.9 });
+    const appleGeo = new SphereGeometry(0.42, 14, 10);
+    appleGeo.scale(1, 0.9, 1);
+    this.apples = new InstancedMesh(appleGeo, appleMat, MAX_APPLES);
+    const leafGeo = new BoxGeometry(0.34, 0.05, 0.16);
+    leafGeo.translate(0.16, 0.42, 0);
+    this.appleLeaves = new InstancedMesh(leafGeo, new MeshStandardMaterial({ color: 0x3fd14a, emissive: new Color(0x0f4a12), roughness: 0.6 }), MAX_APPLES);
+    const haloGeo = new PlaneGeometry(2.2, 2.2);
+    haloGeo.rotateX(-Math.PI / 2);
+    this.appleGlow = new InstancedMesh(haloGeo, new MeshBasicMaterial({ map: tracerTexture, color: 0xff4a5a, transparent: true, depthWrite: false, blending: AdditiveBlending, toneMapped: false }), MAX_APPLES);
+    for (const m of [this.apples, this.appleLeaves, this.appleGlow]) { m.frustumCulled = false; m.count = 0; }
+    this.group.add(this.bolts, this.boltGlow, this.coins, this.apples, this.appleLeaves, this.appleGlow);
 
     const ringGeo = new RingGeometry(0.9, 1, 36);
     ringGeo.rotateX(-Math.PI / 2);
@@ -367,8 +383,28 @@ export class EntityViews {
 
   private updateCoins(world: GameWorld, t: number): void {
     let n = 0;
+    let a = 0;
     for (const c of world.pickups) {
-      if (c.dead || n >= MAX_PICKUPS) continue;
+      if (c.dead) continue;
+      if (c.kind === 'apple') {
+        if (a >= MAX_APPLES) continue;
+        const pop = Math.min(1, c.age / 0.25);
+        const bob = 0.75 + Math.abs(Math.sin(t * 3 + c.id)) * 0.35;
+        const pulse = 1 + Math.sin(t * 5 + c.id) * 0.08;
+        this.dummy.position.set(c.pos.x, bob, c.pos.z);
+        this.dummy.rotation.set(0, t * 1.5 + c.id, 0);
+        this.dummy.scale.setScalar(pop * pulse);
+        this.dummy.updateMatrix();
+        this.apples.setMatrixAt(a, this.dummy.matrix);
+        this.appleLeaves.setMatrixAt(a, this.dummy.matrix);
+        this.dummy.position.set(c.pos.x, 0.08, c.pos.z);
+        this.dummy.rotation.set(0, 0, 0);
+        this.dummy.scale.setScalar(pop * (1 + Math.sin(t * 5 + c.id) * 0.18));
+        this.dummy.updateMatrix();
+        this.appleGlow.setMatrixAt(a++, this.dummy.matrix);
+        continue;
+      }
+      if (n >= MAX_PICKUPS) continue;
       const s = Math.min(1, c.age / 0.15) * (c.value > 3 ? 1.5 : 1);
       this.dummy.position.set(c.pos.x, 0.7 + Math.sin(t * 6 + c.id) * 0.12, c.pos.z);
       this.dummy.rotation.set(Math.PI / 2, 0, t * 6 + c.id);
@@ -378,6 +414,10 @@ export class EntityViews {
     }
     this.coins.count = n;
     this.coins.instanceMatrix.needsUpdate = true;
+    for (const m of [this.apples, this.appleLeaves, this.appleGlow]) {
+      m.count = a;
+      m.instanceMatrix.needsUpdate = true;
+    }
   }
 
   // ---------------------------------------------- spawn / hazard warnings

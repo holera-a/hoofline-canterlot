@@ -56,6 +56,7 @@ export const EN_UI: Readonly<Record<string, string>> = {
   // ---- HUD
   'hud.bits': '{n} BITS',
   'hud.bitsPopup': '+{n} BITS',
+  'hud.apple': '+1 APPLE',
   'hud.combo': 'x{m}  COMBO {n}',
   'hud.dash': 'DASH',
   'hud.lucky': 'LUCKY STREAK',
