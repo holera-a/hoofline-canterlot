@@ -131,6 +131,11 @@ export class Particles {
     this.solid.emit(x, y, z, vx, vy, vz, hex, size, life, gravity, 1.2, 1);
   }
 
+  /** A drop of blood: solid, heavy, falls fast. */
+  drop(x: number, y: number, z: number, vx: number, vy: number, vz: number, hex: number, size = 0.14, life = 0.8): void {
+    this.solid.emit(x, y, z, vx, vy, vz, hex, size, life, 26, 0.6, 0.9);
+  }
+
   /** Burst of sparks in all directions. */
   burst(x: number, y: number, z: number, count: number, hex: number, speed: number, size = 0.18, life = 0.5, up = 3): void {
     for (let i = 0; i < count; i++) {

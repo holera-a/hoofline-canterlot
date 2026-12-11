@@ -1,7 +1,7 @@
 # Hoofline Canterlot: Lucky Streak
 
 > *Hotline Miami* meets a Vegas casino, set in the *My Little Pony* universe.
-> A fast top-down neon shooter in **TypeScript + three.js**, built as a first-year semester project
+> A fast top-down shooter in realistic, PBR-lit casino interiors in **TypeScript + three.js**, built as a first-year semester project
 > (KPI, "Programming Fundamentals").
 
 **The hook — "every kill pulls the lever".** A live three-reel slot machine sits in the corner of the screen

@@ -97,7 +97,7 @@ anything interested subscribes. Adding a new reaction (say, a controller rumble)
 | Event | Typical listeners |
 |---|---|
 | `shot`, `impact`, `explosion` | audio, particles, screen shake |
-| `enemyHit`, `enemyKilled` | audio, particles, score popups, hit-stop (`TimeScale`) |
+| `enemyHit`, `enemyKilled` (carry blow direction + `heavy` flag) | audio, particles, **gore** (`Gore`, `BloodDecals`), score popups, hit-stop (`TimeScale`) |
 | `enemyAlerted` | audio, red ring |
 | `playerHurt`, `playerDied`, `playerRespawned` | audio, damage flash, slow-mo |
 | `reelsSpun`, `streakEffect` | HUD reels, banner, audio, hue/flash |
@@ -117,6 +117,7 @@ anything interested subscribes. Adding a new reaction (say, a controller rumble)
 | **State machine** | `RunSession` phases, `CasinoSession` phases, enemy phases |
 | **Data-driven design** | `domain/content/*` tables: weapons, enemies, upgrades, levels, themes, buffs |
 | **Object pool** | `infrastructure/three/particles.ts` (ring buffers + `InstancedMesh`) |
+| **Composite / Flyweight (rendering)** | `models.ts` builds creatures from tagged parts; `Gore.ts` bakes torn-off parts into a few merged meshes per material |
 | **Facade** | `LevelSimulation` hides ~8 systems behind `update()` |
 | **Recursion** | BSP level generator |
 
@@ -145,3 +146,10 @@ anything interested subscribes. Adding a new reaction (say, a controller rumble)
 
 Infrastructure and presentation are verified by running the build in a real browser (Playwright screenshots,
 zero console errors) rather than by unit tests.
+
+## Rendering layer notes (v0.2)
+
+* `domain/content/floors.ts` only names materials (`FloorKind`, `WallKind`, lamp colour, darkness); `infrastructure/three/textures.ts` turns those names into procedural canvas textures. The domain never learns what a texture is.
+* `LevelView` builds floors, merged walls, furniture, doors and instanced light pools from `Level` + theme.
+* `Effects` is the only subscriber that turns events into particles, blood decals and `Gore.dismember(...)` calls.
+* Shadows: one `DirectionalLight` (2048 map) that follows the player; materials are `MeshStandardMaterial` with ACES tone mapping.

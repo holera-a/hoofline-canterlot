@@ -15,11 +15,11 @@ const FxShader = {
     tDiffuse: { value: null },
     uTime: { value: 0 },
     uAberration: { value: 0.0012 },
-    uVignette: { value: 0.55 },
-    uScan: { value: 0.07 },
+    uVignette: { value: 0.75 },
+    uScan: { value: 0.0 },
     uHue: { value: 0 },
     uWobble: { value: 0 },
-    uSaturation: { value: 1.15 },
+    uSaturation: { value: 1.0 },
     uFlash: { value: [0, 0, 0, 0] },
     uResolution: { value: new Vector2(1, 1) },
   },
@@ -44,6 +44,8 @@ const FxShader = {
       return toRgb * yiq;
     }
 
+    float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+
     void main() {
       vec2 uv = vUv;
       uv += uWobble * vec2(sin(uv.y * 14.0 + uTime * 2.6), cos(uv.x * 11.0 + uTime * 2.1)) * 0.006;
@@ -60,6 +62,7 @@ const FxShader = {
 
       col *= 1.0 - uScan * (0.5 + 0.5 * sin(uv.y * uResolution.y * 1.2));
       col *= 1.0 - uVignette * smoothstep(0.35, 0.95, length(d) * 1.35);
+      col += (hash(uv * uResolution + fract(uTime) * 91.7) - 0.5) * 0.02;
       col = mix(col, uFlash.rgb, uFlash.a);
       gl_FragColor = vec4(col, 1.0);
     }
@@ -76,7 +79,7 @@ export interface PostFx {
 export function createPost(renderer: WebGLRenderer, scene: Scene, camera: Camera, width: number, height: number): PostFx {
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new Vector2(width, height), 0.95, 0.65, 0.72);
+  const bloom = new UnrealBloomPass(new Vector2(width, height), 0.35, 0.45, 0.88);
   composer.addPass(bloom);
   const fx = new ShaderPass(FxShader);
   composer.addPass(fx);

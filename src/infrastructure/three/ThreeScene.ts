@@ -1,6 +1,6 @@
 import {
-  AmbientLight, Color, HemisphereLight, PerspectiveCamera, Plane, PointLight, Raycaster, Scene, Vector2, Vector3,
-  WebGLRenderer,
+  ACESFilmicToneMapping, AmbientLight, Color, DirectionalLight, HemisphereLight, PCFSoftShadowMap, PerspectiveCamera, Plane,
+  PointLight, Raycaster, Scene, Vector2, Vector3, WebGLRenderer,
 } from 'three';
 import type { EventBus } from '../../application/EventBus';
 import type { GameWorld } from '../../application/GameWorld';
@@ -8,6 +8,7 @@ import type { FrameView, ScenePort } from '../../application/ports';
 import type { RunSession } from '../../application/RunSession';
 import type { Vec2 } from '../../domain/math/geometry';
 import { Effects } from './Effects';
+import { Gore } from './Gore';
 import { EntityViews } from './EntityViews';
 import { LevelView } from './LevelView';
 import { Particles } from './particles';
@@ -31,6 +32,9 @@ export class ThreeScene implements ScenePort, FrameView {
   private readonly effects: Effects;
   private readonly entities: EntityViews;
   private readonly light: PointLight;
+  private readonly sun: DirectionalLight;
+  private readonly flashLight: PointLight;
+  private readonly gore: Gore;
   private readonly ambient: AmbientLight;
   private readonly hemi: HemisphereLight;
   private levelView: LevelView | null = null;
@@ -48,20 +52,38 @@ export class ThreeScene implements ScenePort, FrameView {
   constructor(private readonly container: HTMLElement, bus: EventBus) {
     this.renderer = new WebGLRenderer({ antialias: false, powerPreference: 'high-performance', alpha: false });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+    this.renderer.toneMapping = ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.05;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = PCFSoftShadowMap;
     this.renderer.domElement.className = 'game-canvas';
     container.prepend(this.renderer.domElement);
 
-    this.scene.background = new Color(0x0a0016);
-    this.ambient = new AmbientLight(0xb89cff, 0.55);
-    this.hemi = new HemisphereLight(0xff8ad8, 0x1b1050, 0.45);
-    this.light = new PointLight(0xffe2b0, 55, 30, 1.4);
+    this.scene.background = new Color(0x0a0806);
+    this.ambient = new AmbientLight(0xfff0dc, 0.5);
+    this.hemi = new HemisphereLight(0xffe8cc, 0x241a14, 0.45);
+    this.sun = new DirectionalLight(0xfff0d8, 1.7);
+    this.sun.castShadow = true;
+    this.sun.shadow.mapSize.set(2048, 2048);
+    const sc = this.sun.shadow.camera;
+    sc.left = sc.bottom = -30;
+    sc.right = sc.top = 30;
+    sc.near = 5;
+    sc.far = 90;
+    this.sun.shadow.bias = -0.0004;
+    this.sun.shadow.normalBias = 0.04;
+    this.scene.add(this.sun, this.sun.target);
+    this.light = new PointLight(0xffd9a0, 40, 20, 1.6);
     this.light.position.set(0, 6, 0);
-    this.scene.add(this.ambient, this.hemi, this.light);
+    this.flashLight = new PointLight(0xffb060, 0, 14, 1.6);
+    this.scene.add(this.ambient, this.hemi, this.light, this.flashLight);
 
     this.post = createPost(this.renderer, this.scene, this.camera, 1, 1);
     this.particles = new Particles(this.scene);
-    this.effects = new Effects(bus, this.particles, this.post);
     this.entities = new EntityViews(this.scene);
+    this.gore = new Gore(this.particles);
+    this.scene.add(this.gore.group);
+    this.effects = new Effects(bus, this.particles, this.post, this.gore, this.entities);
 
     window.addEventListener('resize', () => this.resize());
     window.addEventListener('pointermove', (e) => {
@@ -115,9 +137,14 @@ export class ThreeScene implements ScenePort, FrameView {
       this.levelView.update(world, this.clock);
       this.entities.update(world, this.clock, realDt, session.phase === 'level' || session.phase === 'menu' || session.phase === 'gameOver' ? p.alive || session.phase === 'menu' : false);
       this.light.position.set(p.pos.x, 7, p.pos.z);
-      this.light.color.setHex(p.hasBuff('alicorn') ? 0xffffff : 0xffe2b0);
+      this.light.color.setHex(p.hasBuff('alicorn') ? 0xffffff : 0xffd9a0);
+      this.sun.position.set(p.pos.x - 14, 34, p.pos.z + 10);
+      this.sun.target.position.set(p.pos.x, 0, p.pos.z);
+      this.flashLight.position.set(this.effects.muzzleAt.x, 2, this.effects.muzzleAt.z);
+      this.flashLight.intensity = this.effects.muzzle * 60;
     }
     this.particles.update(simDt);
+    this.gore.update(simDt);
 
     // camera rig: follow the player, lean toward the cursor, shake
     const sc = this.camera;
@@ -134,7 +161,7 @@ export class ThreeScene implements ScenePort, FrameView {
     this.look.set(this.camPos.x, 0, this.camPos.z - CAMERA_BACK);
     sc.lookAt(this.look);
 
-    this.effects.update(realDt, this.clock, heat, 0);
+    this.effects.update(realDt, this.clock, heat);
     this.post.composer.render(realDt);
   }
 
@@ -147,11 +174,18 @@ export class ThreeScene implements ScenePort, FrameView {
       this.scene.background = new Color(0x120022);
       return;
     }
-    this.scene.background = new Color(world.theme.background);
-    this.levelView = new LevelView(world.level, world.theme, world);
+    const th = world.theme;
+    this.scene.background = new Color(th.background);
+    this.levelView = new LevelView(world.level, th, world);
     this.scene.add(this.levelView.group);
-    this.ambient.color.setHex(world.theme.neonB).lerp(new Color(0xb89cff), 0.6);
-    this.hemi.color.setHex(world.theme.neonA);
+    this.gore.reset(world.level.width + 4, world.level.height + 4);
+    // darker levels get less ambient light and a stronger sun, so shadows and lamps do the work
+    const dark = th.darkness;
+    this.ambient.color.setHex(th.lamp).lerp(new Color(0xffffff), 0.55);
+    this.ambient.intensity = 0.95 - dark * 0.5;
+    this.hemi.intensity = 0.75 - dark * 0.35;
+    this.sun.intensity = 1.5 + dark * 0.6;
+    this.light.intensity = 30 + dark * 40;
     this.camPos.set(world.player.pos.x, CAMERA_HEIGHT, world.player.pos.z + CAMERA_BACK);
   }
 }

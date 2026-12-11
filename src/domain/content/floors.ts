@@ -3,7 +3,18 @@
  */
 export type ThemeId = 'lobby' | 'slotHall' | 'party' | 'roulette' | 'lounge' | 'vault';
 
+/** Material families the renderer knows how to paint (pure names: the domain stays free of graphics code). */
+export type FloorKind = 'marble' | 'parquet' | 'carpetBurgundy' | 'carpetTeal' | 'carpetGreen' | 'concrete' | 'felt' | 'steel' | 'partyWood';
+export type WallKind = 'ivory' | 'wood' | 'pastel' | 'emerald' | 'burgundy' | 'concrete';
+
 export interface FloorTheme {
+  /** Floor materials that rooms pick from (by room id) so a building does not look uniform. */
+  readonly floors: readonly FloorKind[];
+  readonly wall: WallKind;
+  /** Colour of the warm interior lighting. */
+  readonly lamp: number;
+  /** 0..1 how dark the level is. */
+  readonly darkness: number;
   readonly id: ThemeId;
   readonly neonA: number;
   readonly neonB: number;
@@ -12,23 +23,30 @@ export interface FloorTheme {
   readonly background: number;
 }
 
+/** `neonA` / `neonB` are the colours of signs and small accents only; the rest of a level is realistic. */
 export const THEMES: Readonly<Record<ThemeId, FloorTheme>> = {
   lobby: {
-    id: 'lobby', neonA: 0xff2bd6, neonB: 0x19f3ff, carpetA: '#1a0733', carpetB: '#2a0f52', background: 0x0a0016,
+    id: 'lobby', floors: ['marble', 'carpetBurgundy', 'marble'], wall: 'ivory', lamp: 0xffd9a0, darkness: 0.35,
+    neonA: 0xffc857, neonB: 0xd62839, carpetA: '#5a1a22', carpetB: '#6e2430', background: 0x0b0806,
   },
   slotHall: {
-    id: 'slotHall', neonA: 0xffd23f, neonB: 0xff3b6b, carpetA: '#2a0a1c', carpetB: '#42102f', background: 0x14000c,
+    id: 'slotHall', floors: ['carpetBurgundy', 'carpetTeal'], wall: 'burgundy', lamp: 0xffc070, darkness: 0.5,
+    neonA: 0xffd23f, neonB: 0xff3b5c, carpetA: '#3a1218', carpetB: '#4c1a22', background: 0x0a0506,
   },
   party: {
-    id: 'party', neonA: 0xff6ad5, neonB: 0xffe14d, carpetA: '#3a0a40', carpetB: '#561460', background: 0x1a0020,
+    id: 'party', floors: ['partyWood'], wall: 'pastel', lamp: 0xfff0c8, darkness: 0.2,
+    neonA: 0xff6ad5, neonB: 0xffe14d, carpetA: '#7a5a3a', carpetB: '#8a6a44', background: 0x120a10,
   },
   roulette: {
-    id: 'roulette', neonA: 0xff2b3a, neonB: 0x7dff6b, carpetA: '#0a1a10', carpetB: '#10301c', background: 0x04100a,
+    id: 'roulette', floors: ['parquet'], wall: 'wood', lamp: 0xffcf8a, darkness: 0.45,
+    neonA: 0xff3030, neonB: 0x7dff6b, carpetA: '#3a2412', carpetB: '#4a2e18', background: 0x070504,
   },
   lounge: {
-    id: 'lounge', neonA: 0x7dff6b, neonB: 0xb96bff, carpetA: '#08261c', carpetB: '#0e3d2d', background: 0x00140e,
+    id: 'lounge', floors: ['parquet', 'carpetGreen', 'parquet'], wall: 'emerald', lamp: 0xffc98a, darkness: 0.5,
+    neonA: 0xe8c45a, neonB: 0x3ddc84, carpetA: '#12301f', carpetB: '#18402a', background: 0x050806,
   },
   vault: {
-    id: 'vault', neonA: 0xff8a1f, neonB: 0x5fd0ff, carpetA: '#2b1200', carpetB: '#47220a', background: 0x140700,
+    id: 'vault', floors: ['steel', 'concrete'], wall: 'concrete', lamp: 0xff9a4a, darkness: 0.6,
+    neonA: 0xff8a1f, neonB: 0xffd23f, carpetA: '#262626', carpetB: '#333333', background: 0x060504,
   },
 };

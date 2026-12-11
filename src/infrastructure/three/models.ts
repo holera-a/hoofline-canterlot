@@ -1,41 +1,76 @@
 /**
- * Procedural low-poly models (no asset files). Everything is built from boxes,
- * cones and cylinders. Creatures face +X in local space; the scene rotates them.
+ * Procedural creature models (no asset files). Everything is built from
+ * smooth primitives with physically based materials so the lights and shadows
+ * of the level do the work. Creatures face +X in local space; the scene rotates them.
  */
 import {
-  BoxGeometry, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial,
-  SphereGeometry, TorusGeometry,
+  BoxGeometry, BufferGeometry, CatmullRomCurve3, Color, ConeGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group,
+  Material, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, SphereGeometry, Shape, TorusGeometry, TubeGeometry, Vector3,
 } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { EnemyId } from '../../domain/content/enemies';
 import type { WeaponId } from '../../domain/content/weapons';
+import { barkTexture } from './textures';
 
 const ALERT_COLOR = new Color(3, 0.4, 0.3);
-const box = new BoxGeometry(1, 1, 1);
-const cone = new ConeGeometry(0.5, 1, 4);
-const sphere = new SphereGeometry(0.5, 10, 8);
-const cyl = new CylinderGeometry(0.5, 0.5, 1, 10);
+const SPH = new SphereGeometry(0.5, 20, 14);
+const CYL = new CylinderGeometry(0.5, 0.5, 1, 16);
+const BOX = new BoxGeometry(1, 1, 1);
+const CONE = new ConeGeometry(0.5, 1, 14);
 
-/** A bright, bloom-friendly colour (values above 1 glow after tone mapping is skipped). */
+/** A bright, bloom-friendly colour (used for magic, eyes and signs; everything else is shaded). */
 export const glowMaterial = (hex: number, intensity = 1.8): MeshBasicMaterial => {
   const m = new MeshBasicMaterial({ color: hex, toneMapped: false });
   m.color.multiplyScalar(intensity);
   return m;
 };
 
-const lambert = (hex: number): MeshLambertMaterial => new MeshLambertMaterial({ color: hex });
+export const std = (color: number, roughness = 0.7, metalness = 0): MeshStandardMaterial =>
+  new MeshStandardMaterial({ color, roughness, metalness });
 
-function part(geo: BufferGeometry, mat: MeshLambertMaterial | MeshBasicMaterial, sx: number, sy: number, sz: number, x = 0, y = 0, z = 0): Mesh {
+function mesh(geo: BufferGeometry, mat: Material, sx = 1, sy = 1, sz = 1, x = 0, y = 0, z = 0): Mesh {
   const m = new Mesh(geo, mat);
   m.scale.set(sx, sy, sz);
   m.position.set(x, y, z);
   return m;
 }
+const ell = (mat: Material, sx: number, sy: number, sz: number, x = 0, y = 0, z = 0): Mesh => mesh(SPH, mat, sx, sy, sz, x, y, z);
+
+/** A tube that tapers from radius r0 to r1 along the given points (mane locks, tails, tentacles). */
+function strand(points: ReadonlyArray<readonly [number, number, number]>, r0: number, r1: number, mat: Material, segs = 16): Mesh {
+  const curve = new CatmullRomCurve3(points.map((p) => new Vector3(p[0], p[1], p[2])));
+  const radial = 8;
+  const geo = new TubeGeometry(curve, segs, 1, radial, false);
+  const pos = geo.attributes.position!;
+  const c = new Vector3();
+  const v = new Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    const ring = Math.floor(i / (radial + 1));
+    const t = ring / segs;
+    curve.getPointAt(t, c);
+    v.fromBufferAttribute(pos, i).sub(c).multiplyScalar(r0 + (r1 - r0) * t).add(c);
+    pos.setXYZ(i, v.x, v.y, v.z);
+  }
+  geo.computeVertexNormals();
+  return new Mesh(geo, mat);
+}
+
+const legGeo = new Map<string, CylinderGeometry>();
+function taper(rTop: number, rBottom: number, h: number): CylinderGeometry {
+  const key = `${rTop}|${rBottom}|${h}`;
+  let g = legGeo.get(key);
+  if (!g) { g = new CylinderGeometry(rTop, rBottom, h, 12); legGeo.set(key, g); }
+  return g;
+}
+
+export type GibKind = 'torso' | 'head' | 'limb' | 'tail' | 'wing';
+export interface GibPart { obj: Object3D; kind: GibKind }
 
 /** Handles the animation code needs. */
 export interface CreatureRig {
   readonly root: Group;
   /** Everything that should flash white when hit. */
-  readonly bodyMaterials: MeshLambertMaterial[];
+  readonly bodyMaterials: MeshStandardMaterial[];
   readonly eyeMaterials: MeshBasicMaterial[];
   readonly legs: Group[];
   readonly wings: Group[];
@@ -45,18 +80,55 @@ export interface CreatureRig {
   /** Base y offset (flyers hover). */
   readonly hover: number;
   readonly baseEyeColors: Color[];
+  /** Pieces that can be torn off when the creature dies. */
+  readonly gibs: GibPart[];
+  /** Blood colour of this creature (null = no blood: wood, candy ...). */
+  readonly blood: number | null;
+  /** Orbiting magic orbs (mages). */
+  readonly orbs?: Group;
 }
 
 interface PonyOptions {
   coat: number;
+  coatRough?: number;
+  coatMetal?: number;
   mane: number[];
+  maneStyle?: 'flow' | 'spiky';
   eyes: number;
+  /** Eyes are emissive slits (changelings) instead of cute round eyes. */
+  glowEyes?: boolean;
   horn?: number;
+  jaggedHorn?: boolean;
   wings?: { color: number; opacity: number };
   scale?: number;
-  stripes?: number[];
   hover?: number;
+  slim?: boolean;
+  holes?: boolean;
+  fangs?: boolean;
+  hoof?: number;
+  vest?: boolean;
+  hat?: boolean;
   cutie?: number;
+  blood: number | null;
+}
+
+function insectWing(len: number, wid: number, mat: Material): Group {
+  const g = new Group();
+  const s = new Shape();
+  s.moveTo(0, 0);
+  s.bezierCurveTo(len * 0.2, wid * 0.7, len * 0.8, wid * 0.6, len, 0);
+  s.bezierCurveTo(len * 0.8, -wid * 0.35, len * 0.25, -wid * 0.3, 0, 0);
+  const geo = new ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: false });
+  geo.rotateX(-Math.PI / 2); // lie flat in XZ
+  const blade = new Mesh(geo, mat);
+  g.add(blade);
+  const vein = std(0x203a38, 0.6);
+  for (let i = 0; i < 4; i++) {
+    const v = mesh(BOX, vein, len * (0.9 - i * 0.12), 0.012, 0.012, len * 0.45, 0.014, wid * (0.12 - i * 0.12));
+    v.rotation.y = (i - 1.2) * 0.18;
+    g.add(v);
+  }
+  return g;
 }
 
 /** The pony builder used by the player, changelings and piñatas. */
@@ -64,123 +136,241 @@ export function buildPony(o: PonyOptions): CreatureRig {
   const root = new Group();
   const body = new Group();
   root.add(body);
-  const coat = lambert(o.coat);
-  const bodyMaterials = [coat];
+  const bodyMaterials: MeshStandardMaterial[] = [];
+  const mat = (color: number, rough: number, metal = 0): MeshStandardMaterial => {
+    const m = std(color, rough, metal);
+    bodyMaterials.push(m);
+    return m;
+  };
+  const coat = mat(o.coat, o.coatRough ?? 0.72, o.coatMetal ?? 0);
+  const hoofMat = std(o.hoof ?? 0x2a2a30, 0.35, 0.1);
+  const slim = o.slim ? 0.84 : 1;
+  const gibs: GibPart[] = [];
 
-  body.add(part(box, coat, 1.3, 0.75, 0.7, 0, 0.95, 0));
-  if (o.stripes) {
-    o.stripes.forEach((c, i) => {
-      const m = lambert(c);
-      bodyMaterials.push(m);
-      body.add(part(box, m, 0.2, 0.78, 0.74, -0.45 + i * 0.3, 0.95, 0));
+  // ---------------- torso (one group so it can fall as a single piece)
+  const torso = new Group();
+  torso.add(ell(coat, 1.4, 0.78 * slim, 0.72 * slim, 0, 0.98, 0));
+  torso.add(ell(coat, 0.85, 0.88 * slim, 0.74 * slim, 0.48, 1.02, 0));
+  torso.add(ell(coat, 0.82, 0.84 * slim, 0.74 * slim, -0.48, 0.99, 0));
+  const neck = mesh(taper(0.2 * slim, 0.3 * slim, 0.62), coat, 1, 1, 1, 0.84, 1.36, 0);
+  neck.rotation.z = -0.52;
+  torso.add(neck);
+  if (o.vest) {
+    const vest = mat(0x8f1d2c, 0.5);
+    torso.add(ell(vest, 0.55, 0.9, 0.8, 0.12, 1.0, 0));
+    const gold = std(0xd8a838, 0.25, 0.9);
+    for (let i = 0; i < 3; i++) torso.add(ell(gold, 0.07, 0.07, 0.07, -0.1 + i * 0.2, 1.43, 0));
+    torso.add(mesh(new TorusGeometry(0.36, 0.025, 8, 28), gold, 1, 1, 1, 0.12, 1.0, 0).rotateY(Math.PI / 2));
+  }
+  if (o.cutie !== undefined) {
+    const mark = std(o.cutie, 0.3, 0.2);
+    for (const z of [0.37, -0.37]) torso.add(mesh(CYL, mark, 0.2, 0.025, 0.2, -0.45, 1.0, z).rotateX(Math.PI / 2));
+  }
+  // neck mane: a cascade of locks flowing down the back of the neck
+  const maneGroup = new Group();
+  const maneMats = o.mane.map((c) => std(c, 0.55));
+  if (o.maneStyle === 'spiky') {
+    maneMats.forEach((m, i) => {
+      for (let k = 0; k < 6; k++) {
+        const spike = mesh(CONE, m, 0.18, 0.5 - k * 0.04, 0.12, 0.62 + k * 0.07 - i * 0.02, 1.45 + k * 0.09, (i - 1) * 0.07);
+        spike.rotation.z = 0.9 + k * 0.1;
+        maneGroup.add(spike);
+      }
+    });
+  } else {
+    maneMats.forEach((m, i) => {
+      const dz = (i - (maneMats.length - 1) / 2) * 0.075;
+      maneGroup.add(strand([[1.04, 1.86, dz], [0.88, 1.74, dz * 1.3], [0.68, 1.46, dz * 1.6], [0.42, 1.3, dz * 2.0], [0.2, 1.02, dz * 2.4]], 0.1, 0.02, m));
     });
   }
-  body.add(part(box, coat, 0.45, 0.55, 0.45, 0.62, 1.25, 0)); // neck
+  torso.add(maneGroup);
+  body.add(torso);
+  gibs.push({ obj: torso, kind: 'torso' });
 
-  // legs: pivot groups so they can swing
+  // ---------------- legs (pivot groups so they swing)
   const legs: Group[] = [];
-  for (const [x, z] of [[0.48, 0.22], [0.48, -0.22], [-0.48, 0.22], [-0.48, -0.22]] as const) {
+  for (const [x, z] of [[0.55, 0.25], [0.55, -0.25], [-0.55, 0.25], [-0.55, -0.25]] as const) {
     const pivot = new Group();
-    pivot.position.set(x, 0.62, z);
-    pivot.add(part(box, coat, 0.22, 0.6, 0.22, 0, -0.3, 0));
-    pivot.add(part(box, lambert(0x1a1a22), 0.25, 0.12, 0.25, 0, -0.62, 0));
+    pivot.position.set(x, 0.72, z);
+    const r = 0.13 * slim;
+    pivot.add(mesh(taper(r, r * 0.72, 0.36), coat, 1, 1, 1, 0, -0.18, 0));
+    pivot.add(ell(coat, r * 1.5, r * 1.5, r * 1.5, 0, -0.36, 0));
+    pivot.add(mesh(taper(r * 0.7, r * 0.6, 0.3), coat, 1, 1, 1, 0, -0.5, 0));
+    pivot.add(mesh(taper(r * 0.85, r * 1.0, 0.1), hoofMat, 1, 1, 1, 0.01, -0.68, 0));
+    if (o.holes) {
+      const hole = std(0x0a0c0e, 0.9);
+      for (let k = 0; k < 3; k++) pivot.add(mesh(CYL, hole, 0.07, r * 2.6, 0.07, 0, -0.18 - k * 0.15, 0).rotateX(Math.PI / 2));
+    }
     body.add(pivot);
     legs.push(pivot);
+    gibs.push({ obj: pivot, kind: 'limb' });
   }
 
-  // head
+  // ---------------- head
   const head = new Group();
-  head.position.set(0.95, 1.55, 0);
-  head.add(part(box, coat, 0.62, 0.58, 0.6));
-  head.add(part(box, coat, 0.3, 0.3, 0.42, 0.4, -0.12, 0));
+  head.position.set(1.02, 1.62, 0);
+  head.add(ell(coat, 0.56, 0.5 * slim, 0.5 * slim, 0.08, 0, 0));
+  head.add(ell(coat, 0.4, 0.3 * slim, 0.34 * slim, 0.44, -0.13, 0));
+  head.add(ell(std(0x1a1218, 0.5), 0.07, 0.06, 0.08, 0.64, -0.08, 0.1));
+  head.add(ell(std(0x1a1218, 0.5), 0.07, 0.06, 0.08, 0.64, -0.08, -0.1));
   const eyeMats: MeshBasicMaterial[] = [];
-  for (const z of [0.31, -0.31]) {
-    const eye = glowMaterial(o.eyes, 2.2);
-    eyeMats.push(eye);
-    head.add(part(box, eye, 0.16, 0.22, 0.05, 0.2, 0.05, z));
-  }
-  for (const z of [0.18, -0.18]) head.add(part(cone, coat, 0.16, 0.3, 0.16, -0.05, 0.42, z));
-  if (o.horn !== undefined) {
-    const horn = part(cone, glowMaterial(o.horn, 2), 0.14, 0.62, 0.14, 0.18, 0.62, 0);
-    horn.rotation.z = -0.35;
-    head.add(horn);
-  }
-  // mane: coloured slabs along the back of the head and neck
-  o.mane.forEach((c, i) => {
-    const m = glowMaterial(c, 1.1);
-    head.add(part(box, m, 0.2, 0.2, 0.34 - i * 0.03, -0.32 - i * 0.05, 0.18 - i * 0.18, 0));
-  });
-  body.add(head);
-
-  // tail
-  const tail = new Group();
-  tail.position.set(-0.68, 1.1, 0);
-  o.mane.forEach((c, i) => {
-    tail.add(part(box, glowMaterial(c, 1.1), 0.5, 0.14, 0.14, -0.22 - i * 0.04, -0.12 * i, 0));
-  });
-  body.add(tail);
-
-  // wings
-  const wings: Group[] = [];
-  if (o.wings) {
-    for (const z of [1, -1]) {
-      const wing = new Group();
-      wing.position.set(-0.05, 1.3, 0.35 * z);
-      const mat = new MeshBasicMaterial({
-        color: o.wings.color, transparent: true, opacity: o.wings.opacity, side: DoubleSide, toneMapped: false,
-      });
-      mat.color.multiplyScalar(1.6);
-      wing.add(part(box, mat, 0.9, 0.04, 0.9, -0.2, 0, 0.45 * z));
-      wing.add(part(box, mat, 0.6, 0.04, 0.7, -0.6, 0, 0.35 * z));
-      body.add(wing);
-      wings.push(wing);
+  for (const z of [1, -1]) {
+    if (o.glowEyes) {
+      const eye = glowMaterial(o.eyes, 2.4);
+      eyeMats.push(eye);
+      const e = ell(eye, 0.18, 0.1, 0.09, 0.24, 0.08, 0.2 * z);
+      e.rotation.y = -0.4 * z;
+      head.add(e);
+      head.add(ell(std(0x000000, 1), 0.03, 0.12, 0.04, 0.27, 0.08, 0.22 * z));
+    } else {
+      head.add(ell(std(0xfdfdfd, 0.25), 0.2, 0.25, 0.1, 0.23, 0.07, 0.2 * z));
+      const iris = glowMaterial(o.eyes, 1.0);
+      eyeMats.push(iris);
+      head.add(ell(iris, 0.14, 0.2, 0.06, 0.25, 0.06, 0.25 * z));
+      head.add(ell(std(0x0b0710, 0.3), 0.07, 0.11, 0.05, 0.27, 0.06, 0.27 * z));
+      head.add(ell(glowMaterial(0xffffff, 1.5), 0.04, 0.05, 0.03, 0.3, 0.12, 0.28 * z));
+    }
+    const ear = mesh(CONE, coat, 0.16, 0.34, 0.1, -0.1, 0.36, 0.17 * z);
+    ear.rotation.x = -0.25 * z;
+    head.add(ear);
+    head.add(mesh(CONE, std(0xd08a96, 0.8), 0.1, 0.24, 0.05, -0.08, 0.34, 0.17 * z).rotateX(-0.25 * z));
+    if (o.fangs) {
+      head.add(mesh(CONE, std(0xf4f0e0, 0.3), 0.05, 0.16, 0.05, 0.6, -0.3, 0.09 * z).rotateZ(Math.PI));
     }
   }
+  if (o.horn !== undefined) {
+    const hornMat = o.jaggedHorn ? std(0x1a2a26, 0.3, 0.3) : std(o.horn, 0.18, 0.55);
+    const horn = new Group();
+    const shaft = mesh(CONE, hornMat, o.jaggedHorn ? 0.14 : 0.12, 0.8, o.jaggedHorn ? 0.14 : 0.12, 0, 0.4, 0);
+    horn.add(shaft);
+    if (!o.jaggedHorn) {
+      for (let k = 0; k < 4; k++) horn.add(mesh(new TorusGeometry(0.058 - k * 0.011, 0.012, 6, 14), std(0xffffff, 0.2, 0.4), 1, 1, 1, 0, 0.14 + k * 0.16, 0).rotateX(Math.PI / 2));
+    } else {
+      for (const [y, s] of [[0.3, 1], [0.55, -1]] as const) horn.add(mesh(CONE, hornMat, 0.07, 0.22, 0.07, 0.07 * s, y, 0).rotateZ(-0.9 * s));
+    }
+    horn.position.set(0.22, 0.2, 0);
+    horn.rotation.z = -1.05;
+    head.add(horn);
+  }
+  if (o.maneStyle === 'spiky') {
+    maneMats.forEach((m, i) => head.add(mesh(CONE, m, 0.1, 0.36, 0.1, 0.1 + i * 0.12, 0.34, 0).rotateZ(-0.5)));
+  } else {
+    maneMats.forEach((m, i) => {
+      const dz = (i - (maneMats.length - 1) / 2) * 0.08;
+      head.add(strand([[-0.12, 0.28, dz], [0.12, 0.4, dz * 1.2], [0.36, 0.34, dz * 1.1], [0.5, 0.12, dz * 0.8]], 0.07, 0.02, m, 10));
+    });
+  }
+  if (o.hat) {
+    const felt = std(0x16121a, 0.5);
+    const hat = new Group();
+    hat.add(mesh(CYL, felt, 0.34, 0.4, 0.34, 0, 0.22, 0));
+    hat.add(mesh(CYL, felt, 0.62, 0.035, 0.62, 0, 0.02, 0));
+    hat.add(mesh(CYL, std(0xb3222e, 0.45), 0.355, 0.09, 0.355, 0, 0.08, 0));
+    hat.position.set(-0.2, 0.4, 0);
+    hat.rotation.set(0.18, 0, 0.12);
+    head.add(hat);
+  }
+  body.add(head);
+  gibs.push({ obj: head, kind: 'head' });
 
-  // cutie mark
-  if (o.cutie !== undefined) {
-    const mark = glowMaterial(o.cutie, 2);
-    for (const z of [0.36, -0.36]) body.add(part(box, mark, 0.2, 0.2, 0.03, -0.15, 0.95, z));
+  // ---------------- tail
+  const tail = new Group();
+  tail.position.set(-0.84, 1.12, 0);
+  maneMats.forEach((m, i) => {
+    const dz = (i - (maneMats.length - 1) / 2) * 0.09;
+    tail.add(strand([[0, 0, dz * 0.4], [-0.28, 0.12, dz * 1.6], [-0.62, -0.02, dz * 2.4], [-0.8, -0.38, dz * 3], [-0.82, -0.72, dz * 3.4]], 0.11, 0.025, m, 18));
+  });
+  body.add(tail);
+  gibs.push({ obj: tail, kind: 'tail' });
+
+  // ---------------- wings
+  const wings: Group[] = [];
+  if (o.wings) {
+    const wmat = new MeshStandardMaterial({
+      color: o.wings.color, transparent: true, opacity: o.wings.opacity, roughness: 0.2, side: DoubleSide, emissive: new Color(o.wings.color).multiplyScalar(0.25),
+    });
+    for (const z of [1, -1]) {
+      const wing = new Group();
+      const blade = insectWing(1.05, 0.5, wmat);
+      blade.rotation.y = z > 0 ? -2.1 : 2.1;
+      wing.add(blade);
+      wing.position.set(-0.05, 1.42, 0.28 * z);
+      body.add(wing);
+      wings.push(wing);
+      gibs.push({ obj: wing, kind: 'wing' });
+    }
   }
 
   root.scale.setScalar(o.scale ?? 1);
   return {
     root, bodyMaterials, eyeMaterials: eyeMats, legs, wings, head, tail, body,
-    hover: o.hover ?? 0, baseEyeColors: eyeMats.map((m) => m.color.clone()),
+    hover: o.hover ?? 0, baseEyeColors: eyeMats.map((m) => m.color.clone()), gibs, blood: o.blood,
   };
 }
 
 export function buildPlayer(): CreatureRig {
   return buildPony({
-    coat: 0xb35cf2, mane: [0xff2b6b, 0xff9a2b, 0xffe14d, 0x4dff88, 0x19c3ff, 0x8a5cff],
-    eyes: 0x19f3ff, horn: 0x7ffcff, cutie: 0xffe14d, scale: 1.05,
+    coat: 0x8f63c4, coatRough: 0.62, mane: [0xc93a34, 0xe8832a, 0xecc23a, 0x3fa55e, 0x2e7fc8, 0x7a4fc2],
+    eyes: 0x6a2bd0, horn: 0xe9e0ff, cutie: 0xf2c94c, vest: true, hat: true, scale: 1.05, blood: 0xc4161f,
   });
 }
 
 function buildChangeling(mage: boolean): CreatureRig {
   const rig = buildPony({
-    coat: mage ? 0x1a1030 : 0x0d0b12,
-    mane: mage ? [0x7dff6b, 0x2fd06a, 0x1a8f4a] : [0x1f6a58, 0x2fd0a0],
-    eyes: mage ? 0xb4ff4d : 0x7dff6b,
-    horn: mage ? 0xb4ff4d : 0x2a8a6a,
-    wings: { color: 0x7dffe0, opacity: 0.45 },
-    scale: mage ? 1.2 : 1,
-    hover: 0.25,
+    coat: mage ? 0x1c1428 : 0x101418, coatRough: 0.32, coatMetal: 0.35,
+    mane: mage ? [0x3fbf9c, 0x2a8f7c, 0x1f6a60] : [0x4fb5a8, 0x2a7a78],
+    maneStyle: 'spiky', eyes: mage ? 0x9dff3a : 0x38e8ff, glowEyes: true,
+    horn: 0x1a2a26, jaggedHorn: true, wings: { color: 0x8be8d8, opacity: 0.5 },
+    scale: mage ? 1.2 : 1, hover: 0.28, slim: true, holes: true, fangs: true, hoof: 0x0a0c0e, blood: 0xb3131f,
   });
-  // chitinous "holes": bright dots on the legs
-  for (const leg of rig.legs) {
-    leg.add(part(box, glowMaterial(0x2fd0a0, 0.9), 0.1, 0.1, 0.24, 0, -0.2, 0));
+  if (mage) {
+    // hooded robe over the shoulders and a pair of orbiting orbs
+    const robe = std(0x3a1f55, 0.7);
+    rig.bodyMaterials.push(robe);
+    const cloak = new Group();
+    cloak.add(ell(robe, 1.1, 0.95, 0.95, 0.3, 1.08, 0));
+    cloak.add(mesh(new TorusGeometry(0.44, 0.04, 8, 24), std(0xd8a838, 0.3, 0.8), 1, 1, 1, 0.65, 1.1, 0).rotateY(Math.PI / 2));
+    rig.body.add(cloak);
+    rig.gibs.push({ obj: cloak, kind: 'torso' });
+    const orbs = new Group();
+    for (let i = 0; i < 2; i++) {
+      const orb = new Mesh(SPH, glowMaterial(0x9dff3a, 2.4));
+      orb.scale.setScalar(0.17);
+      orb.position.set(Math.cos(i * Math.PI) * 1.1, 2.4, Math.sin(i * Math.PI) * 1.1);
+      orbs.add(orb);
+    }
+    rig.body.add(orbs);
+    return { ...rig, orbs };
   }
   return rig;
 }
 
 function buildPinata(gold: boolean): CreatureRig {
-  const stripes = gold ? [0xffd23f, 0xfff08a, 0xffd23f] : [0xff4dc3, 0x4dd2ff, 0xffe14d];
+  const base = gold ? 0xf2b822 : 0xff7fb8;
   const rig = buildPony({
-    coat: gold ? 0xffc21f : 0xff8ad8, mane: gold ? [0xffffff, 0xffe14d] : [0x4dff88, 0xffe14d, 0xff4d6b],
-    eyes: 0xffffff, stripes, scale: gold ? 1.15 : 1.05, hover: 0.1,
+    coat: base, coatRough: gold ? 0.25 : 0.9, coatMetal: gold ? 0.85 : 0,
+    mane: gold ? [0xfff2b0, 0xffd23f] : [0x4dd2ff, 0xffe14d, 0xff4d6b],
+    eyes: 0x1a1a1a, scale: gold ? 1.15 : 1.05, hover: 0.05, blood: null, hoof: 0x6a3a1a,
   });
-  if (gold) for (const m of rig.bodyMaterials) m.emissive.setHex(0x553300);
+  // fringe: layered crepe paper strips along the body, merged per colour (3 draw calls)
+  const palette = gold ? [0xffffff, 0xffe27a, 0xf2b822] : [0x4dd2ff, 0xffe14d, 0x7dff6b];
+  const geos: BufferGeometry[][] = palette.map(() => []);
+  for (let ring = 0; ring < 5; ring++) {
+    const x = -0.7 + ring * 0.36;
+    for (let k = 0; k < 14; k++) {
+      const a = (k / 14) * Math.PI * 2;
+      const g = new BoxGeometry(0.2, 0.05, 0.16);
+      g.rotateZ(-0.7);
+      g.rotateX(a);
+      g.translate(x, 0.98 + Math.sin(a) * 0.4, Math.cos(a) * 0.38);
+      geos[ring % 3]!.push(g);
+    }
+  }
+  palette.forEach((c, i) => {
+    const m = new Mesh(mergeGeometries(geos[i]!)!, std(c, 0.9));
+    rig.body.add(m);
+    rig.gibs.push({ obj: m, kind: 'torso' });
+  });
   return rig;
 }
 
@@ -188,45 +378,71 @@ function buildWolf(): CreatureRig {
   const root = new Group();
   const body = new Group();
   root.add(body);
-  const wood = lambert(0x6b4423);
-  const dark = lambert(0x3e2814);
-  const bodyMaterials = [wood, dark];
-  body.add(part(box, wood, 1.7, 0.8, 0.8, 0, 1.0, 0));
-  body.add(part(box, dark, 1.0, 0.9, 0.9, 0.3, 1.05, 0));
-  body.add(part(box, wood, 0.5, 0.5, 0.5, 1.0, 1.2, 0));
-  // sticks poking out of the back
-  for (let i = 0; i < 7; i++) {
-    const s = part(box, dark, 0.09, 0.7 + (i % 3) * 0.25, 0.09, -0.6 + i * 0.25, 1.6, ((i % 2) - 0.5) * 0.5);
+  const bark = new MeshStandardMaterial({ map: barkTexture(), roughness: 0.95 });
+  const darkBark = new MeshStandardMaterial({ map: barkTexture(), color: 0x7a6048, roughness: 1 });
+  const moss = std(0x4f7a2e, 1);
+  const bodyMaterials = [bark, darkBark];
+  const gibs: GibPart[] = [];
+  const log = (len: number, r: number, m: Material, x: number, y: number, z: number): Mesh => {
+    const l = mesh(CYL, m, r * 2, len, r * 2, x, y, z);
+    l.rotation.z = Math.PI / 2;
+    return l;
+  };
+
+  const torso = new Group();
+  torso.add(log(1.7, 0.42, bark, 0, 1.0, 0));
+  torso.add(log(1.2, 0.4, darkBark, 0.2, 1.08, 0.12));
+  torso.add(log(1.0, 0.34, darkBark, -0.25, 1.1, -0.15));
+  torso.add(ell(moss, 0.7, 0.2, 0.6, 0.1, 1.42, 0.05));
+  torso.add(ell(moss, 0.4, 0.15, 0.4, -0.5, 1.38, -0.12));
+  for (let i = 0; i < 8; i++) {
+    const s = mesh(CONE, darkBark, 0.1, 0.55 + (i % 3) * 0.25, 0.1, -0.7 + i * 0.22, 1.62, ((i % 2) - 0.5) * 0.45);
     s.rotation.z = ((i % 3) - 1) * 0.35;
-    body.add(s);
+    torso.add(s);
   }
+  body.add(torso);
+  gibs.push({ obj: torso, kind: 'torso' });
+
   const legs: Group[] = [];
-  for (const [x, z] of [[0.6, 0.3], [0.6, -0.3], [-0.6, 0.3], [-0.6, -0.3]] as const) {
+  for (const [x, z] of [[0.65, 0.3], [0.65, -0.3], [-0.65, 0.3], [-0.65, -0.3]] as const) {
     const pivot = new Group();
-    pivot.position.set(x, 0.7, z);
-    pivot.add(part(box, wood, 0.2, 0.8, 0.2, 0, -0.4, 0));
+    pivot.position.set(x, 0.78, z);
+    pivot.add(mesh(taper(0.15, 0.1, 0.8), darkBark, 1, 1, 1, 0, -0.4, 0));
+    pivot.add(mesh(CONE, darkBark, 0.07, 0.3, 0.07, 0.07, -0.55, 0).rotateZ(-1.0));
     body.add(pivot);
     legs.push(pivot);
+    gibs.push({ obj: pivot, kind: 'limb' });
   }
+
   const head = new Group();
-  head.position.set(1.35, 1.45, 0);
-  head.add(part(box, wood, 0.7, 0.6, 0.7));
-  head.add(part(box, dark, 0.5, 0.3, 0.5, 0.5, -0.1, 0));
-  head.add(part(box, lambert(0xfff2d0), 0.4, 0.08, 0.4, 0.55, -0.28, 0)); // teeth
-  const eyes: MeshBasicMaterial[] = [];
-  for (const z of [0.25, -0.25]) {
-    const eye = glowMaterial(0x7dff6b, 2.4);
-    eyes.push(eye);
-    head.add(part(box, eye, 0.12, 0.14, 0.12, 0.3, 0.12, z));
+  head.position.set(1.35, 1.5, 0);
+  head.add(ell(bark, 0.75, 0.62, 0.7, 0, 0, 0));
+  head.add(ell(darkBark, 0.55, 0.3, 0.5, 0.5, -0.12, 0));
+  const jaw = ell(darkBark, 0.5, 0.14, 0.44, 0.5, -0.3, 0);
+  head.add(jaw);
+  const tooth = std(0xf2ead0, 0.35);
+  for (let i = 0; i < 4; i++) {
+    for (const z of [0.15, -0.15]) head.add(mesh(CONE, tooth, 0.06, 0.15, 0.06, 0.34 + i * 0.1, -0.22, z * (1 + i * 0.1)).rotateZ(Math.PI));
   }
-  for (const z of [0.25, -0.25]) head.add(part(cone, dark, 0.2, 0.4, 0.2, -0.1, 0.5, z));
+  const eyes: MeshBasicMaterial[] = [];
+  for (const z of [0.26, -0.26]) {
+    const eye = glowMaterial(0x7dff6b, 2.6);
+    eyes.push(eye);
+    head.add(ell(eye, 0.14, 0.12, 0.12, 0.28, 0.14, z));
+  }
+  for (const z of [0.25, -0.25]) head.add(mesh(CONE, darkBark, 0.18, 0.45, 0.16, -0.12, 0.5, z).rotateX(-z * 0.5));
   body.add(head);
+  gibs.push({ obj: head, kind: 'head' });
+
   const tail = new Group();
-  tail.position.set(-0.9, 1.2, 0);
-  tail.add(part(box, wood, 0.7, 0.14, 0.14, -0.3, 0.1, 0));
+  tail.position.set(-0.95, 1.2, 0);
+  tail.add(log(0.9, 0.09, darkBark, -0.4, 0.1, 0));
+  tail.add(ell(moss, 0.3, 0.12, 0.3, -0.85, 0.12, 0));
   body.add(tail);
+  gibs.push({ obj: tail, kind: 'tail' });
+
   root.scale.setScalar(1.15);
-  return { root, bodyMaterials, eyeMaterials: eyes, legs, wings: [], head, tail, body, hover: 0, baseEyeColors: eyes.map((m) => m.color.clone()) };
+  return { root, bodyMaterials, eyeMaterials: eyes, legs, wings: [], head, tail, body, hover: 0, baseEyeColors: eyes.map((m) => m.color.clone()), gibs, blood: null };
 }
 
 /** Discord: a mismatched chimera. Built from a wavy chain of segments. */
@@ -234,53 +450,66 @@ function buildDiscord(): CreatureRig {
   const root = new Group();
   const body = new Group();
   root.add(body);
-  const matA = lambert(0x9a6a3a);
-  const matB = lambert(0x6d8b3a);
-  const bodyMaterials = [matA, matB];
+  const fur = std(0x9a6a3a, 0.9);
+  const scales = std(0x5f8a3a, 0.35, 0.2);
+  const belly = std(0xe8d6a0, 0.7);
+  const bodyMaterials = [fur, scales, belly];
+  const gibs: GibPart[] = [];
   const segments: Mesh[] = [];
   for (let i = 0; i < 9; i++) {
-    const s = part(sphere, i % 2 ? matA : matB, 1.6 - i * 0.1, 1.5 - i * 0.1, 1.5 - i * 0.1, -i * 0.95, 1.8, 0);
+    const s = ell(i % 2 ? fur : scales, 1.7 - i * 0.12, 1.5 - i * 0.1, 1.5 - i * 0.1, -i * 0.95, 1.8, 0);
     body.add(s);
     segments.push(s);
+    gibs.push({ obj: s, kind: 'torso' });
   }
   body.userData.segments = segments;
+
   const head = new Group();
-  head.position.set(0.7, 2.6, 0);
-  head.add(part(box, lambert(0xb08050), 1.5, 1.3, 1.4));
-  head.add(part(box, lambert(0xfff2d0), 0.1, 0.35, 1.0, 0.76, -0.35, 0)); // grin teeth
+  head.position.set(0.8, 2.7, 0);
+  head.add(ell(std(0xb08050, 0.85), 1.5, 1.3, 1.4, 0, 0, 0));
+  head.add(ell(std(0xb08050, 0.85), 0.9, 0.6, 0.9, 0.7, -0.3, 0));
+  head.add(mesh(CONE, std(0x3a2a1a, 0.9), 0.3, 0.7, 0.3, 0.2, -0.95, 0).rotateZ(Math.PI));
+  const teeth = std(0xfff6dc, 0.3);
+  for (let i = 0; i < 5; i++) head.add(mesh(CONE, teeth, 0.1, 0.25, 0.1, 0.45 + i * 0.1, -0.52, -0.3 + i * 0.15).rotateZ(Math.PI));
   const eyes: MeshBasicMaterial[] = [];
-  const e1 = glowMaterial(0xff2b2b, 2.4);
-  const e2 = glowMaterial(0xffe14d, 2.4);
+  const e1 = glowMaterial(0xff2b2b, 2.6);
+  const e2 = glowMaterial(0xffe14d, 2.6);
   eyes.push(e1, e2);
-  head.add(part(box, e1, 0.12, 0.45, 0.35, 0.76, 0.2, 0.38));
-  head.add(part(box, e2, 0.12, 0.3, 0.25, 0.76, 0.25, -0.38));
-  for (const z of [0.5, -0.5]) {
-    const horn = part(cone, lambert(0xe8e0c0), 0.3, 1.1, 0.3, 0, 1.0, z);
+  head.add(ell(e1, 0.3, 0.45, 0.3, 0.62, 0.2, 0.42));
+  head.add(ell(e2, 0.22, 0.28, 0.22, 0.62, 0.25, -0.42));
+  const boneMat = std(0xe8e0c0, 0.5);
+  for (const z of [0.55, -0.55]) {
+    const horn = mesh(CONE, boneMat, 0.32, 1.2, 0.32, -0.1, 1.0, z);
     horn.rotation.x = z > 0 ? -0.45 : 0.45;
     head.add(horn);
   }
-  const antler = part(cone, lambert(0x5a3a1a), 0.14, 1.2, 0.14, 0.1, 1.1, 0);
-  antler.rotation.z = 0.5;
-  head.add(antler);
+  head.add(mesh(CONE, std(0x5a3a1a, 0.8), 0.14, 1.3, 0.14, 0.1, 1.1, 0).rotateZ(0.5));
   body.add(head);
+  gibs.push({ obj: head, kind: 'head' });
 
   const wings: Group[] = [];
-  for (const [z, color] of [[1, 0x7a2bd1], [-1, 0xe8f0ff]] as const) {
+  for (const [z, color, op] of [[1, 0x7a2bd1, 0.8], [-1, 0xf4f0ff, 0.95]] as const) {
     const wing = new Group();
-    wing.position.set(-1.2, 2.6, 0.9 * z);
-    const mat = new MeshBasicMaterial({ color, transparent: true, opacity: 0.75, side: DoubleSide, toneMapped: false });
-    mat.color.multiplyScalar(1.3);
-    wing.add(part(box, mat, 2.4, 0.06, 2.2, -0.4, 0, 1.2 * z));
+    wing.position.set(-1.2, 2.7, 0.9 * z);
+    const wmat = new MeshStandardMaterial({ color, roughness: 0.6, side: DoubleSide, transparent: true, opacity: op });
+    const blade = insectWing(2.6, 1.4, wmat);
+    blade.rotation.y = z > 0 ? -1.85 : 1.85;
+    wing.add(blade);
     body.add(wing);
     wings.push(wing);
+    gibs.push({ obj: wing, kind: 'wing' });
   }
-  // mismatched arms: eagle claw + lion paw
-  for (const [z, c] of [[1.1, 0xd9b36a], [-1.1, 0xc98a3a]] as const) {
-    body.add(part(box, lambert(c), 0.35, 0.35, 1.3, 0.1, 1.6, z * 0.9));
-    body.add(part(cone, lambert(0xffffff), 0.4, 0.6, 0.4, 0.2, 1.6, z * 1.6));
+  // mismatched arms: eagle talon + lion paw
+  for (const [z, c] of [[1, 0xd9b36a], [-1, 0xc98a3a]] as const) {
+    const arm = new Group();
+    arm.position.set(0.2, 1.7, 1.0 * z);
+    arm.add(mesh(taper(0.22, 0.17, 1.4), std(c, 0.85), 1, 1, 1, 0, 0, 0.55 * z).rotateX(Math.PI / 2));
+    for (let k = -1; k <= 1; k++) arm.add(mesh(CONE, std(0xfff8ec, 0.3), 0.12, 0.45, 0.12, 0.12 * k, 0, 1.4 * z).rotateX((Math.PI / 2) * z));
+    body.add(arm);
+    gibs.push({ obj: arm, kind: 'limb' });
   }
   root.scale.setScalar(1.25);
-  return { root, bodyMaterials, eyeMaterials: eyes, legs: [], wings, head, tail: null, body, hover: 0.8, baseEyeColors: eyes.map((m) => m.color.clone()) };
+  return { root, bodyMaterials, eyeMaterials: eyes, legs: [], wings, head, tail: null, body, hover: 0.8, baseEyeColors: eyes.map((m) => m.color.clone()), gibs, blood: 0x6b3a1e };
 }
 
 export function buildEnemy(id: EnemyId): CreatureRig {
@@ -294,31 +523,50 @@ export function buildEnemy(id: EnemyId): CreatureRig {
   }
 }
 
-/** The floating weapon next to the player's horn. */
+/** The weapon floating beside the player's horn (held by magic). */
 export function buildWeaponModel(id: WeaponId): Group {
   const g = new Group();
+  const steel = std(0x4a4d55, 0.3, 0.9);
+  const wood = std(0x6b3f1f, 0.6);
+  const brass = std(0xc79a3a, 0.28, 0.9);
+  const along = (m: Mesh): Mesh => { m.rotation.z = Math.PI / 2; return m; };
   switch (id) {
-    case 'horn':
-      g.add(part(box, glowMaterial(0x19f3ff, 2), 0.28, 0.28, 0.28));
-      g.add(part(box, glowMaterial(0xffffff, 2), 0.12, 0.12, 0.5, 0.15, 0, 0));
+    case 'horn': {
+      g.add(mesh(SPH, glowMaterial(0x8de8ff, 2.2), 0.3, 0.3, 0.3));
+      g.add(mesh(new TorusGeometry(0.28, 0.018, 6, 24), glowMaterial(0xffffff, 2), 1, 1, 1).rotateX(1.2));
+      g.add(mesh(new TorusGeometry(0.34, 0.012, 6, 24), glowMaterial(0x8de8ff, 1.6), 1, 1, 1).rotateY(1.0));
       break;
+    }
     case 'shotgun':
-      g.add(part(cyl, lambert(0x6b3a1a), 0.14, 1.0, 0.14, 0.3, 0, 0.1).rotateZ(Math.PI / 2));
-      g.add(part(cyl, lambert(0x6b3a1a), 0.14, 1.0, 0.14, 0.3, 0, -0.1).rotateZ(Math.PI / 2));
-      g.add(part(box, glowMaterial(0xff5a36, 1.6), 0.3, 0.3, 0.4, -0.2, 0, 0));
+      g.add(along(mesh(CYL, steel, 0.075, 1.0, 0.075, 0.35, 0.05, 0.065)));
+      g.add(along(mesh(CYL, steel, 0.075, 1.0, 0.075, 0.35, 0.05, -0.065)));
+      g.add(mesh(BOX, brass, 0.14, 0.14, 0.24, -0.12, 0.02, 0));
+      g.add(mesh(BOX, wood, 0.5, 0.17, 0.16, -0.42, -0.04, 0).rotateZ(0.2));
+      g.add(mesh(BOX, wood, 0.3, 0.1, 0.18, 0.2, -0.04, 0));
       break;
     case 'smg':
-      g.add(part(box, lambert(0x2a2a3a), 0.9, 0.28, 0.28));
-      for (let i = 0; i < 5; i++) g.add(part(box, glowMaterial([0xff2b6b, 0xff9a2b, 0xffe14d, 0x4dff88, 0x19c3ff][i]!, 1.8), 0.12, 0.3, 0.3, -0.3 + i * 0.16, 0, 0));
+      g.add(mesh(BOX, std(0x26282d, 0.4, 0.6), 0.85, 0.2, 0.17, 0, 0, 0));
+      g.add(along(mesh(CYL, steel, 0.08, 0.5, 0.08, 0.6, 0.02, 0)));
+      g.add(mesh(CYL, std(0x303338, 0.4, 0.7), 0.3, 0.1, 0.3, 0.05, -0.22, 0));
+      g.add(mesh(BOX, wood, 0.16, 0.3, 0.14, -0.3, -0.2, 0).rotateZ(0.25));
+      g.add(mesh(BOX, std(0x2a2c30, 0.5, 0.5), 0.35, 0.05, 0.05, -0.55, 0.06, 0));
       break;
-    case 'cannon':
-      g.add(part(cyl, glowMaterial(0xff6ad5, 1.5), 0.5, 0.9, 0.5, 0.2, 0, 0).rotateZ(Math.PI / 2));
-      g.add(part(sphere, glowMaterial(0xffe14d, 2), 0.35, 0.35, 0.35, 0.7, 0, 0));
+    case 'cannon': {
+      const body = std(0xd23a5a, 0.4, 0.15);
+      g.add(along(mesh(taper(0.2, 0.3, 1.0), body, 1, 1, 1, 0.15, 0, 0)));
+      g.add(along(mesh(new TorusGeometry(0.22, 0.05, 8, 20), std(0xffe14d, 0.3, 0.4), 1, 1, 1, 0.6, 0, 0)).rotateY(Math.PI / 2));
+      g.add(mesh(SPH, std(0xffe14d, 0.4, 0.3), 0.3, 0.3, 0.3, -0.4, 0, 0));
+      for (let i = 0; i < 3; i++) g.add(along(mesh(CYL, std(i % 2 ? 0x4dd2ff : 0xffffff, 0.5), 0.5, 0.18, 0.5, 0.0 + i * 0.25, 0, 0)).rotateY(Math.PI / 2));
       break;
+    }
     case 'shoe': {
-      const shoe = new Mesh(new TorusGeometry(0.34, 0.1, 6, 12, Math.PI * 1.5), glowMaterial(0xffd23f, 2));
+      const shoe = new Mesh(new TorusGeometry(0.34, 0.09, 10, 20, Math.PI * 1.5), brass);
       shoe.rotation.set(Math.PI / 2, 0, Math.PI * 0.25);
       g.add(shoe);
+      for (let i = 0; i < 5; i++) {
+        const a = Math.PI * 0.25 + 0.25 + i * 0.7;
+        g.add(mesh(CYL, std(0x2a2a2a, 0.5, 0.7), 0.06, 0.2, 0.06, Math.cos(a) * 0.34, 0.06, -Math.sin(a) * 0.34));
+      }
       break;
     }
   }
@@ -335,10 +583,11 @@ export function animateRig(
   });
   rig.body.position.y = rig.hover + Math.abs(Math.sin(walkPhase)) * 0.07 * k + (rig.hover > 0 ? Math.sin(t * 5 + walkPhase) * 0.08 : 0);
   rig.wings.forEach((w, i) => {
-    w.rotation.x = Math.sin(t * 38 + i) * 0.7 * (i === 0 ? 1 : -1);
+    w.rotation.x = Math.sin(t * 38 + i) * 0.5 * (i === 0 ? 1 : -1) * (rig.hover > 0.5 ? 0.25 : 1);
   });
-  if (rig.tail) rig.tail.rotation.z = Math.sin(t * 6 + walkPhase) * 0.25;
+  if (rig.tail) rig.tail.rotation.y = Math.sin(t * 6 + walkPhase) * 0.35;
   if (rig.head) rig.head.rotation.z = Math.sin(t * 2 + walkPhase * 0.5) * 0.05 - attackPulse * 0.25;
+  if (rig.orbs) rig.orbs.rotation.y = t * 2.2;
   const segments = rig.body.userData.segments as Mesh[] | undefined;
   if (segments) {
     segments.forEach((s, i) => {
@@ -352,4 +601,3 @@ export function animateRig(
     if (glow > 0.5) m.color.lerp(ALERT_COLOR, glow * 0.5);
   });
 }
-

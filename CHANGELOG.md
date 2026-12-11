@@ -3,6 +3,20 @@
 All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](https://semver.org/).
 
+## [0.2.0] - Realism and gore
+
+### Added
+- Dismemberment: creatures burst into heads, torsos, limbs, tails and wings that bounce, bleed and stay on the floor.
+- Persistent blood decals and airborne blood spray; piñatas burst into confetti, wolves into splinters, Discord into chocolate.
+- Weapon models, shadows (key light follows the player), warm lamp pools, wall sconces, VIP doors that swing open.
+- Google Fonts (Bungee, Oswald, Special Elite) bundled via `@fontsource`.
+
+### Changed
+- All levels re-themed realistically: marble, parquet, carpets, felt, steel/concrete, wallpaper with wainscot (PBR + procedural textures, ACES tone mapping). Neon is now only used for small signs.
+- Creature models rebuilt with smooth shapes, tapered legs, flowing manes/tails and insect wings.
+- UI palette changed from neon pink/cyan to brass, cream and crimson; bloom, scan-lines and grain reduced.
+- `enemyHit` / `enemyKilled` events carry the blow direction and a `heavy` flag.
+
 ## [0.1.0] - Playable game
 
 ### Added

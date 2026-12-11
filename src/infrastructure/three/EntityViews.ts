@@ -1,5 +1,5 @@
 import {
-  AdditiveBlending, BoxGeometry, Color, DoubleSide, Group, InstancedMesh, Mesh, MeshBasicMaterial, Object3D,
+  AdditiveBlending, BoxGeometry, Color, DoubleSide, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D,
   RingGeometry, Scene, TorusGeometry, CylinderGeometry,
 } from 'three';
 import type { EnemyId } from '../../domain/content/enemies';
@@ -45,6 +45,7 @@ export class EntityViews {
 
   constructor(scene: Scene) {
     scene.add(this.group);
+    this.player.root.traverse((o) => { if (o instanceof Mesh) o.castShadow = true; });
     this.group.add(this.player.root);
 
     this.weaponHolder.position.set(0.1, 2.0, 0);
@@ -58,7 +59,7 @@ export class EntityViews {
     this.bolts = new InstancedMesh(new BoxGeometry(1, 0.28, 0.28), boltMat, MAX_PROJECTILES);
     this.bolts.frustumCulled = false;
     this.bolts.count = 0;
-    const coinMat = new MeshBasicMaterial({ color: new Color(0xffd23f).multiplyScalar(1.8), toneMapped: false });
+    const coinMat = new MeshStandardMaterial({ color: 0xf0b92a, roughness: 0.25, metalness: 0.95, emissive: new Color(0x6a4a00), emissiveIntensity: 0.5 });
     this.coins = new InstancedMesh(new CylinderGeometry(0.34, 0.34, 0.1, 10), coinMat, MAX_PICKUPS);
     this.coins.frustumCulled = false;
     this.coins.count = 0;
@@ -84,6 +85,11 @@ export class EntityViews {
     return this.player;
   }
 
+  /** The live rig of an enemy (used to tear it apart when it dies). */
+  rigOf(id: number): CreatureRig | null {
+    return this.enemies.get(id)?.rig ?? null;
+  }
+
   private getEnemyView(e: Enemy): EnemyView {
     let v = this.enemies.get(e.id);
     if (v) return v;
@@ -92,6 +98,7 @@ export class EntityViews {
     const bar = new Mesh(new BoxGeometry(1.6, 0.14, 0.14), glowMaterial(0xff2b6b, 1.5));
     const alertMark = new Mesh(new BoxGeometry(0.22, 0.7, 0.22), glowMaterial(0xff3a2a, 2.2));
     for (const m of [barBack, bar, alertMark]) m.visible = false;
+    rig.root.traverse((o) => { if (o instanceof Mesh) o.castShadow = true; });
     this.group.add(rig.root, barBack, bar, alertMark);
     v = { rig, walk: Math.random() * 6, lastX: e.pos.x, lastZ: e.pos.z, heading: 0, shown: 0, bar, barBack, alertMark };
     this.enemies.set(e.id, v);

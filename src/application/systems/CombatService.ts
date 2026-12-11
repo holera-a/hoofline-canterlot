@@ -37,19 +37,19 @@ export class CombatService {
     enemy.knock.z += opts.dirZ * knock * weight;
     const killed = enemy.hp <= 0;
     this.bus.emit({
-      type: 'enemyHit', x: enemy.pos.x, z: enemy.pos.z, damage: amount, crit: opts.crit ?? false, killed,
+      type: 'enemyHit', enemy: enemy.def.id, x: enemy.pos.x, z: enemy.pos.z, dirX: opts.dirX, dirZ: opts.dirZ, damage: amount, crit: opts.crit ?? false, killed,
     });
-    if (killed) this.killEnemy(enemy, opts.dirX, opts.dirZ);
+    if (killed) this.killEnemy(enemy, opts.dirX, opts.dirZ, amount >= 2 || -enemy.hp >= 1.5);
     return killed;
   }
 
-  private killEnemy(enemy: Enemy, dirX: number, dirZ: number): void {
+  private killEnemy(enemy: Enemy, dirX: number, dirZ: number, heavy: boolean): void {
     const { world } = this;
     const player = world.player;
     const points = world.combo.registerKill(enemy.def.score, player.mods.comboWindow);
     world.kills += 1;
     this.bus.emit({
-      type: 'enemyKilled', enemy: enemy.def.id, x: enemy.pos.x, z: enemy.pos.z, dirX, dirZ,
+      type: 'enemyKilled', id: enemy.id, enemy: enemy.def.id, x: enemy.pos.x, z: enemy.pos.z, dirX, dirZ, heavy,
       points, combo: world.combo.count, multiplier: world.combo.multiplier,
     });
     const [lo, hi] = enemy.def.bits;
@@ -64,7 +64,7 @@ export class CombatService {
         if (other !== enemy && other.alive) {
           other.hp = 0;
           this.bus.emit({
-            type: 'enemyKilled', enemy: other.def.id, x: other.pos.x, z: other.pos.z, dirX: 0, dirZ: 0,
+            type: 'enemyKilled', id: other.id, enemy: other.def.id, x: other.pos.x, z: other.pos.z, dirX: 0, dirZ: 0, heavy: true,
             points: 0, combo: world.combo.count, multiplier: world.combo.multiplier,
           });
         }

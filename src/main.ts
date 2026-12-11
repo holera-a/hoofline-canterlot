@@ -3,9 +3,10 @@
  * concrete adapters (three.js, WebAudio, DOM, localStorage) and plugs them into
  * the application layer through the ports (dependency injection by hand).
  */
-import '@fontsource/press-start-2p';
-import '@fontsource/orbitron/700.css';
-import '@fontsource/orbitron/900.css';
+import '@fontsource/bungee';
+import '@fontsource/oswald/500.css';
+import '@fontsource/oswald/700.css';
+import '@fontsource/special-elite';
 import './presentation/styles.css';
 
 import { EventBus } from './application/EventBus';

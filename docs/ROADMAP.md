@@ -13,11 +13,15 @@ Legend: ✅ done · 🚧 in progress · ⬜ planned
 - ✅ Application layer: systems, AI strategies, level-mode strategies, run state machine, buy-in
 - ✅ Levels: Lobby, Slot Hall, Pinkie's Party Room (gallery), Roulette Pit, High Rollers' Lounge, Discord boss
 - ✅ **Lucky Streak** live reels + casino between levels
-- ✅ three.js renderer: neon levels, voxel creatures, bloom + custom shader, pooled particles, line-of-sight hiding
+- ✅ three.js renderer: levels, creatures, bloom + custom shader, pooled particles, line-of-sight hiding
 - ✅ Procedural audio, DOM HUD and screens, attract-mode bot, demo cheat keys, `?seed` / `?level`
 - ✅ Headless bot playthrough tests
 
 ## Milestone 2 — Polish & content (v0.2)
+- ✅ Realistic look: PBR materials, procedural textures, shadows, ACES tone mapping, warm lighting
+- ✅ New smooth creature models (ponies, changelings, timberwolf, piñata, Discord) and weapon models
+- ✅ Dismemberment, blood spray and persistent floor blood decals
+- ✅ Google Fonts (Bungee / Oswald / Special Elite) and a warm brass-and-crimson UI
 - 🚧 Playtest and balance FULL RUN timing (target: 3-5 min per level for a human)
 - ⬜ Discord stage 3: rearrange the cover
 - ⬜ Reel **HOLD** buttons (pay bits to lock a reel before re-spinning)

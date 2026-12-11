@@ -21,9 +21,11 @@ export type GameEvent =
   | { type: 'enemyShot'; x: number; z: number }
   | { type: 'impact'; x: number; z: number; color: number; wall: boolean }
   | { type: 'explosion'; x: number; z: number; radius: number; color: number; hostile: boolean }
-  | { type: 'enemyHit'; x: number; z: number; damage: number; crit: boolean; killed: boolean }
+  | { type: 'enemyHit'; enemy: EnemyId; x: number; z: number; dirX: number; dirZ: number; damage: number; crit: boolean; killed: boolean }
   | {
-      type: 'enemyKilled'; enemy: EnemyId; x: number; z: number; dirX: number; dirZ: number;
+      type: 'enemyKilled'; id: number; enemy: EnemyId; x: number; z: number; dirX: number; dirZ: number;
+      /** True for explosions, cannon shells and other overkill: the body is torn apart. */
+      heavy: boolean;
       points: number; combo: number; multiplier: number;
     }
   | { type: 'enemySpawned'; enemy: EnemyId; x: number; z: number }

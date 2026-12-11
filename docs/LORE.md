@@ -37,12 +37,12 @@ fight level by level to the vault and take back what belongs to ponies.
 
 | # | Level | Type | Mood | References |
 |---|---|---|---|---|
-| 1 | **Canterlot Lobby** | Clear | Magenta/cyan neon, grand carpets | Canterlot, the Grand Galloping Gala |
-| 2 | **Slot Hall** | Clear | Gold/pink lights, rows of cabinets | Applejack's cider machines, Pinkie's party slot |
-| 3a | **Pinkie's Party Room** | Shooting gallery | Pink/yellow confetti hall | Pinkie Pie, party cannons, piñatas |
-| 3b | **Roulette Pit** | Survival bet | Green felt, red/black pads | Trixie the showmare, games of chance |
-| 4 | **High Rollers' Lounge** | Clear | Emerald/violet, quiet and menacing | Rarity's gem lounge, Zap Apple Jam |
-| 5 | **Discord's Vault** | Boss | Orange/ice-blue chaos | Chocolate rain, cotton-candy clouds, a statue that is not a statue |
+| 1 | **Canterlot Lobby** | Clear | Marble and burgundy carpet, warm chandeliers | Canterlot, the Grand Galloping Gala |
+| 2 | **Slot Hall** | Clear | Dim carpeted floor, rows of lit cabinets | Applejack's cider machines, Pinkie's party slot |
+| 3a | **Pinkie's Party Room** | Shooting gallery | Bright wooden dance floor, pastel walls | Pinkie Pie, party cannons, piñatas |
+| 3b | **Roulette Pit** | Survival bet | Parquet floor, green felt, red/black pads | Trixie the showmare, games of chance |
+| 4 | **High Rollers' Lounge** | Clear | Emerald wallpaper, dark wood, quiet and menacing | Rarity's gem lounge, Zap Apple Jam |
+| 5 | **Discord's Vault** | Boss | Cold steel and concrete vault, orange emergency light | Chocolate rain, cotton-candy clouds, a statue that is not a statue |
 | 6+ | Endless mode | — | The levels repeat, wilder every time | — |
 
 Each *clear* level is a generated building; its **wings** are the lobby, the casino floor and the back offices.
@@ -75,7 +75,8 @@ wild card — in the story only an alicorn can break the casino's luck curse).
 
 ## Tone
 
-Colourful and cheeky rather than gory. Enemies are **not ponies**: changelings and timberwolves
-disintegrate into confetti, green sparks and splinters — no blood. The *Hotline Miami* attitude
+Dark-comedy slasher in a glamorous casino. Enemies are **not ponies**: changelings are torn apart in
+a spray of red blood and gibs, timberwolves shatter into splinters, piñatas into confetti and Discord into
+chocolate. (Cartoon violence against monsters only; the player's "crash out" is just as messy.) The *Hotline Miami* attitude
 (stylish violence, "do you like hurting other ponies?") is reinterpreted as
 *"do you like winning?"*
