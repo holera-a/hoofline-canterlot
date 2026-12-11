@@ -122,7 +122,7 @@ export class EntityViews {
   private getEnemyView(e: Enemy): EnemyView {
     let v = this.enemies.get(e.id);
     if (v) return v;
-    const rig = buildEnemy(e.def.id as EnemyId);
+    const rig = buildEnemy(e.def.id as EnemyId, e.variant);
     const barBack = new Mesh(new BoxGeometry(1.6, 0.12, 0.12), new MeshBasicMaterial({ color: 0x220018, toneMapped: false }));
     const bar = new Mesh(new BoxGeometry(1.6, 0.14, 0.14), glowMaterial(0xff2b6b, 1.5));
     const alertMark = new Mesh(new BoxGeometry(0.22, 0.7, 0.22), glowMaterial(0xff3a2a, 2.2));

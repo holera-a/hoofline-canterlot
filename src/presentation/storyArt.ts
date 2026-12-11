@@ -251,8 +251,9 @@ const PARCEL: BustOptions = {
 };
 
 /** A chest-up pony facing right. Mirror it with CSS for the character on the right of the scene. */
-export function ponyBust(who: 'lucky' | 'parcel'): string {
-  const o = who === 'lucky' ? LUCKY : PARCEL;
+export function ponyBust(who: 'lucky' | 'parcel', wear = 0): string {
+  const skeleton = who === 'parcel' && wear >= 4;
+  const o = who === 'lucky' ? LUCKY : skeleton ? BONES : PARCEL;
   const id = who === 'lucky' ? 'L' : 'P';
   const manes = o.mane
     .map((c, i) => ({ c, i }))
@@ -279,8 +280,40 @@ export function ponyBust(who: 'lucky' | 'parcel'): string {
   <ellipse cx="270" cy="196" rx="20" ry="11" fill="#f08aa8" opacity=".4"/>
   ${o.hat ? '<path d="M150 112 C 160 40, 270 20, 316 92 C 270 80, 200 90, 150 112z" fill="#2a1d4a" stroke="#1c0f06" stroke-width="5" stroke-linejoin="round"/><path d="M168 98 C 220 72, 270 70, 306 88" fill="none" stroke="#c9a24a" stroke-width="6"/>' : ''}
   ${o.cap ? '<path d="M164 112 C 170 42, 270 28, 318 98 L 346 104 C 348 112 332 118 316 112 C 270 100 210 104 164 112z" fill="#2f5aa8" stroke="#1c0f06" stroke-width="5" stroke-linejoin="round"/><circle cx="246" cy="62" r="13" fill="#e3b341" stroke="#1c0f06" stroke-width="4"/><path d="M246 54 v16 M238 62 h16" stroke="#1c0f06" stroke-width="3"/>' : ''}
+  ${who === 'parcel' ? parcelWounds(wear) : ''}
   </g>
 </svg>`;
+}
+
+const BONES: BustOptions = { coat: '#ece6d2', coatShade: '#b9b097', mane: ['#d8d0b8'], eye: '#ff2a2a', wing: true };
+
+/**
+ * Postmare Parcel comes back more battered after every floor: a bandage, a bruised eye and a torn
+ * cap, an eye patch and stitches; at 4 she is a skull (and Lucky does not notice).
+ */
+function parcelWounds(wear: number): string {
+  const ink = 'stroke="#1c0f06" stroke-width="4" stroke-linejoin="round"';
+  if (wear >= 4) {
+    return `<ellipse cx="288" cy="138" rx="27" ry="33" fill="#0d0a09"/><circle class="skull-eye" cx="294" cy="144" r="6" fill="#ff3a2a"/>
+      <ellipse cx="350" cy="178" rx="8" ry="11" fill="#0d0a09"/>
+      <path d="M318 212 h50" stroke="#1c0f06" stroke-width="4"/><path d="M326 204 v16 M336 205 v16 M346 206 v16 M356 205 v15" stroke="#1c0f06" stroke-width="3"/>
+      <path d="M230 120 l14 22 -8 18" stroke="#1c0f06" stroke-width="3" fill="none"/>
+      <path d="M170 300 q70 22 140 0 M166 342 q76 22 152 0 M164 384 q82 22 164 0" stroke="#1c0f06" stroke-width="7" fill="none" transform="translate(0 0)"/>`;
+  }
+  let out = '';
+  if (wear >= 1) {
+    out += `<path d="M178 112 L318 80 L324 104 L186 138z" fill="#f4f0e8" ${ink}/><path d="M232 104 l8 18 M262 98 l8 18" stroke="#c8c0b0" stroke-width="3"/>`;
+    out += `<rect x="300" y="196" width="36" height="15" rx="7" transform="rotate(-22 318 203)" fill="#f2c9a0" ${ink}/>`;
+  }
+  if (wear >= 2) {
+    out += '<ellipse cx="288" cy="138" rx="31" ry="37" fill="none" stroke="#5a2a6a" stroke-width="11" opacity=".75"/>';
+    out += `<path d="M150 440 L340 292" stroke="#f4f0e8" stroke-width="30" stroke-linecap="round"/><path d="M150 440 L340 292" stroke="#1c0f06" stroke-width="3" fill="none" stroke-dasharray="6 10"/>`;
+  }
+  if (wear >= 3) {
+    out += `<path d="M196 96 L346 176" stroke="#111" stroke-width="7"/><ellipse cx="290" cy="140" rx="29" ry="34" fill="#111" ${ink}/>`;
+    out += '<path d="M330 160 l20 30 M330 170 l8 -5 M336 180 l8 -5 M342 190 l8 -5" stroke="#1c0f06" stroke-width="3"/>';
+  }
+  return out;
 }
 
 /** Brows and mouths for every mood; CSS shows the ones matching the bust's data-mood. */

@@ -166,6 +166,10 @@ export const EN_UI: Readonly<Record<string, string>> = {
   'tier.3': 'EPIC',
   'tier.4': 'LEGENDARY',
   // ---- story
+  'story.homeHint': "Home at last. WASD to walk around.",
+  'story.bellHint': "*ding-dong* Somepony is at the door. Go and open it.",
+  'obj.home': "Home",
+  'obj.answerDoor': "Answer the door",
   'story.knock': "*knock knock*",
   'story.onTheTrain': "The night train to Canterlot",
   'story.endKicker': "THE END",

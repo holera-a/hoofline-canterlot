@@ -9,7 +9,8 @@ import type { Rng } from '../math/rng';
 import type { EnemyId, RegularEnemyId } from './enemies';
 import type { ThemeId } from './floors';
 
-export type LevelKind = 'clear' | 'gallery' | 'roulette' | 'boss';
+/** `home`: Lucky's cottage between floors (walk around, answer the door). */
+export type LevelKind = 'clear' | 'gallery' | 'roulette' | 'boss' | 'home';
 export type RunMode = 'full' | 'quick';
 
 export const RUN_LENGTH = 5;
@@ -115,3 +116,11 @@ export function pickActivity(rng: Rng): 'gallery' | 'roulette' {
 
 /** Enemies used by activity modes, listed for the renderer's model cache. */
 export const ACTIVITY_ENEMIES: readonly EnemyId[] = ['pinata', 'goldPinata'];
+
+/** Lucky's cottage between floors: a small apartment with a porch behind the front door. */
+export function homeSpec(index: number): LevelSpec {
+  return {
+    kind: 'home', theme: 'home', name: "Lucky's cottage", tagline: 'Home, sweet home.', index,
+    width: 34, height: 22, rooms: 2, wings: 1, budget: 0, mix: mix({}), rounds: 0, difficulty: 1, boss: null, quick: false,
+  };
+}

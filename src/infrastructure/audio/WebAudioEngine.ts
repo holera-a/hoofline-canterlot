@@ -386,6 +386,7 @@ export class WebAudioEngine implements AudioPort {
     });
     bus.on('streakEffect', (e) => e.effect !== 'warm' && this.arpeggio([392, 523, 659, 784], 0.05, 'sawtooth', 0.14));
     bus.on('levelStarted', () => this.tone(150, 0.9, 'sawtooth', 0.22, 600));
+    bus.on('doorbell', () => { this.tone(988, 0.5, 'sine', 0.3); this.tone(784, 0.8, 'sine', 0.3, undefined, 0.35); this.tone(1976, 0.3, 'sine', 0.05); });
     bus.on('doorOpened', () => { this.noise(0.4, 0.3, 300, 3000, 'bandpass'); this.arpeggio([392, 587], 0.1, 'triangle', 0.25); });
     bus.on('checkpoint', () => this.arpeggio([659, 880], 0.08, 'sine', 0.22));
     bus.on('levelCleared', () => this.arpeggio([392, 494, 587, 784, 988, 1175], 0.08, 'triangle', 0.28));

@@ -32,6 +32,11 @@ export interface StoryScene {
   readonly placeKey?: string;
   readonly lines: readonly StoryLine[];
   readonly gift?: StoryGift;
+  /**
+   * How battered Postmare Parcel is (0 = fine ... 4 = a skeleton). Every floor she comes back
+   * worse; by the end Lucky is chatting with bones and does not notice.
+   */
+  readonly parcelWear: number;
   /** The ticket shown at the end: where Lucky goes next (null in the epilogue). */
   readonly destination: { readonly floor: string; readonly name: string; readonly tagline: string; readonly index: number; readonly theme: string } | null;
 }
@@ -43,6 +48,11 @@ const P = (text: string, mood: Mood = 'neutral'): StoryLine => ({ who: 'parcel',
 type Activity = 'gallery' | 'roulette';
 
 const LAP_LINE = 'Another lap. The casino has rebuilt itself, and it is angrier.';
+const SKELETON_LINE = 'The mail pony at the door is all bones now. Lucky does not seem to notice. She never does.';
+const SKELETON_END = 'Lucky smiles at the skeleton on the porch. It is the friendliest face she has seen in weeks.';
+
+/** Postmare Parcel gets more battered with every floor: 0 = fine, 4 = a skeleton. */
+export const parcelWear = (levelIndex: number): number => Math.max(0, Math.min(4, levelIndex - 1));
 
 const withKeys = (key: string, lines: readonly StoryLine[]): Pick<StoryScene, 'lines' | 'placeKey'> => ({
   placeKey: `story.${key}.place`,
@@ -51,7 +61,7 @@ const withKeys = (key: string, lines: readonly StoryLine[]): Pick<StoryScene, 'l
 
 /** Every English story string by dictionary key (collected into the English dictionary). */
 export function storyStrings(): Record<string, string> {
-  const out: Record<string, string> = { 'story.lap': LAP_LINE };
+  const out: Record<string, string> = { 'story.lap': LAP_LINE, 'story.skeleton': SKELETON_LINE, 'story.skeletonEnd': SKELETON_END };
   for (const [key, scene] of Object.entries(SCENES)) {
     out[`story.${key}.place`] = scene.place;
     scene.lines.forEach((l, i) => (out[`story.${key}.${i}`] = l.text));
@@ -63,7 +73,7 @@ export function storyStrings(): Record<string, string> {
   return out;
 }
 
-const SCENES: Record<string, Omit<StoryScene, 'destination' | 'id'>> = {
+const SCENES: Record<string, Omit<StoryScene, 'destination' | 'id' | 'parcelWear'>> = {
   floor1: {
     time: 'dawn', place: 'Ponyville, 6:12 a.m.',
     lines: [
@@ -151,7 +161,9 @@ export function storyBefore(levelIndex: number, mode: RunMode, activity: Activit
   const spec = specForLevel(levelIndex, mode, activity);
   const lap = Math.floor((levelIndex - 1) / RUN_LENGTH);
   const keyed = withKeys(key, base.lines);
-  const lines = lap > 0 && slot === 1 ? [{ ...N(LAP_LINE), key: 'story.lap' }, ...keyed.lines.slice(1)] : keyed.lines;
+  let lines = lap > 0 && slot === 1 ? [{ ...N(LAP_LINE), key: 'story.lap' }, ...keyed.lines.slice(1)] : keyed.lines;
+  const wear = parcelWear(levelIndex);
+  if (wear >= 4) lines = [lines[0]!, { ...N(SKELETON_LINE), key: 'story.skeleton' }, ...lines.slice(1)];
   return {
     id: key,
     ...base,
@@ -159,6 +171,7 @@ export function storyBefore(levelIndex: number, mode: RunMode, activity: Activit
     lines,
     // the blueprint is a one-time gift
     gift: levelIndex === 1 ? base.gift : undefined,
+    parcelWear: wear,
     destination: { floor: `Floor ${levelIndex}`, name: spec.name, tagline: spec.tagline, index: levelIndex, theme: spec.theme },
   };
 }
@@ -166,5 +179,7 @@ export function storyBefore(levelIndex: number, mode: RunMode, activity: Activit
 /** The ending, shown after the boss and before the victory screen. */
 export function epilogue(): StoryScene {
   const base = SCENES.epilogue!;
-  return { id: 'epilogue', ...base, ...withKeys('epilogue', base.lines), destination: null };
+  const keyed = withKeys('epilogue', base.lines);
+  const lines = [...keyed.lines.slice(0, -1), { ...N(SKELETON_END), key: 'story.skeletonEnd' }, ...keyed.lines.slice(-1)];
+  return { id: 'epilogue', ...base, ...keyed, lines, parcelWear: 4, destination: null };
 }

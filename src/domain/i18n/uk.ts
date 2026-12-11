@@ -168,6 +168,11 @@ export const UK: Readonly<Record<string, string>> = {
   'tier.3': 'ЕПІЧНЕ',
   'tier.4': 'ЛЕГЕНДАРНЕ',
   // ---- story UI
+  'story.homeHint': "Нарешті вдома. WASD — пройтися.",
+  'story.bellHint': "*дзінь-дзінь* Хтось біля дверей. Піди відчини.",
+  'obj.home': "Дім",
+  'obj.answerDoor': "Відчини двері",
+  'enemy.postmare.name': "Поштарка Парсел",
   'story.knock': "*тук-тук*",
   'story.onTheTrain': "Нічний потяг до Кантерлоту",
   'story.endKicker': "КІНЕЦЬ",
@@ -270,6 +275,8 @@ export const UK: Readonly<Record<string, string>> = {
   'upgrade.star_mastery.name': 'Майстерність знаку',
   'upgrade.star_mastery.text': 'УСЯ зброя +{v} {v|рівень|рівні|рівнів}',
   // ---- story
+  'story.skeleton': "Поштова поні біля дверей — самі кістки. Лакі, здається, не помічає. Вона ніколи не помічає.",
+  'story.skeletonEnd': "Лакі всміхається скелету на ґанку. Це найдружніше обличчя, яке вона бачила за тижні.",
   'story.lap': 'Ще одне коло. Казино відбудувало себе, і воно розлючене.',
   'story.gift.name': 'Креслення',
   'story.gift.text': 'Показує ворогів крізь стіни і куди вони прямують. TAB вмикає і вимикає.',

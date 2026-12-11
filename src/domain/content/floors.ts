@@ -1,7 +1,7 @@
 /**
  * Visual themes ("decor packs") for the levels of Canterlot Casino.
  */
-export type ThemeId = 'lobby' | 'slotHall' | 'party' | 'roulette' | 'menagerie' | 'vault';
+export type ThemeId = 'lobby' | 'slotHall' | 'party' | 'roulette' | 'menagerie' | 'vault' | 'home';
 
 /** Material families the renderer knows how to paint (pure names: the domain stays free of graphics code). */
 export type FloorKind = 'marble' | 'parquet' | 'carpetBurgundy' | 'carpetTeal' | 'carpetGreen' | 'concrete' | 'felt' | 'steel' | 'partyWood' | 'moss' | 'cobble';
@@ -63,6 +63,11 @@ export const THEMES: Readonly<Record<ThemeId, FloorTheme>> = {
     id: 'menagerie', floors: ['moss', 'cobble', 'moss'], wall: 'hedge', lamp: 0xc8ffb0, darkness: 0.5,
     neonA: 0xa6e86a, neonB: 0xffb347, carpetA: '#1a3a1c', carpetB: '#244a26', background: 0x040804, rug: false,
     furniture: { wall: 'cage', open: 'hay', post: 'tree' },
+  },
+  home: {
+    id: 'home', floors: ['parquet'], wall: 'wood', lamp: 0xffd9a0, darkness: 0.4,
+    neonA: 0xffc857, neonB: 0xd62839, carpetA: '#5a2a3a', carpetB: '#6a3448', background: 0x0b0806, rug: true,
+    furniture: { wall: 'sofa', open: 'table', post: 'pillar' },
   },
   vault: {
     id: 'vault', floors: ['steel', 'concrete'], wall: 'concrete', lamp: 0xff9a4a, darkness: 0.6,

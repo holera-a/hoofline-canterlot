@@ -1,6 +1,6 @@
 import type { Lang } from '../domain/i18n/format';
 import { epilogue, storyBefore, type StoryScene } from '../domain/content/story';
-import { type RunMode, type LevelSpec, pickActivity, specForLevel, RUN_LENGTH } from '../domain/content/levels';
+import { homeSpec, type RunMode, type LevelSpec, pickActivity, specForLevel, RUN_LENGTH } from '../domain/content/levels';
 import { Player } from '../domain/entities/Player';
 import { createRng, type Rng } from '../domain/math/rng';
 import { buyInCost } from '../domain/rules/buyIn';
@@ -12,7 +12,7 @@ import type { EventBus } from './EventBus';
 import type { RunPhase } from './events';
 import type { GameWorld } from './GameWorld';
 import { LevelSimulation } from './LevelSimulation';
-import type { PlayerIntent } from './PlayerIntent';
+import { IDLE_INTENT, type PlayerIntent } from './PlayerIntent';
 import { DEFAULT_SETTINGS, EMPTY_SAVE, type GameSettings, type SaveData, type SaveRepository } from './ports';
 
 /** Time the elevator doors take to close before the casino (or the story) appears. */
@@ -41,6 +41,8 @@ export class RunSession {
   casino: CasinoSession | null = null;
   /** The home scene currently shown (phase 'story'). */
   story: StoryScene | null = null;
+  /** True once the front door is open at home: the dialogue is on screen. */
+  storyDialogue = false;
   /** Story scenes between floors can be switched off (tests, ?nostory). */
   storyEnabled = false;
   player = new Player();
@@ -151,6 +153,13 @@ export class RunSession {
   update(dt: number, intent: PlayerIntent): void {
     if (this.paused) return;
 
+    if (this.phase === 'story' && this.sim) {
+      // walking around at home: the dialogue starts once the front door is open
+      this.sim.update(dt, this.storyDialogue ? IDLE_INTENT : intent);
+      if (this.sim.world.storyTrigger && !this.storyDialogue) this.storyDialogue = true;
+      return;
+    }
+
     if (this.phase === 'level' || (this.phase === 'menu' && this.attract)) {
       if (!this.sim) return;
       if (this.phase === 'level') this.elapsed += dt;
@@ -214,6 +223,8 @@ export class RunSession {
     if (this.phase !== 'story') return;
     const wasEpilogue = this.story?.id === 'epilogue';
     this.story = null;
+    this.storyDialogue = false;
+    this.endSim();
     if (wasEpilogue) this.setPhase('victory');
     else this.beginLevel();
   }
@@ -295,8 +306,21 @@ export class RunSession {
       this.beginLevel();
       return;
     }
-    this.endSim();
     this.story = storyBefore(this.levelIndex, this.mode, this.activity);
+    this.startHome(this.levelIndex);
+  }
+
+  /**
+   * Hotline-Miami style interlude: Lucky is at home and can walk around (no shooting). The doorbell
+   * rings; when she opens the front door the dialogue starts (`storyDialogue`, shown by StoryView).
+   */
+  private startHome(index: number): void {
+    this.endSim();
+    this.storyDialogue = false;
+    const spec = homeSpec(index);
+    const level = generateLevel(spec, createRng(this.seed + index));
+    this.sim = new LevelSimulation(spec, level, this.player, this.combo, createRng(this.seed * 13 + index), this.bus);
+    this.sim.world.phase = 'fighting'; // no level intro card at home
     this.setPhase('story');
   }
 
@@ -307,7 +331,7 @@ export class RunSession {
       this.endSim();
       if (this.storyEnabled) {
         this.story = epilogue();
-        this.setPhase('story');
+        this.startHome(this.levelIndex + 1);
       } else {
         this.setPhase('victory');
       }

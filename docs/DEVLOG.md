@@ -145,6 +145,15 @@ panel is hard to see.*
 * Playtest: the One-Armed Bandit got stuck in a doorway and still hit the player across the map. Bosses now need line of sight
   and range to attack, their bolts expire, and a stuck boss hops along its flow-field path.
 
+## Day 12 — Home is a level (v0.8)
+
+* Feedback: *cutscenes must be like Hotline Miami: you are at home, top-down, you can move, the bell rings, you open the door,
+  then the dialogue.* The cheapest correct answer was to make home a LEVEL: a new `LevelKind`, a hand-made blueprint and a
+  `LevelMode` that rings the bell and watches the door. The story overlay only appears after `GameWorld.storyTrigger`.
+* The mail pony is an `Enemy` with an `npc` behaviour (no damage, never hostile) so the whole render / fog-of-war pipeline
+  works for free: she becomes visible exactly when the door opens.
+* Settings (volumes, shake, slow motion, story) are saved data; `main.ts` applies them to the adapters on `settingsChanged`.
+
 ## Technology decisions
 
 | Decision | Reason |

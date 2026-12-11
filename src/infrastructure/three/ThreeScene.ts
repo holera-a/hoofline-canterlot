@@ -142,7 +142,7 @@ export class ThreeScene implements ScenePort, FrameView {
       focus = p.pos;
       heat = Math.min(1, session.combo.count / 24);
       this.levelView.update(world, this.clock);
-      this.entities.update(world, this.clock, realDt, session.phase === 'level' || session.phase === 'menu' || session.phase === 'gameOver' ? p.alive || session.phase === 'menu' : false);
+      this.entities.update(world, this.clock, realDt, session.phase === 'level' || session.phase === 'menu' || session.phase === 'gameOver' || session.phase === 'story' ? p.alive || session.phase === 'menu' : false);
       this.light.position.set(p.pos.x, 7, p.pos.z);
       this.light.color.setHex(p.hasBuff('alicorn') ? 0xffffff : 0xffd9a0);
       this.sun.position.set(p.pos.x - 14, 34, p.pos.z + 10);

@@ -261,3 +261,40 @@ describe('floor bosses', () => {
     expect(w.phase).toBe('cleared');
   });
 });
+
+describe('home between floors (Hotline Miami style)', () => {
+  it('Lucky walks around at home, the doorbell rings, opening the door starts the dialogue', () => {
+    const h = createHeadless();
+    h.session.storyEnabled = true;
+    h.session.startRun('quick', 4);
+    expect(h.session.phase).toBe('story');
+    expect(h.session.storyDialogue).toBe(false);
+    const w = h.session.world!;
+    expect(w.spec.kind).toBe('home');
+    const parcel = w.enemies.find((e) => e.def.id === 'postmare')!;
+    expect(parcel.variant).toBe(0); // floor 1: she is still fine
+    // walk around: the player moves
+    const x0 = w.player.pos.x;
+    for (let i = 0; i < 30; i++) h.session.update(1 / 60, { ...idle, moveX: 1 });
+    expect(w.player.pos.x).toBeGreaterThan(x0);
+    for (let i = 0; i < 60 * 4; i++) h.session.update(1 / 60, idle);
+    expect(h.count('doorbell')).toBeGreaterThan(0);
+    expect(h.session.storyDialogue).toBe(false);
+    const door = w.level.doors[0]!;
+    w.player.pos.x = door.box.minX - 1.2;
+    w.player.pos.z = (door.box.minZ + door.box.maxZ) / 2;
+    h.session.update(1 / 60, idle);
+    h.session.update(1 / 60, idle);
+    expect(door.open).toBe(true);
+    expect(h.session.storyDialogue).toBe(true);
+    h.session.finishStory();
+    expect(h.session.phase).toBe('level');
+    expect(h.session.world!.spec.kind).toBe('clear');
+  });
+
+  it('the mail pony comes back more battered every floor, a skeleton by floor 5', () => {
+    expect([1, 2, 3, 4, 5].map((i) => storyBefore(i, 'full', 'gallery').parcelWear)).toEqual([0, 1, 2, 3, 4]);
+    expect(epilogue().parcelWear).toBe(4);
+    expect(storyBefore(5, 'full', 'gallery').lines.some((l) => l.key === 'story.skeleton')).toBe(true);
+  });
+});

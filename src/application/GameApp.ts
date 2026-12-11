@@ -64,7 +64,8 @@ export class GameApp {
     if (!world) return IDLE_INTENT;
 
     if (session.attract) return this.autopilot.intent(world, dt);
-    if (session.phase !== 'level') return IDLE_INTENT;
+    const walkingAtHome = session.phase === 'story' && !session.storyDialogue;
+    if (session.phase !== 'level' && !walkingAtHome) return IDLE_INTENT;
 
     let aim = s.aimWorld;
     if (!aim) aim = scene.pointerToWorld(s.pointerNdcX, s.pointerNdcY);
@@ -89,7 +90,7 @@ export class GameApp {
         break;
       case 'level': {
         const theme = session.world?.theme.id ?? 'lobby';
-        const track: MusicTrack = theme === 'vault' ? 'boss' : theme;
+        const track: MusicTrack = theme === 'vault' ? 'boss' : theme === 'home' ? 'story' : theme;
         const world = session.world;
         // calm while the floor is being explored, hot with the combo, full blast in alicorn mode
         const combo = clamp(session.combo.count / 18, 0, 1);

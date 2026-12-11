@@ -51,6 +51,7 @@ const rectToBox = (r: Rect): Box => ({ minX: r.x0, maxX: r.x1, minZ: r.z0, maxZ:
 /** Public entry point: returns a ready-to-use Level for the spec. */
 export function generateLevel(spec: LevelSpec, rng: Rng): Level {
   if (spec.kind === 'clear') return generateBuilding(spec, rng);
+  if (spec.kind === 'home') return generateHome(spec);
   return generateHall(spec);
 }
 
@@ -79,6 +80,42 @@ function generateHall(spec: LevelSpec): Level {
   const blueprint: LevelBlueprint = {
     spec, width: spec.width, height: spec.height, rooms: [room], doors: [],
     wings: [{ id: 0, rooms: [0], depth: 0 }], props, spawn, elevator: { x: 0, z: hh - 4 }, placements: [],
+  };
+  return new Level(blueprint);
+}
+
+/**
+ * Lucky's cottage: a living room on the left, a closed front door in the inner wall, and the
+ * porch on the right where the mail pony waits.
+ */
+function generateHome(spec: LevelSpec): Level {
+  const hw = spec.width / 2;
+  const hh = spec.height / 2;
+  const wallX = hw - 7; // the inner wall with the front door
+  const door = 1.9; // half width of the doorway
+  const props: Prop[] = [
+    ...outerWalls(hw, hh),
+    { kind: 'wall', box: { minX: wallX - 0.6, maxX: wallX + 0.6, minZ: -hh, maxZ: -door } },
+    { kind: 'wall', box: { minX: wallX - 0.6, maxX: wallX + 0.6, minZ: door, maxZ: hh } },
+    { kind: 'sofa', box: makeBox(-8, -hh + 1.4, 7, 2.2) },
+    { kind: 'table', box: makeBox(-7, -2, 3.2, 3.2) },
+    { kind: 'planter', box: makeBox(-hw + 1.6, hh - 1.6, 1.6, 1.6) },
+    { kind: 'planter', box: makeBox(wallX - 2, -hh + 1.6, 1.4, 1.4) },
+    { kind: 'machine', box: makeBox(-hw + 1.4, -2, 1.6, 4) },
+    { kind: 'table', box: makeBox(2, hh - 1.5, 7, 1.8) },
+    { kind: 'planter', box: makeBox(hw - 1.6, -hh + 1.6, 1.4, 1.4) },
+  ];
+  const rooms: Room[] = [
+    { id: 0, rect: { minX: -hw, maxX: wallX - 0.6, minZ: -hh, maxZ: hh }, wing: 0, entrance: true },
+    { id: 1, rect: { minX: wallX + 0.6, maxX: hw, minZ: -hh, maxZ: hh }, wing: 0, entrance: false },
+  ];
+  const doors: Door[] = [{
+    id: 0, box: { minX: wallX - 0.6, maxX: wallX + 0.6, minZ: -door, maxZ: door }, wallAlongZ: true, rooms: [0, 1], vip: true,
+    unlockWing: null, leadsToWing: null, open: false, slam: 0, slamDir: 1,
+  }];
+  const blueprint: LevelBlueprint = {
+    spec, width: spec.width, height: spec.height, rooms, doors, wings: [{ id: 0, rooms: [0, 1], depth: 0 }], props,
+    spawn: { x: -4, z: 4 }, elevator: { x: 0, z: 1000 }, placements: [],
   };
   return new Level(blueprint);
 }

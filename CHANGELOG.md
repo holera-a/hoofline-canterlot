@@ -3,9 +3,11 @@
 All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](https://semver.org/).
 
-## [Unreleased]
+## [0.8.0] - Home is playable, settings
 
 ### Added
+- **Playable home between floors (Hotline Miami style)**: instead of a slide show, Lucky is at home in the same top-down 3D view and can walk around (no shooting) - a new level kind `home` (`homeSpec`, `generateHome`: living room, front door, porch) run by `HomeMode`. After a few seconds the doorbell rings (`doorbell` event, ding-dong, a pulsing hint "go and open it"); walking up to the front door opens it, Postmare Parcel is standing on the porch (a friendly `npc` behaviour that looks at you), and the dialogue starts over the live scene (`RunSession.storyDialogue`) with the talking-head portraits. The ticket still plays on the night train; the epilogue happens at home too.
+- **Postmare Parcel gets more battered after every floor** (`parcelWear`): a bandaged head and a plaster, then a bruised eye, a torn cap and a sling, then an eye patch and stitches, and on floor 5 and in the epilogue she is a skeleton with red pin-point eyes - in the 3D model at the door (`Enemy.variant`) and in the portraits. Lucky does not notice (two new narrator lines say so).
 - **Settings screen** (main menu and pause, key `O`): master / music / effects volume with live preview sounds, mute, language, screen shake (0-100 %), slow motion on cool kills, story scenes on/off. Saved in `SaveData.settings`; `RunSession.updateSettings` emits `settingsChanged` and `main.ts` hands the values to `AudioPort.setVolumes`, `ThreeScene.shakeScale`, `TimeScale.coolKillsEnabled` and `RunSession.storyEnabled`. While it is open, keys do not reach the menus or the game.
 
 ## [0.7.2] - Coming home, talking heads

@@ -5,7 +5,9 @@
 export type EnemyId =
   | 'drone' | 'mage' | 'wolf' | 'bomber' | 'guard' | 'ursa' | 'sniper' | 'windigo' | 'medic' | 'pinata' | 'goldPinata' | 'discord'
   /** Floor bosses (one per building floor) and Chrysalis' mirror images. */
-  | 'pitBoss' | 'bandit' | 'chrysalis' | 'decoy';
+  | 'pitBoss' | 'bandit' | 'chrysalis' | 'decoy'
+  /** Not an enemy: Postmare Parcel at the front door of Lucky's cottage. */
+  | 'postmare';
 
 export type EnemyAiConfig =
   | { kind: 'rush' }
@@ -20,6 +22,8 @@ export type EnemyAiConfig =
   | { kind: 'boss' }
   /** A floor boss: special attacks chosen by `MiniBossBehavior` from the enemy id. */
   | { kind: 'miniboss' }
+  /** A friendly character: stands still and looks at the player. */
+  | { kind: 'npc' }
   | { kind: 'wander'; speed: number };
 
 export interface EnemyDef {
@@ -100,6 +104,10 @@ export const ENEMIES: Readonly<Record<EnemyId, EnemyDef>> = {
   decoy: {
     id: 'decoy', name: 'Mirror Image', hp: 3, speed: 4.6, radius: 1.1, cost: 0, bits: [0, 0], score: 50, touchDamage: 1,
     ai: { kind: 'shoot', keepMin: 6, keepMax: 12, fireEvery: 1.6, burst: 2, bulletSpeed: 15 },
+  },
+  postmare: {
+    id: 'postmare', name: 'Postmare Parcel', hp: 99999, speed: 0, radius: 0.6, cost: 0, bits: [0, 0], score: 0, touchDamage: 0,
+    ai: { kind: 'npc' },
   },
   discord: {
     id: 'discord', name: 'Discord, Spirit of Chaos', hp: 460, speed: 3.5, radius: 1.5, cost: 0,

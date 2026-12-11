@@ -68,6 +68,8 @@ export type GameEvent =
       type: 'levelCleared'; index: number; seconds: number; grade: Grade; bestCombo: number;
       damageTaken: number; kills: number;
     }
+  /** Home: somepony rings the doorbell. */
+  | { type: 'doorbell' }
   /** The player stepped into the golden elevator: the doors close, the casino comes next. */
   | { type: 'elevatorEntered' }
   | { type: 'phaseChanged'; phase: RunPhase }

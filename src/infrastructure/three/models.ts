@@ -808,11 +808,40 @@ function buildChrysalis(): CreatureRig {
   return rig;
 }
 
-export function buildEnemy(id: EnemyId): CreatureRig {
+/**
+ * Postmare Parcel, more battered after every floor: 1 bandaged head, 2 an arm sling and a dark
+ * bruise, 3 an eye patch and a ragged wing, 4 nothing but bones (with glowing red pin-point eyes).
+ */
+function buildPostmare(wear: number): CreatureRig {
+  if (wear >= 4) {
+    const rig = buildPony({
+      coat: 0xe8e2cc, coatRough: 0.9, mane: [0xd8d0b8], eyes: 0xff2a2a, glowEyes: true, wings: { color: 0xd8d0b8, opacity: 0.35 },
+      scale: 1.0, slim: true, holes: true, hoof: 0xd8d0b8, blood: null,
+    });
+    const dark = std(0x1a1410, 0.9);
+    for (let i = 0; i < 5; i++) rig.body.add(mesh(BOX, dark, 0.08, 0.5, 0.95, -0.3 + i * 0.2, 1.05, 0)); // ribs
+    return rig;
+  }
+  const rig = buildPony({
+    coat: wear >= 3 ? 0xd8c8a0 : 0xefe0b8, coatRough: 0.7, mane: [0x9aa0a8, 0xc8ccd2], eyes: 0xd9a62a,
+    wings: { color: 0xf8f0d8, opacity: wear >= 3 ? 0.6 : 1 }, hat: wear < 2, vest: true, scale: 1.0, hoof: 0x5a4a3a, blood: null,
+  });
+  const white = std(0xf4f0e8, 0.8);
+  if (wear >= 1) rig.head?.add(mesh(new TorusGeometry(0.5, 0.09, 6, 18), white, 1, 1, 1, 0.05, 0.12, 0).rotateZ(Math.PI / 2 - 0.3));
+  if (wear >= 2) {
+    rig.body.add(mesh(new TorusGeometry(0.45, 0.08, 6, 18), white, 1, 1, 1, 0.55, 1.2, 0.25).rotateX(0.6));
+    rig.head?.add(ell(std(0x6a3a7a, 0.8), 0.18, 0.14, 0.1, 0.28, 0.06, 0.28)); // bruise
+  }
+  if (wear >= 3) rig.head?.add(ell(std(0x111111, 0.6), 0.16, 0.2, 0.08, 0.3, 0.07, 0.29)); // eye patch
+  return rig;
+}
+
+export function buildEnemy(id: EnemyId, variant = 0): CreatureRig {
   switch (id) {
     case 'pitBoss': return buildPitBoss();
     case 'bandit': return buildBandit();
     case 'chrysalis': case 'decoy': return buildChrysalis();
+    case 'postmare': return buildPostmare(variant);
     case 'guard': return buildGuard();
     case 'bomber': return buildBomber();
     case 'ursa': return buildUrsa();

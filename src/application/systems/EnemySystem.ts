@@ -7,6 +7,7 @@ import { SlamBehavior } from '../ai/SlamBehavior';
 import { BombBehavior } from '../ai/BombBehavior';
 import { BossBehavior } from '../ai/BossBehavior';
 import { MiniBossBehavior } from '../ai/MiniBossBehavior';
+import { NpcBehavior } from '../ai/NpcBehavior';
 import { ChargerBehavior } from '../ai/ChargerBehavior';
 import type { EnemyBehavior, EnemyContext } from '../ai/EnemyBehavior';
 import { RushBehavior } from '../ai/RushBehavior';
@@ -26,6 +27,7 @@ export class EnemySystem implements EnemyContext {
     charge: new ChargerBehavior(),
     boss: new BossBehavior(),
     miniboss: new MiniBossBehavior(),
+    npc: new NpcBehavior(),
     wander: new WanderBehavior(),
     bomb: new BombBehavior(),
     slam: new SlamBehavior(),

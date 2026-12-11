@@ -69,6 +69,8 @@ export class GameWorld {
   kills = 0;
   damageTaken = 0;
   godMode = false;
+  /** Home: the front door was answered, the dialogue may start. */
+  storyTrigger = false;
 
   /** Where the player respawns after a buy-in. */
   readonly checkpoint: Vec2;

@@ -627,7 +627,7 @@ export class LevelView {
       const handle2 = handle.clone();
       handle2.position.x = -T * 0.5;
       pivot.add(handle2);
-      if (s > 0) {
+      if (s > 0 && door.unlockWing !== null) {
         const plaque = new Mesh(new PlaneGeometry(0.9, 0.45), new MeshBasicMaterial({ map: labelTexture('VIP', '#e8c872', '#2a0f0a'), toneMapped: false }));
         plaque.position.set(T * 0.41, 2.5, -L / 4);
         plaque.rotation.y = Math.PI / 2;

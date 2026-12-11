@@ -3,17 +3,12 @@ import type { RunSession } from '../application/RunSession';
 import type { Mood, Speaker, StoryScene } from '../domain/content/story';
 import { h } from './dom';
 import type { Texts } from './texts';
-import { GIFT_ICONS, TICKET_ICON, homeLayers, journeyLayers, ponyBust, type SceneLayers } from './storyArt';
+import { GIFT_ICONS, TICKET_ICON, journeyLayers, ponyBust, type SceneLayers } from './storyArt';
 
 const CHARS_PER_SECOND = 48;
 /** How far (px) each layer moves with the mouse: the back barely, the front a lot. */
 const DEPTH = { back: 10, mid: 22, front: 40 } as const;
 const WIPE_MS = 520;
-/**
- * The arrival at home (seconds): the door opens and Lucky walks in, the door closes, somepony knocks,
- * the mail pony walks in, and the dialogue starts. Enter skips it.
- */
-const ARRIVAL = { luckyIn: 0.15, doorClose: 1.9, knock: 2.5, parcelIn: 3.3, parcelDoorClose: 4.6, done: 5.0 } as const;
 
 type Step = { kind: 'line'; index: number } | { kind: 'gift' } | { kind: 'ticket' } | { kind: 'end' };
 type Place = 'home' | 'journey';
@@ -52,12 +47,16 @@ export class StoryView {
   private mx = 0;
   private my = 0;
   private time = 0;
-  /** Seconds into the arrival sequence (-1 = finished). */
-  private arrival = -1;
-  private readonly bubble: HTMLElement;
+  private readonly homeHud: HTMLElement;
+  private readonly homePlace: HTMLElement;
+  private readonly homeHint: HTMLElement;
   private readonly portraits: { lucky: HTMLElement; parcel: HTMLElement };
 
   constructor(parent: HTMLElement, private readonly session: RunSession, private readonly audio: AudioPort, private readonly tx: Texts) {
+    this.homeHud = h('div', 'home-hud', '', parent);
+    this.homeHud.hidden = true;
+    this.homePlace = h('div', 'story-place', '', this.homeHud);
+    this.homeHint = h('div', 'home-hint', '', this.homeHud);
     this.root = h('div', 'screen story', '', parent);
     this.root.hidden = true;
     this.stage = h('div', 'story-art', '', this.root);
@@ -74,7 +73,6 @@ export class StoryView {
     h('div', 'letterbox bottom', '', this.root);
     this.place = h('div', 'story-place', '', this.root);
     this.card = h('div', 'story-card', '', this.root);
-    this.bubble = h('div', 'story-bubble', '', this.root);
     // Hotline-Miami style talking heads: a big cartoon close-up of whoever speaks
     const portrait = (who: 'lucky' | 'parcel'): HTMLElement => {
       const el = h('div', `hm-portrait ${who}`, '', this.root);
@@ -99,8 +97,14 @@ export class StoryView {
     window.addEventListener('keydown', (e) => this.onKey(e));
   }
 
+  /** The dialogue is on screen once Lucky has opened the front door. */
   private get active(): boolean {
-    return this.session.phase === 'story' && !!this.session.story;
+    return this.session.phase === 'story' && !!this.session.story && this.session.storyDialogue;
+  }
+
+  /** Walking around at home before the door is answered. */
+  private get exploring(): boolean {
+    return this.session.phase === 'story' && !!this.session.story && !this.session.storyDialogue;
   }
 
   private onKey(e: KeyboardEvent): void {
@@ -127,10 +131,6 @@ export class StoryView {
 
   private advance(): void {
     if (!this.active || this.wiping) return;
-    if (this.arrival >= 0) {
-      this.finishArrival(); // Enter skips the walk-in
-      return;
-    }
     const s = this.step;
     // the first press finishes the typewriter, the next one moves on
     if (s.kind === 'line' && this.typed < this.lineText().length) {
@@ -178,7 +178,7 @@ export class StoryView {
     this.placeNow = place;
     let art: SceneLayers;
     if (place === 'journey') art = journeyLayers(scene.time, scene.destination?.theme ?? 'lobby');
-    else art = homeLayers(scene.time, scene.id === 'epilogue');
+    else art = { back: '', mid: '', front: '' }; // at the door: the live 3D cottage is the background
     this.layers.back.innerHTML = art.back;
     this.layers.mid.innerHTML = art.mid;
     this.layers.front.innerHTML = art.front;
@@ -190,6 +190,10 @@ export class StoryView {
 
   private begin(scene: StoryScene): void {
     this.shown = scene;
+    // the mail pony looks worse every time she comes
+    this.parcel.innerHTML = ponyBust('parcel', scene.parcelWear);
+    this.portraits.parcel.querySelector('.hm-face')!.innerHTML = ponyBust('parcel', scene.parcelWear);
+    this.portraits.parcel.classList.toggle('skeleton', scene.parcelWear >= 4);
     this.steps = scene.lines.map((_l, index) => ({ kind: 'line', index }) as Step);
     if (scene.gift) this.steps.push({ kind: 'gift' });
     if (scene.destination) this.steps.push({ kind: 'ticket' });
@@ -200,51 +204,6 @@ export class StoryView {
     this.root.dataset.scene = scene.id;
     this.setPlace('home');
     this.render();
-    this.startArrival();
-  }
-
-  private startArrival(): void {
-    this.arrival = 0;
-    this.root.classList.add('arriving');
-    this.root.classList.remove('lucky-in', 'parcel-in', 'door-open', 'knocking');
-    this.bubble.className = 'story-bubble';
-  }
-
-  private finishArrival(): void {
-    this.arrival = -1;
-    this.root.classList.remove('arriving', 'door-open', 'knocking');
-    this.root.classList.add('lucky-in', 'parcel-in');
-    this.bubble.className = 'story-bubble';
-  }
-
-  /** Steps the walk-in: door, hero, knock, mail pony. */
-  private updateArrival(dt: number): void {
-    const before = this.arrival;
-    const t = (this.arrival += dt);
-    const passed = (mark: number): boolean => before < mark && t >= mark;
-    const root = this.root.classList;
-    if (passed(ARRIVAL.luckyIn)) {
-      root.add('door-open', 'lucky-in');
-      this.audio.play('door');
-    }
-    if (passed(ARRIVAL.doorClose)) {
-      root.remove('door-open');
-      this.audio.play('door');
-    }
-    if (passed(ARRIVAL.knock)) {
-      root.add('knocking');
-      this.bubble.textContent = this.tx.tr.t('story.knock');
-      this.bubble.className = 'story-bubble show';
-      this.audio.play('knock');
-    }
-    if (passed(ARRIVAL.parcelIn)) {
-      root.remove('knocking');
-      root.add('door-open', 'parcel-in');
-      this.bubble.className = 'story-bubble';
-      this.audio.play('door');
-    }
-    if (passed(ARRIVAL.parcelDoorClose)) root.remove('door-open');
-    if (t >= ARRIVAL.done) this.finishArrival();
   }
 
   private render(): void {
@@ -304,6 +263,19 @@ export class StoryView {
   }
 
   update(realDt: number): void {
+    // at home before the door opens: only the place caption and what to do
+    const exploring = this.exploring;
+    this.homeHud.hidden = !exploring;
+    if (exploring) {
+      const scene = this.session.story!;
+      const rang = this.session.world?.objective?.label.key === 'obj.answerDoor';
+      this.homePlace.textContent = scene.placeKey ? this.tx.tr.t(scene.placeKey) : scene.place;
+      const hint = this.tx.tr.t(rang ? 'story.bellHint' : 'story.homeHint');
+      if (this.homeHint.textContent !== hint) {
+        this.homeHint.textContent = hint;
+        this.homeHint.classList.toggle('ring', rang);
+      }
+    }
     const active = this.active;
     this.root.hidden = !active;
     if (!active) {
@@ -312,10 +284,6 @@ export class StoryView {
     }
     if (this.shown !== this.session.story) this.begin(this.session.story!);
     this.time += realDt;
-    if (this.arrival >= 0) {
-      this.updateArrival(realDt);
-      return; // the dialogue waits until everypony is in the room
-    }
 
     // parallax: layers follow the mouse at different depths, plus a slow cinematic drift
     const driftX = Math.sin(this.time * 0.13) * 6;

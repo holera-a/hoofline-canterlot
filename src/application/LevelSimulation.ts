@@ -12,6 +12,7 @@ import { ClearMode } from './modes/ClearMode';
 import { GalleryMode } from './modes/GalleryMode';
 import type { LevelMode } from './modes/LevelMode';
 import { RouletteMode } from './modes/RouletteMode';
+import { HomeMode } from './modes/HomeMode';
 import type { PlayerIntent } from './PlayerIntent';
 import { AlertSystem } from './systems/AlertSystem';
 import { CombatService } from './systems/CombatService';
@@ -175,6 +176,8 @@ function createMode(spec: LevelSpec, services: ConstructorParameters<typeof Clea
       return new RouletteMode(services);
     case 'boss':
       return new BossMode(services);
+    case 'home':
+      return new HomeMode(services);
   }
 }
 

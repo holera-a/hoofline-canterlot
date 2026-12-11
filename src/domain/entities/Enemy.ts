@@ -41,6 +41,8 @@ export class Enemy {
   waypointIndex = 0;
   /** Index of the room the enemy was placed in (-1 = none). */
   room = -1;
+  /** Look variant for the renderer (e.g. how battered Postmare Parcel is). */
+  variant = 0;
 
   constructor(
     readonly id: number,
