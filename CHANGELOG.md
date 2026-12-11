@@ -3,11 +3,15 @@
 All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](https://semver.org/).
 
-## [0.8.3] - Healing apples
+## [0.8.3] - Healing apples, darker soundtrack
 
 ### Added
 - **Healing apples**: medics drop one half the time, floor bosses always, other enemies 5 % of the time while you are hurt. Walk over it to get +1 health (only when hurt, so it waits on the floor otherwise). Red halo, crunch-and-chime sound, green screen flash and a "+1 APPLE" popup. Rule in `domain/rules/loot.ts`; `Pickup.kind` is `'bit' | 'apple'`.
 - The test bot goes for a nearby apple when it is hurt.
+
+### Changed
+- **Soundtrack rewritten as dark, hypnotic synthwave** (all original compositions): new chord loops, bass lines and melodies for the lobby, slot hall, party room, roulette pit, menagerie and the vault; slower tempos (100-132 BPM instead of 126-150), sparse melodies that only arrive in the drops, a half-time crawl in the menagerie.
+- **Music engine**: much deeper side-chain pump with a slower release (`pump`), supersaw pads with up to 5 detuned voices (`padVoices`), and a worn-cassette master stage (slow pitch wobble, flutter, warm saturation, low shelf, rolled-off top, quiet tape hiss). The squelchy acid riff is now opt-in per track (`acid`) and only the final boss keeps it.
 
 ## [0.8.2] - Human dialogue, debug panel, heavier horn
 

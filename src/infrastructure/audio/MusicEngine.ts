@@ -55,6 +55,7 @@ export class MusicEngine {
   /** Music volume from the settings (0..1). */
   private volume = 0.7;
   private readonly fader: GainNode;
+  private readonly hiss: GainNode;
 
   private wanted: MusicState = { track: 'off', intensity: 0, alicorn: false };
   private playing: MusicTrack = 'off';
@@ -70,7 +71,44 @@ export class MusicEngine {
     this.out.gain.value = 0.9;
     this.fader = ctx.createGain();
     this.fader.gain.value = this.volume / 0.7;
-    this.out.connect(this.fader).connect(destination);
+    // "worn cassette" stage: slow pitch wobble (wow), warm saturation and a rolled-off top end
+    const wow = ctx.createDelay(0.05);
+    wow.delayTime.value = 0.012;
+    const wowLfo = ctx.createOscillator();
+    wowLfo.frequency.value = 0.45;
+    const wowDepth = ctx.createGain();
+    wowDepth.gain.value = 0.0011;
+    wowLfo.connect(wowDepth).connect(wow.delayTime);
+    const flutter = ctx.createOscillator();
+    flutter.frequency.value = 6.3;
+    const flutterDepth = ctx.createGain();
+    flutterDepth.gain.value = 0.00006;
+    flutter.connect(flutterDepth).connect(wow.delayTime);
+    wowLfo.start();
+    flutter.start();
+    const tape = ctx.createWaveShaper();
+    tape.curve = driveCurve(1.3);
+    tape.oversample = '2x';
+    const warmth = ctx.createBiquadFilter();
+    warmth.type = 'lowshelf';
+    warmth.frequency.value = 140;
+    warmth.gain.value = 3;
+    const top = ctx.createBiquadFilter();
+    top.type = 'lowpass';
+    top.frequency.value = 12500;
+    top.Q.value = 0.5;
+    this.out.connect(wow).connect(tape).connect(warmth).connect(top).connect(this.fader).connect(destination);
+    // tape hiss bed (only while a song plays)
+    const hissSrc = ctx.createBufferSource();
+    hissSrc.buffer = noise;
+    hissSrc.loop = true;
+    const hissHp = ctx.createBiquadFilter();
+    hissHp.type = 'highpass';
+    hissHp.frequency.value = 5000;
+    this.hiss = ctx.createGain();
+    this.hiss.gain.value = 0;
+    hissSrc.connect(hissHp).connect(this.hiss).connect(this.fader);
+    hissSrc.start();
 
     this.tone = ctx.createBiquadFilter();
     this.tone.type = 'lowpass';
@@ -194,6 +232,7 @@ export class MusicEngine {
       this.out.gain.setValueAtTime(0.0001, t);
       this.out.gain.exponentialRampToValueAtTime(0.9 * (this.def.gain ?? 1), t + 0.35);
     }
+    this.hiss.gain.setTargetAtTime(this.def ? 0.006 : 0, t, 0.3);
   }
 
   // ----------------------------------------------------------------- sequencer
@@ -263,7 +302,7 @@ export class MusicEngine {
 
     // ---- pads: one chord per bar, wide and soft
     if (s16 === 0) {
-      this.pad(when, tones.slice(0, 3).map(midi), stepLen * 16, section === 'break' || def.calm ? 0.11 : 0.06);
+      this.pad(when, tones.slice(0, 3).map(midi), stepLen * 16, section === 'break' || def.calm ? 0.11 : 0.06, def.padVoices ?? 2);
     }
 
     // ---- offbeat stabs (electro swing)
@@ -298,7 +337,7 @@ export class MusicEngine {
     }
 
     // ---- acid line: a squelchy 16th-note riff that hypnotises (combat themes, gets wilder with the combo)
-    if (this.isCombat() && !preDrop && section !== 'intro' && (section !== 'break' || k > 0.6) && k > 0.3) {
+    if (def.acid && this.isCombat() && !preDrop && section !== 'intro' && (section !== 'break' || k > 0.6) && k > 0.3) {
       const step = ACID[s16]!;
       if (step >= 0) {
         const accent = s16 % 4 === 0 || s16 === 7 || s16 === 14;
@@ -374,8 +413,11 @@ export class MusicEngine {
     const click = this.env(when, 0.001, vol * 0.5, 0.025, this.kickBus);
     this.osc('square', 1400, when, 0.025, click);
     // side-chain: everything melodic ducks under the kick and swells back
-    this.duck.gain.setValueAtTime(this.isCombat() ? 0.12 : 0.25, when);
-    this.duck.gain.setTargetAtTime(1, when + 0.03, 0.075);
+    // deep, slow release: the whole band breathes with the four-on-the-floor
+    const depth = this.def?.pump ?? 0.88;
+    this.duck.gain.cancelScheduledValues(when);
+    this.duck.gain.setValueAtTime(Math.max(0.03, 1 - depth), when);
+    this.duck.gain.setTargetAtTime(1, when + 0.02, this.isCombat() ? 0.11 : 0.09);
   }
 
   private snare(when: number, vol: number): void {
@@ -461,7 +503,7 @@ export class MusicEngine {
     this.osc('sine', freq / 2, when, dur, this.env(when, 0.005, vol * 0.9, dur, this.duck)); // clean sub under the growl
   }
 
-  private pad(when: number, freqs: number[], dur: number, vol: number): void {
+  private pad(when: number, freqs: number[], dur: number, vol: number, voices: number): void {
     const f = this.ctx.createBiquadFilter();
     f.type = 'lowpass';
     f.frequency.setValueAtTime(700, when);
@@ -474,9 +516,15 @@ export class MusicEngine {
     f.connect(g);
     g.connect(this.duck);
     g.connect(this.reverbSend);
+    // supersaw: voices spread evenly over +-18 cents (detuned voices add up like noise: sqrt level)
+    const trim = this.ctx.createGain();
+    trim.gain.value = Math.sqrt(2 / voices);
+    trim.connect(f);
     for (const fr of freqs) {
-      this.osc('sawtooth', fr, when, dur * 1.1, f, -9);
-      this.osc('sawtooth', fr, when, dur * 1.1, f, 9);
+      for (let v = 0; v < voices; v++) {
+        const det = voices === 1 ? 0 : -18 + (36 * v) / (voices - 1);
+        this.osc('sawtooth', fr, when, dur * 1.1, trim, det);
+      }
     }
   }
 

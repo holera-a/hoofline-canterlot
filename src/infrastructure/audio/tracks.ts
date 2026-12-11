@@ -50,6 +50,12 @@ export interface TrackDef {
   readonly gain?: number;
   /** Distortion of bass and lead (1 = clean-ish, 4 = darksynth growl). */
   readonly drive?: number;
+  /** Plays the squelchy 16th-note acid riff in fights (off by default: it clutters the mix). */
+  readonly acid?: boolean;
+  /** Side-chain depth 0..1: how hard the kick pushes the synths down (0.88 is the default pump). */
+  readonly pump?: number;
+  /** Number of detuned saw voices per pad note (supersaw width), default 2. */
+  readonly padVoices?: number;
 }
 
 // Chord shapes (semitones): bass note first, then the tones the pads / arps / lead use.
@@ -63,7 +69,7 @@ const FOUR = 'x...x...x...x...';
 export const TRACKS: Readonly<Record<Exclude<MusicTrack, 'off'>, TrackDef>> = {
   /** Title screen: mid-tempo synthwave, gated snare, big pads. */
   menu: {
-    bpm: 116, swing: 0, root: 38, drive: 2.6, // D
+    bpm: 104, swing: 0, root: 38, drive: 2.8, pump: 0.9, padVoices: 5, // D
     chords: [min(0), tri(-2, 4), tri(-5, 4), tri(-7, 4)], // Dm Bb G? (C) A-ish walk down
     altChords: [tri(3, 4), tri(-2, 4), min(0), tri(-5, 4)],
     form: ['intro', 'A', 'B', 'build', 'drop', 'break', 'B', 'drop'],
@@ -119,75 +125,80 @@ export const TRACKS: Readonly<Record<Exclude<MusicTrack, 'off'>, TrackDef>> = {
     delay: 4, calm: true, gain: 0.7,
   },
   // ------------------------------------------------------------- locations
-  /** Canterlot Lobby: noir synthwave, dark and elegant. */
+  // Combat themes are dark, hypnotic synthwave: short minor loops that repeat until they get under
+  // the skin, a deep side-chain pump, wide supersaw pads, a gritty rolling bass and a worn-tape tone.
+  // Fewer notes, more pressure: the melodies are sparse and only arrive in the drops.
+
+  /** Canterlot Lobby: "night shift" - a slow-burning D minor pulse, off-beat bass under a steady kick. */
   lobby: {
-    bpm: 128, swing: 0, root: 38, drive: 3.2, // D minor
-    chords: [min(0), tri(-2, 4), tri(-9, 4), tri(-5, 4)], // Dm Bb F C
-    altChords: [tri(-2, 4), tri(-5, 4), min(0), tri(-5, 4)],
-    form: ['A', 'B', 'build', 'drop', 'drop', 'B', 'build', 'drop'],
-    kick: FOUR, snare: '....X.......X...', hat: '..x...x...x...x.', open: '......x.......x.',
-    bass: 'xxoxxxoxxxoxxo5o', bassWave: 'sawtooth', bassCut: 900,
-    arp: [0, 2, 1, 3, 2, 1, 0, 3], arpRate: 1, arpWave: 'square',
-    lead: '4---6---5-4-3---2---3---4---5---', leadWave: 'sawtooth',
+    bpm: 112, swing: 0, root: 38, drive: 3.4, pump: 0.92, padVoices: 4, // D minor
+    chords: [tri(0, 3), tri(-4, 4), tri(5, 3), tri(7, 4)], // Dm Bb Gm A
+    altChords: [tri(-4, 4), tri(-2, 4), tri(0, 3), tri(7, 4)], // Bb C Dm A
+    form: ['intro', 'A', 'A', 'B', 'build', 'drop', 'drop', 'break', 'B', 'build', 'drop'],
+    kick: FOUR, snare: '....X.......X...', hat: '..x...x...x...x.', open: '..............x.',
+    bass: '.xox.xox.xox.xo5', bassWave: 'sawtooth', bassCut: 700,
+    arp: [0, 2, 1, 2, 3, 2, 1, 2], arpRate: 1, arpWave: 'square',
+    lead: '4-------5---3---2-------1---0---', leadWave: 'sawtooth',
+    delay: 3, gain: 0.95,
+  },
+  /** Slot Hall: "red neon" - a G minor grind, eighth-note octave bass and a stuttering hook. */
+  slotHall: {
+    bpm: 118, swing: 0, root: 43, drive: 3.6, pump: 0.9, padVoices: 4, // G minor
+    chords: [tri(0, 3), tri(-4, 4), tri(-7, 3), tri(-5, 4)], // Gm Eb Cm D
+    altChords: [tri(-4, 4), tri(-2, 4), tri(0, 3), tri(0, 3)], // Eb F Gm Gm
+    form: ['intro', 'A', 'B', 'build', 'drop', 'A', 'B', 'build', 'drop', 'drop'],
+    kick: FOUR, snare: '....X.......X...', clap: '............x...', hat: 'x.x.x.x.x.x.x.x.', open: '..x...x...x...x.',
+    bass: 'xoxoxoxoxoxoxoxo', bassWave: 'sawtooth', bassCut: 650,
+    arp: [0, 1, 2, 3, 2, 1, -1, 1], arpRate: 1, arpWave: 'sawtooth',
+    lead: '4.4.4---3---2---4.4.4---5---3---', leadWave: 'sawtooth',
     delay: 3,
   },
-  /** Slot Hall: dark electro swing (G minor) with brass stabs. */
-  slotHall: {
-    bpm: 130, swing: 0.16, root: 43, drive: 2.8, // G minor
-    chords: [min(0), min(5), tri(3, 4), dom(2)],
-    altChords: [tri(-4, 4), tri(-2, 4), min(0), dom(2)],
-    form: ['A', 'B', 'build', 'drop', 'B', 'drop', 'build', 'drop'],
-    kick: FOUR, snare: '....x.......x...', clap: '....x.......x..x', hat: 'xxx.xxx.xxx.xxx.', open: '..x...x...x...x.',
-    bass: 'xx5xoxx5xx5xoxx3', bassWave: 'sawtooth', bassCut: 1000,
-    arp: [3, 1, 2, 0], arpRate: 1, arpWave: 'square',
-    lead: '4.4.4-3-2-3-4---6-5-4-3-2-1-0---', leadWave: 'sawtooth',
-    stab: '..x...x...x...x.', delay: 2,
-  },
-  /** Pinkie's Party Room: bouncy major-key electro pop. */
+  /** Pinkie's Party Room: "sugar rush" - bright but restless F major disco pump. */
   party: {
-    bpm: 136, swing: 0, root: 41, drive: 2.2, // F major
+    bpm: 124, swing: 0, root: 41, drive: 2.6, pump: 0.85, padVoices: 3, // F major
     chords: [tri(0, 4), tri(-3, 3), tri(5, 4), tri(7, 4)], // F Dm Bb C
-    form: ['A', 'B', 'build', 'drop', 'B', 'drop'],
-    kick: FOUR, snare: '....x.......x...', clap: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.', open: '..x...x...x...x.',
-    bass: 'x.o.x.o.x.oxx.o5', bassWave: 'sawtooth', bassCut: 1400,
-    arp: [0, 2, 1, 3, 4, 3, 2, 1], arpRate: 1, arpWave: 'square',
-    lead: '4-4-6-4-7---6---4-4-6-4-5---4---', leadWave: 'square',
+    altChords: [tri(-3, 3), tri(5, 4), tri(0, 4), tri(7, 4)],
+    form: ['A', 'B', 'build', 'drop', 'B', 'build', 'drop', 'drop'],
+    kick: FOUR, snare: '....x.......x...', clap: '....x.......x...', hat: '..x...x...x...x.', open: '..x...x...x...x.',
+    bass: '.xo..xo..xo..xo5', bassWave: 'sawtooth', bassCut: 1100,
+    arp: [0, 2, 4, 2, 1, 3, 4, 3], arpRate: 1, arpWave: 'square',
+    lead: '4---4-5-6-------5---4---3-------', leadWave: 'square',
     stab: '..x...x...x...x.', delay: 3,
   },
-  /** Roulette Pit: tango / habanera rhythm in E minor. */
+  /** Roulette Pit: "black on red" - a slow habanera stomp in E minor, menacing and patient. */
   roulette: {
-    bpm: 126, swing: 0, root: 40, drive: 2.8, // E minor
-    chords: [min(0), min(5), dom(-1 + 12), min(0)],
-    altChords: [tri(-4, 4), min(5), dom(-1 + 12), min(0)],
-    form: ['A', 'B', 'build', 'drop', 'B', 'build', 'drop'],
-    kick: 'x..x..x.x..x..x.', snare: '....x.......x.x.', hat: 'x.x.x.x.x.x.x.x.', clap: '............x...',
-    bass: 'xx.5xxo.xx.5xxox', bassWave: 'sawtooth', bassCut: 950,
-    arp: [2, 1, 0, 1, 3, 2, 1, 2], arpRate: 2, arpWave: 'triangle',
-    lead: '4---3-2-3---1---5---4-3-4---2---', leadWave: 'sawtooth',
+    bpm: 108, swing: 0, root: 40, drive: 3.4, pump: 0.86, padVoices: 4, // E minor
+    chords: [tri(0, 3), tri(-2, 4), tri(-4, 4), tri(-5, 4)], // Em D C B
+    altChords: [tri(5, 3), tri(-4, 4), tri(0, 3), tri(-5, 4)], // Am C Em B
+    form: ['intro', 'A', 'B', 'build', 'drop', 'break', 'B', 'build', 'drop'],
+    kick: 'x..x..x.x..x..x.', snare: '....X.......X...', hat: '..x...x...x...x.', clap: '..............x.',
+    bass: 'x--x--x-x--x--o-', bassWave: 'sawtooth', bassCut: 600,
+    arp: [2, 1, 0, 1, 3, 1, 0, 1], arpRate: 2, arpWave: 'triangle',
+    lead: '4-------3-2-----1-------2---0---', leadWave: 'sawtooth',
     stab: 'x..x..x.........', delay: 3,
   },
-  /** Discord's Menagerie: jungle drums and a growling bass in C minor. */
+  /** Discord's Menagerie: "the zoo at 3 a.m." - half-time C minor crawl, the snare only on beat three. */
   menagerie: {
-    bpm: 134, swing: 0.08, root: 36, drive: 3.6, // C minor
-    chords: [min(0), min(0), tri(8, 4), tri(7, 4)],
-    altChords: [min(5), tri(3, 4), tri(8, 4), tri(7, 4)],
-    form: ['A', 'B', 'build', 'drop', 'drop', 'build', 'drop', 'drop'],
-    kick: 'x..x..x...x..x..', snare: '....x.......x...', hat: 'x.xxx.xxx.xxx.xx', open: '......x.......x.',
-    bass: 'xxxoxxxoxxxoxx5o', bassWave: 'sawtooth', bassCut: 700,
-    arp: [0, 3, 1, 3, 2, 3, 1, 3], arpRate: 1, arpWave: 'sawtooth',
-    lead: '4-----3-2-----1-0---1---2---3---', leadWave: 'sawtooth',
-    delay: 3,
+    bpm: 100, swing: 0, root: 36, drive: 4, pump: 0.94, padVoices: 5, // C minor
+    chords: [tri(0, 3), tri(0, 3), tri(-4, 4), tri(-5, 4)], // Cm Cm Ab G
+    altChords: [tri(5, 3), tri(3, 4), tri(-4, 4), tri(-5, 4)], // Fm Eb Ab G
+    form: ['intro', 'A', 'B', 'build', 'drop', 'drop', 'break', 'build', 'drop'],
+    kick: 'x.....x...x.....', snare: '........X.......', hat: 'x.x.x.x.x.x.x.x.', open: '......x.......x.',
+    bass: 'xxx.xxo.xxx.xx5.', bassWave: 'sawtooth', bassCut: 520,
+    arp: [0, 3, 1, 3, 2, 3, 1, 3], arpRate: 2, arpWave: 'sawtooth',
+    lead: '4---------------3-------2---1---', leadWave: 'sawtooth',
+    delay: 4, gain: 1.05,
   },
-  /** Discord's Vault: fast and furious, phrygian E (E-F clash). */
+  /** Discord's Vault: "no exit" - E phrygian, the only theme that keeps the screaming acid line. */
   boss: {
-    bpm: 150, swing: 0, root: 40, drive: 4, // E phrygian
-    chords: [min(0), tri(1, 4), min(0), tri(-2, 4)],
-    altChords: [tri(1, 4), tri(3, 4), min(5), tri(1, 4)],
+    bpm: 132, swing: 0, root: 40, drive: 4.2, pump: 0.95, padVoices: 4, acid: true, // E phrygian
+    chords: [tri(0, 3), tri(1, 4), tri(0, 3), tri(-2, 4)], // Em F Em D
+    altChords: [tri(1, 4), tri(3, 4), tri(5, 3), tri(1, 4)], // F G Am F
     form: ['build', 'drop', 'drop', 'B', 'build', 'drop', 'drop'],
-    kick: 'x...x...x...x.x.', snare: '....X.......X...', hat: 'xxxxxxxxxxxxxxxx', open: '..x...x...x...x.', clap: '....x.......x...',
-    bass: 'xxxoxxxoxxxoxx5o', bassWave: 'sawtooth', bassCut: 900,
-    arp: [0, 1, 2, 3, 4, 3, 2, 1], arpRate: 1, arpWave: 'sawtooth',
-    lead: '4-5-4---3-4-3---7---6-5-4-5-6---', leadWave: 'sawtooth',
+    kick: FOUR, snare: '....X.......X...', hat: 'x.xxx.xxx.xxx.xx', open: '..x...x...x...x.', clap: '....x.......x...',
+    bass: 'xoxoxoxoxoxoxoxo', bassWave: 'sawtooth', bassCut: 800,
+    arp: [0, 1, 2, 1, 3, 1, 2, 1], arpRate: 1, arpWave: 'sawtooth',
+    lead: '4---5---4-------7-------6---5---', leadWave: 'sawtooth',
     delay: 3,
   },
 };
