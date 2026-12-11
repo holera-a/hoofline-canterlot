@@ -15,7 +15,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](ht
 - **Slow motion on cool kills** (`TimeScale`): multi-kills (3 within 0.35 s), big enemies (Ursa, Guard, Timberwolf), every 10th combo kill, brutal overkills and cleared wings slow time down (rate-limited). A `slowMotion` event darkens the screen edges, plays a falling whoosh and a heartbeat, and sinks the music under a low-pass filter.
 - **Harder-hitting sound effects**: effects go through a soft-clipping drive; every shot has a transient crack and a low thump, enemy hits are meaty thwacks (louder on crits), kills crunch with a bass punch, explosions have a sub drop and debris.
 
+- **Ukrainian localization** (Українська) next to English. Language switch in the main menu and on the pause screen (`L`), saved with the settings; the first visit follows the browser language (`?lang=uk|en` forces one).
+  Clean design: dictionaries are plain data in `domain/i18n` (`en.ts` collects the English content from the content tables, `uk.ts` translates every key), templates support Ukrainian plural forms (`{n|біт|біти|бітів}`),
+  the `Locale` service implements the `Translator` port, and the application layer hands `Msg` keys (objectives, banners, upgrade texts) to the presentation layer.
+  Cyrillic display fonts: Yeseva One and PT Mono stand in for Limelight and Special Elite, which have no Cyrillic letters.
+  `tests/i18n.test.ts` checks that both languages have the same keys and placeholders, that every key used in the code exists, the plural rules, and that no Russian-only letters slip into Ukrainian.
+- **Casino cards follow the reels**: card n comes from reel n, the reels that made the combination light up, a wild crown shows which symbol it became ("WILD = ★"), and hovering a card highlights its reel.
+
 ### Changed
+- `evaluateSpin` returns positional categories plus `matched` reels and `wildAs`.
 - **More aggressive, Hotline Miami-style music**: distorted bass and lead buses (`drive` per track), a saturated kick, an 80s gated-reverb snare, faster combat themes (126-150 BPM) with 16th-note bass lines, a driving arpeggio that never stops in a fight, and a brighter filter floor.
 
 ### Fixed

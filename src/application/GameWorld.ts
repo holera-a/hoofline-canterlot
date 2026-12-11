@@ -11,6 +11,7 @@ import type { ComboTracker } from '../domain/rules/scoring';
 import type { Reels, SpinKind } from '../domain/rules/slotmath';
 import type { Level } from '../domain/world/Level';
 import type { PadColor } from './events';
+import type { Msg } from '../domain/i18n/msg';
 
 export type LevelPhase = 'intro' | 'fighting' | 'cleared' | 'exited' | 'dead';
 
@@ -46,7 +47,8 @@ export interface BetPad {
 
 /** One line of the HUD objective box. */
 export interface Objective {
-  label: string;
+  /** Translatable label (see domain/i18n). */
+  label: Msg;
   current: number;
   target: number;
   /** Seconds remaining of a timed phase (null if untimed). */

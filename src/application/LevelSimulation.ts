@@ -71,7 +71,7 @@ export class LevelSimulation {
     this.mode.setup();
 
     bus.emit({
-      type: 'levelStarted', index: spec.index, name: spec.name, tagline: spec.tagline, kind: spec.kind,
+      type: 'levelStarted', index: spec.index, name: spec.name, tagline: spec.tagline, kind: spec.kind, theme: spec.theme,
     });
   }
 

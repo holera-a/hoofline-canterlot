@@ -1,3 +1,4 @@
+import { msg } from '../../domain/i18n/msg';
 import { dist } from '../../domain/math/geometry';
 import type { PadColor } from '../events';
 import type { BetPad } from '../GameWorld';
@@ -51,7 +52,7 @@ export class RouletteMode implements LevelMode {
       else {
         this.phase = 'bet';
         this.timer = this.betTime();
-        this.s.bus.emit({ type: 'roundStarted', round: this.spin + 1, total: this.total, label: 'PLACE YOUR BETS' });
+        this.s.bus.emit({ type: 'roundStarted', round: this.spin + 1, total: this.total, label: 'round.placeBets' });
       }
     }
     this.refresh();
@@ -88,7 +89,7 @@ export class RouletteMode implements LevelMode {
   private refresh(): void {
     const { world } = this.s;
     world.objective = {
-      label: `Spin ${Math.min(this.total, this.spin + (this.phase === 'bet' ? 1 : 0))}/${this.total}  -  ${this.phase === 'bet' ? 'place your bet!' : 'RESULT'}`,
+      label: msg(this.phase === 'bet' ? 'obj.rouletteBet' : 'obj.rouletteResult', { spin: Math.min(this.total, this.spin + (this.phase === 'bet' ? 1 : 0)), total: this.total }),
       current: this.spin,
       target: this.total,
       timer: Math.max(0, this.timer),

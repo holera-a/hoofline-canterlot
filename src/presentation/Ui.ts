@@ -1,5 +1,6 @@
 import type { EventBus } from '../application/EventBus';
-import type { AudioPort, FrameView, ScenePort } from '../application/ports';
+import type { AudioPort, FrameView, ScenePort, Translator } from '../application/ports';
+import { Texts } from './texts';
 import type { RunSession } from '../application/RunSession';
 import { CasinoView } from './CasinoView';
 import { Crosshair } from './Crosshair';
@@ -17,12 +18,13 @@ export class Ui implements FrameView {
   private readonly overlay: HTMLElement;
   private readonly crosshair: Crosshair;
 
-  constructor(container: HTMLElement, bus: EventBus, private readonly session: RunSession, scene: ScenePort, audio: AudioPort, launch: LaunchOptions) {
+  constructor(container: HTMLElement, bus: EventBus, private readonly session: RunSession, scene: ScenePort, audio: AudioPort, launch: LaunchOptions, translator: Translator) {
     this.overlay = h('div', 'ui-root', '', container);
-    this.hud = new Hud(this.overlay, bus, scene);
-    this.screens = new Screens(this.overlay, bus, session, audio, launch);
-    this.casino = new CasinoView(this.overlay, session, audio);
-    this.story = new StoryView(this.overlay, session, audio);
+    const tx = new Texts(translator);
+    this.hud = new Hud(this.overlay, bus, scene, tx);
+    this.screens = new Screens(this.overlay, bus, session, audio, launch, tx);
+    this.casino = new CasinoView(this.overlay, session, audio, tx);
+    this.story = new StoryView(this.overlay, session, audio, tx);
     this.crosshair = new Crosshair(this.overlay, bus, session);
   }
 

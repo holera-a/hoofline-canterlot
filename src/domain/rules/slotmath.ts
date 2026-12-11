@@ -23,8 +23,15 @@ export interface SpinResult {
   kind: SpinKind;
   /** 1..4 - strength of the reward. */
   tier: number;
-  /** Three categories, one reward is offered for each. */
+  /**
+   * Three categories, one reward is offered for each. They follow the reels: card n comes from
+   * reel n, so the player can see where every card came from.
+   */
   categories: [CategoryId, CategoryId, CategoryId];
+  /** Reels that are part of the winning combination (all false for no match). */
+  matched?: [boolean, boolean, boolean];
+  /** What a wild crown turned into (pair / jackpot with crowns). */
+  wildAs?: CategoryId;
 }
 
 export type Reels = [SymbolId, SymbolId, SymbolId];
@@ -40,31 +47,40 @@ export function spinReels(rng: Rng, weights: SymbolWeights = DEFAULT_WEIGHTS, ke
 
 const isCategory = (s: SymbolId): s is CategoryId => s !== 'crown';
 
-/** Turns three symbols into a result (crowns are wild cards). */
+/**
+ * Turns three symbols into a result (crowns are wild cards). The categories are positional:
+ * a crown takes the symbol it completes, every other reel keeps its own symbol.
+ */
 export function evaluateSpin(symbols: Reels, rng: Rng): SpinResult {
   const crowns = symbols.filter((s) => s === 'crown').length;
   const normal = symbols.filter(isCategory);
+  const isCrown = symbols.map((s) => s === 'crown') as [boolean, boolean, boolean];
+  const as = (wild: CategoryId): [CategoryId, CategoryId, CategoryId] =>
+    symbols.map((s) => (s === 'crown' ? wild : s)) as [CategoryId, CategoryId, CategoryId];
 
   if (crowns === 3) {
     const [a, b, c] = rng.shuffle(CATEGORIES);
-    return { kind: 'alicorn', tier: 4, categories: [a!, b!, c!] };
+    return { kind: 'alicorn', tier: 4, categories: [a!, b!, c!], matched: [true, true, true] };
   }
   if (crowns === 2) {
     const x = normal[0]!;
-    return { kind: 'jackpot', tier: 3, categories: [x, x, x] };
+    return { kind: 'jackpot', tier: 3, categories: [x, x, x], matched: [true, true, true], wildAs: x };
   }
   if (crowns === 1) {
     const [a, b] = [normal[0]!, normal[1]!];
-    if (a === b) return { kind: 'jackpot', tier: 3, categories: [a, a, a] };
-    return { kind: 'pair', tier: 2, categories: [a, b, rng.pick([a, b])] };
+    if (a === b) return { kind: 'jackpot', tier: 3, categories: [a, a, a], matched: [true, true, true], wildAs: a };
+    // the crown pairs up with one of the two other symbols
+    const wild = rng.pick([a, b]);
+    const matched = symbols.map((s, i) => isCrown[i]! || s === wild) as [boolean, boolean, boolean];
+    return { kind: 'pair', tier: 2, categories: as(wild), matched, wildAs: wild };
   }
 
   const [a, b, c] = symbols as [CategoryId, CategoryId, CategoryId];
-  if (a === b && b === c) return { kind: 'jackpot', tier: 3, categories: [a, a, a] };
-  if (a === b) return { kind: 'pair', tier: 2, categories: [a, a, c] };
-  if (a === c) return { kind: 'pair', tier: 2, categories: [a, a, b] };
-  if (b === c) return { kind: 'pair', tier: 2, categories: [b, b, a] };
-  return { kind: 'mixed', tier: 1, categories: [a, b, c] };
+  if (a === b && b === c) return { kind: 'jackpot', tier: 3, categories: [a, a, a], matched: [true, true, true] };
+  if (a === b) return { kind: 'pair', tier: 2, categories: [a, b, c], matched: [true, true, false] };
+  if (a === c) return { kind: 'pair', tier: 2, categories: [a, b, c], matched: [true, false, true] };
+  if (b === c) return { kind: 'pair', tier: 2, categories: [a, b, c], matched: [false, true, true] };
+  return { kind: 'mixed', tier: 1, categories: [a, b, c], matched: [false, false, false] };
 }
 
 /** Price of a casino spin: the first is free, then 15, 24, 38, 61 ... bits. */

@@ -1,3 +1,4 @@
+import { msg } from '../../domain/i18n/msg';
 import type { LevelMode, ModeServices } from './LevelMode';
 
 const PINATAS = new Set(['pinata', 'goldPinata']);
@@ -73,7 +74,7 @@ export class GalleryMode implements LevelMode {
     this.roundTime = this.roundLength;
     this.popped = 0;
     this.spawnTimer = 0;
-    this.s.bus.emit({ type: 'roundStarted', round: this.round, total: this.total, label: 'POP THEM ALL!' });
+    this.s.bus.emit({ type: 'roundStarted', round: this.round, total: this.total, label: 'round.popThemAll' });
   }
 
   private endRound(): void {
@@ -88,7 +89,7 @@ export class GalleryMode implements LevelMode {
   private refresh(): void {
     const { world } = this.s;
     world.objective = {
-      label: this.intermission > 0 ? 'Get ready...' : `Round ${this.round}/${this.total}  -  popped`,
+      label: this.intermission > 0 ? msg('obj.getReady') : msg('obj.gallery', { round: this.round, total: this.total }),
       current: this.popped,
       target: 0,
       timer: this.intermission > 0 ? null : Math.max(0, this.roundTime),

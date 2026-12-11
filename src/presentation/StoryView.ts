@@ -2,10 +2,10 @@ import type { AudioPort } from '../application/ports';
 import type { RunSession } from '../application/RunSession';
 import type { Speaker, StoryScene } from '../domain/content/story';
 import { h } from './dom';
+import type { Texts } from './texts';
 import { GIFT_ICONS, TICKET_ICON, homeScene, ponyBust } from './storyArt';
 
 const CHARS_PER_SECOND = 48;
-const NAMES: Record<Speaker, string> = { narrator: '', lucky: 'Lucky Streak', parcel: 'Postmare Parcel' };
 
 type Step = { kind: 'line'; index: number } | { kind: 'gift' } | { kind: 'ticket' };
 
@@ -30,7 +30,7 @@ export class StoryView {
   private stepIndex = 0;
   private typed = 0;
 
-  constructor(parent: HTMLElement, private readonly session: RunSession, private readonly audio: AudioPort) {
+  constructor(parent: HTMLElement, private readonly session: RunSession, private readonly audio: AudioPort, private readonly tx: Texts) {
     this.root = h('div', 'screen story', '', parent);
     this.root.hidden = true;
     this.art = h('div', 'story-art', '', this.root);
@@ -42,7 +42,8 @@ export class StoryView {
     this.panel = h('div', 'story-panel', '', this.root);
     this.name = h('div', 'story-name', '', this.panel);
     this.text = h('div', 'story-text', '', this.panel);
-    this.hint = h('div', 'story-hint', 'ENTER &middot; continue &nbsp;&nbsp; ESC &middot; skip', this.panel);
+    this.hint = h('div', 'story-hint', '', this.panel);
+    tx.tr.onChange(() => this.shown && this.render());
     this.root.addEventListener('click', () => this.advance());
     window.addEventListener('keydown', (e) => this.onKey(e));
   }
@@ -68,7 +69,9 @@ export class StoryView {
 
   private lineText(): string {
     const s = this.step;
-    return s.kind === 'line' ? this.shown!.lines[s.index]!.text : '';
+    if (s.kind !== 'line') return '';
+    const line = this.shown!.lines[s.index]!;
+    return line.key ? this.tx.tr.t(line.key) : line.text;
   }
 
   private advance(): void {
@@ -97,7 +100,7 @@ export class StoryView {
     this.stepIndex = 0;
     this.typed = 0;
     this.art.innerHTML = homeScene(scene.time);
-    this.place.textContent = scene.place;
+    this.place.textContent = scene.placeKey ? this.tx.tr.t(scene.placeKey) : scene.place;
     this.root.dataset.time = scene.time;
     this.render();
   }
@@ -112,25 +115,27 @@ export class StoryView {
       who = scene.lines[s.index]!.who;
     } else if (s.kind === 'gift') {
       const g = scene.gift!;
-      this.card.innerHTML = `<div class="sc-kicker">ITEM RECEIVED</div><div class="sc-icon">${GIFT_ICONS.blueprint}</div><div class="sc-title">${g.name}</div><div class="sc-text">${g.text}</div>`;
+      void g;
+      this.card.innerHTML = `<div class="sc-kicker">${this.tx.tr.t('story.itemReceived')}</div><div class="sc-icon">${GIFT_ICONS.blueprint}</div><div class="sc-title">${this.tx.tr.t('story.gift.name')}</div><div class="sc-text">${this.tx.tr.t('story.gift.text')}</div>`;
       this.card.classList.add('show', 'gift');
     } else {
       const d = scene.destination!;
       this.card.innerHTML =
-        `<div class="sc-kicker">NEXT STOP</div><div class="sc-icon small">${TICKET_ICON}</div><div class="sc-floor">${d.floor}</div>` +
-        `<div class="sc-title">${d.name}</div><div class="sc-text">${d.tagline}</div>`;
+        `<div class="sc-kicker">${this.tx.tr.t('story.nextStop')}</div><div class="sc-icon small">${TICKET_ICON}</div><div class="sc-floor">${this.tx.tr.t('common.floor', { n: d.index })}</div>` +
+        `<div class="sc-title">${this.tx.tr.t(`level.${d.theme}.name`)}</div><div class="sc-text">${this.tx.tr.t(`level.${d.theme}.tagline`)}</div>`;
       this.card.classList.add('show', 'ticket');
     }
     this.panel.classList.toggle('narration', who === 'narrator');
     this.panel.classList.toggle('card-step', s.kind !== 'line');
-    this.name.textContent = NAMES[who];
+    this.name.textContent = who === 'narrator' ? '' : this.tx.tr.t(`story.who.${who}`);
     this.name.hidden = who === 'narrator';
     this.lucky.classList.toggle('speaking', who === 'lucky');
     this.parcel.classList.toggle('speaking', who === 'parcel');
     this.root.classList.toggle('talk-l', who === 'lucky');
     this.root.classList.toggle('talk-p', who === 'parcel');
     const last = this.stepIndex >= this.steps.length - 1;
-    this.hint.innerHTML = last ? 'ENTER &middot; ' + (scene.destination ? 'board the train' : 'the end') : 'ENTER &middot; continue &nbsp;&nbsp; ESC &middot; skip';
+    this.hint.innerHTML = this.tx.tr.t(last ? (scene.destination ? 'story.hintBoard' : 'story.hintEnd') : 'story.hint');
+    this.place.textContent = scene.placeKey ? this.tx.tr.t(scene.placeKey) : scene.place;
   }
 
   update(realDt: number): void {
@@ -152,7 +157,7 @@ export class StoryView {
       const shownText = full.slice(0, Math.floor(this.typed));
       if (this.text.textContent !== shownText) this.text.textContent = shownText;
     } else {
-      const t = this.shown!.destination && s.kind === 'ticket' ? 'Press ENTER to go.' : 'Take it. You will need it.';
+      const t = this.tx.tr.t(this.shown!.destination && s.kind === 'ticket' ? 'story.ticketLine' : 'story.giftLine');
       if (this.text.textContent !== t) this.text.textContent = t;
     }
   }

@@ -34,13 +34,13 @@ export class LuckyStreak {
       case 'pair': {
         const def = BUFFS.warm;
         player.grantBuff('warm', def.duration);
-        this.announce('warm', def.name, def.text, def.color, 'warm');
+        this.announce('warm', 'buff.warm.name', 'buff.warm.text', def.color, 'warm');
         return;
       }
       case 'alicorn': {
         const def = BUFFS.alicorn;
         player.grantBuff('alicorn', def.duration);
-        this.announce('buff', def.name, def.text, def.color, 'alicorn');
+        this.announce('buff', 'buff.alicorn.name', 'buff.alicorn.text', def.color, 'alicorn');
         return;
       }
       case 'jackpot': {
@@ -48,14 +48,14 @@ export class LuckyStreak {
         if (effect.kind === 'heal') {
           player.heal(1);
           player.shield += 1;
-          this.announce('heal', 'ZAP APPLE JAM!', '+1 apple and +1 shield', 0xff5a5a, null);
+          this.announce('heal', 'streak.zap.name', 'streak.zap.text', 0xff5a5a, null);
         } else if (effect.kind === 'bitStorm') {
           this.combat.dropBits(player.pos.x, player.pos.z, Math.round(30 * player.mods.bits));
-          this.announce('bitStorm', 'BIT STORM!', 'Coins everywhere!', 0x7dff6b, null);
+          this.announce('bitStorm', 'streak.bitStorm.name', 'streak.bitStorm.text', 0x7dff6b, null);
         } else {
           const def = BUFFS[effect.buff];
           player.grantBuff(def.id, def.duration);
-          this.announce('buff', def.name, def.text, def.color, def.id);
+          this.announce('buff', `buff.${def.id}.name`, `buff.${def.id}.text`, def.color, def.id);
         }
         return;
       }
@@ -64,6 +64,7 @@ export class LuckyStreak {
 
   private announce(
     effect: 'warm' | 'heal' | 'bitStorm' | 'buff',
+    /** Dictionary keys of the banner title and text. */
     name: string,
     text: string,
     color: number,

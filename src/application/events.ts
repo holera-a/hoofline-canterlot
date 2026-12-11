@@ -7,6 +7,7 @@
 import type { BuffId } from '../domain/content/buffs';
 import type { EnemyId } from '../domain/content/enemies';
 import type { LevelKind } from '../domain/content/levels';
+import type { ThemeId } from '../domain/content/floors';
 import type { WeaponId } from '../domain/content/weapons';
 import type { Grade } from '../domain/rules/scoring';
 import type { Reels, SpinKind, SpinResult, SymbolId } from '../domain/rules/slotmath';
@@ -48,13 +49,15 @@ export type GameEvent =
   | { type: 'slowMotion'; seconds: number; strength: number }
   // ---- lucky streak (live reels) -------------------------------------------
   | { type: 'reelsSpun'; reels: Reels; kind: SpinKind }
-  | { type: 'streakEffect'; effect: 'warm' | 'heal' | 'bitStorm' | 'buff'; name: string; text: string; color: number; buff: BuffId | null }
+  /** `name` / `text` are dictionary keys (domain/i18n); `params` fills the text. */
+  | { type: 'streakEffect'; effect: 'warm' | 'heal' | 'bitStorm' | 'buff'; name: string; text: string; params?: Readonly<Record<string, number>>; color: number; buff: BuffId | null }
   // ---- level flow ---------------------------------------------------------
-  | { type: 'levelStarted'; index: number; name: string; tagline: string; kind: LevelKind }
+  | { type: 'levelStarted'; index: number; name: string; tagline: string; kind: LevelKind; theme: ThemeId }
   | { type: 'wingCleared'; wing: number; doorX: number; doorZ: number }
   | { type: 'doorOpened'; id: number }
   | { type: 'coverShifted'; spots: ReadonlyArray<{ x: number; z: number }> }
   | { type: 'checkpoint'; x: number; z: number }
+  /** `label` is a dictionary key. */
   | { type: 'roundStarted'; round: number; total: number; label: string }
   | { type: 'rouletteSpin'; landed: PadColor }
   | { type: 'rouletteWin'; color: PadColor; bits: number; x: number; z: number }

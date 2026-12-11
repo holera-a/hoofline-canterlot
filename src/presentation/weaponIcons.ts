@@ -36,8 +36,5 @@ export function weaponIcon(id: WeaponId): string {
 }
 
 /** One-word handling tag shown under the icon so the difference between weapons is obvious. */
-export const WEAPON_TAGS: Record<WeaponId, string> = {
-  horn: 'PRECISE', shotgun: 'CLOSE RANGE', smg: 'RAPID FIRE', cannon: 'EXPLOSIVE', shoe: 'RICOCHET',
-};
 
 export const LOCK_ICON = '<svg viewBox="0 0 96 40" aria-hidden="true"><rect x="36" y="16" width="24" height="18" rx="3" fill="#3a3028" stroke="#1c0f06" stroke-width="2.4"/><path d="M41 16v-5a7 7 0 0114 0v5" fill="none" stroke="#6b5a40" stroke-width="3.4"/><circle cx="48" cy="25" r="2.4" fill="#0d0a09"/></svg>';

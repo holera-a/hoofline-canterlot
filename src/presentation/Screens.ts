@@ -1,7 +1,9 @@
 import type { AudioPort } from '../application/ports';
 import type { RunSession } from '../application/RunSession';
 import type { EventBus } from '../application/EventBus';
+import { LANG_NAMES, LANGS } from '../domain/i18n/format';
 import { h, setText } from './dom';
+import type { Texts } from './texts';
 
 /** Title screen, level intro card, pause, game over and victory screens. */
 export interface LaunchOptions {
@@ -25,27 +27,27 @@ export class Screens {
   private readonly victory: HTMLElement;
   private readonly victoryStats: HTMLElement;
   private readonly demoTag: HTMLElement;
+  private introTheme = '';
+  private introIndex = 0;
 
-  constructor(parent: HTMLElement, bus: EventBus, private readonly session: RunSession, private readonly audio: AudioPort, private readonly launch: LaunchOptions) {
+  constructor(parent: HTMLElement, bus: EventBus, private readonly session: RunSession, private readonly audio: AudioPort, private readonly launch: LaunchOptions, private readonly tx: Texts) {
+    const t = (key: string, params?: Record<string, string | number>): string => tx.tr.t(key, params);
     // ---- title ----
     this.menu = h('div', 'screen menu', '', parent);
     const col = h('div', 'menu-col', '', this.menu);
-    h('div', 'kicker', 'Canterlot Casino &amp; Resort &middot; Members only', col);
+    tx.bind(h('div', 'kicker', '', col), () => t('menu.kicker'));
     h('h1', 'logo', '<span class="l1">Hoofline</span><span class="l2">Canterlot</span>', col);
     h('div', 'logo-sub', 'Lucky Streak', col);
     const buttons = h('div', 'menu-buttons', '', col);
-    const full = h('button', 'btn go', '<span class="n">I</span><span>Full run</span><span class="k">ENTER</span><small>Five floors, three to five minutes each. The real thing.</small>', buttons);
-    const quick = h('button', 'btn gold', '<span class="n">II</span><span>Quick run</span><span class="k">Q</span><small>Shortened floors, about seven minutes. Good for a demo.</small>', buttons);
+    const full = tx.bind(h('button', 'btn go', '', buttons), () => `<span class="n">I</span><span>${t('menu.full')}</span><span class="k">ENTER</span><small>${t('menu.fullHint')}</small>`);
+    const quick = tx.bind(h('button', 'btn gold', '', buttons), () => `<span class="n">II</span><span>${t('menu.quick')}</span><span class="k">Q</span><small>${t('menu.quickHint')}</small>`);
+    const lang = tx.bind(h('button', 'btn lang', '', buttons), () => `<span class="n">III</span><span>${t('menu.language')}: ${LANG_NAMES[tx.tr.lang]}</span><span class="k">L</span>`);
     full.addEventListener('click', () => this.startRun('full'));
     quick.addEventListener('click', () => this.startRun('quick'));
+    lang.addEventListener('click', () => this.cycleLanguage());
     this.menuBest = h('div', 'menu-best', '', col);
-    h(
-      'div', 'menu-help',
-      'Clear the building room by room. Every kill pulls the lever: a pair is a buff, three of a kind is a power-up, three crowns make you an alicorn.<br><br>' +
-        '<b>WASD</b> move <b>MOUSE</b> aim, fire <b>SPACE</b> dash <b>RMB</b> kick <b>1-5</b> weapons <b>M</b> mute',
-      col,
-    );
-    this.demoTag = h('div', 'demo-tag', 'DEMO MODE: F1 god · F2 weapons · F3 skip level · F4 +bits', parent);
+    tx.bind(h('div', 'menu-help', '', col), () => t('menu.help'));
+    this.demoTag = tx.bind(h('div', 'demo-tag', '', parent), () => t('menu.demo'));
     this.demoTag.hidden = !session.demoEnabled;
 
     // ---- level intro ----
@@ -55,37 +57,58 @@ export class Screens {
     this.introTag = h('div', 'intro-tag', '', this.intro);
 
     // ---- pause ----
-    this.pause = h('div', 'screen pause', '<div class="big">PAUSED</div><div class="sub">P / ESC to resume</div>', parent);
+    this.pause = h('div', 'screen pause', '', parent);
+    tx.bind(h('div', 'big', '', this.pause), () => t('pause.title'));
+    tx.bind(h('div', 'sub', '', this.pause), () => t('pause.resume'));
+    const pauseBtns = h('div', 'menu-buttons', '', this.pause);
+    tx.bind(h('button', 'btn lang', '', pauseBtns), () => `<span class="n">&#9733;</span><span>${t('menu.language')}: ${LANG_NAMES[tx.tr.lang]}</span><span class="k">L</span>`)
+      .addEventListener('click', () => this.cycleLanguage());
 
     // ---- game over ----
     this.over = h('div', 'screen over', '', parent);
-    h('div', 'big red', 'YOU CRASHED OUT', this.over);
-    h('div', 'sub', "The house always wins. Here is your receipt.", this.over);
+    tx.bind(h('div', 'big red', '', this.over), () => t('over.title'));
+    tx.bind(h('div', 'sub', '', this.over), () => t('over.sub'));
     this.overStats = h('div', 'stats', '', this.over);
     const overBtns = h('div', 'menu-buttons', '', this.over);
     this.buyBtn = h('button', 'btn gold', '', overBtns);
     this.buyBtn.addEventListener('click', () => this.buyIn());
-    const again = h('button', 'btn go', '<span class="n">II</span><span>New run</span><span class="k">R</span>', overBtns);
+    const again = tx.bind(h('button', 'btn go', '', overBtns), () => `<span class="n">II</span><span>${t('over.newRun')}</span><span class="k">R</span>`);
     again.addEventListener('click', () => this.startRun(session.mode));
-    const toMenu = h('button', 'btn', '<span class="n">III</span><span>Main menu</span><span class="k"></span>', overBtns);
+    const toMenu = tx.bind(h('button', 'btn', '', overBtns), () => `<span class="n">III</span><span>${t('common.mainMenu')}</span><span class="k"></span>`);
     toMenu.addEventListener('click', () => session.backToMenu());
 
     // ---- victory ----
     this.victory = h('div', 'screen victory', '', parent);
-    h('div', 'big gold', 'CHAOS DEFEATED', this.victory);
-    h('div', 'sub', 'Discord is back in his statue. Canterlot Casino is saved... for now.', this.victory);
+    tx.bind(h('div', 'big gold', '', this.victory), () => t('victory.title'));
+    tx.bind(h('div', 'sub', '', this.victory), () => t('victory.sub'));
     this.victoryStats = h('div', 'stats', '', this.victory);
     const vBtns = h('div', 'menu-buttons', '', this.victory);
-    h('button', 'btn go', '<span class="n">I</span><span>Endless mode</span><span class="k">ENTER</span>', vBtns).addEventListener('click', () => session.continueEndless());
-    h('button', 'btn', '<span class="n">II</span><span>Main menu</span><span class="k">ESC</span>', vBtns).addEventListener('click', () => session.backToMenu());
+    tx.bind(h('button', 'btn go', '', vBtns), () => `<span class="n">I</span><span>${t('victory.endless')}</span><span class="k">ENTER</span>`).addEventListener('click', () => session.continueEndless());
+    tx.bind(h('button', 'btn', '', vBtns), () => `<span class="n">II</span><span>${t('common.mainMenu')}</span><span class="k">ESC</span>`).addEventListener('click', () => session.backToMenu());
 
     bus.on('levelStarted', (e) => {
-      this.introNum.textContent = `Floor ${e.index}`;
-      this.introName.textContent = e.name;
-      this.introTag.textContent = e.tagline;
+      this.introIndex = e.index;
+      this.introTheme = e.theme;
+      this.renderIntro();
     });
+    tx.tr.onChange(() => this.renderIntro());
 
     window.addEventListener('keydown', (e) => this.onKey(e));
+  }
+
+  private renderIntro(): void {
+    if (!this.introTheme) return;
+    const t = this.tx.tr;
+    this.introNum.textContent = t.t('common.floor', { n: this.introIndex });
+    this.introName.textContent = t.t(`level.${this.introTheme}.name`);
+    this.introTag.textContent = t.t(`level.${this.introTheme}.tagline`);
+  }
+
+  private cycleLanguage(): void {
+    const tr = this.tx.tr;
+    const next = LANGS[(LANGS.indexOf(tr.lang) + 1) % LANGS.length]!;
+    this.audio.play('uiClick');
+    tr.setLang(next);
   }
 
   private startRun(mode: 'full' | 'quick'): void {
@@ -100,6 +123,10 @@ export class Screens {
   private onKey(e: KeyboardEvent): void {
     if (e.repeat) return;
     const s = this.session;
+    if (e.code === 'KeyL' && ((s.phase === 'menu' && s.attract) || (s.paused && s.phase === 'level'))) {
+      this.cycleLanguage();
+      return;
+    }
     if (s.phase === 'menu' && s.attract) {
       if (e.code === 'Enter' || e.code === 'Space') this.startRun('full');
       else if (e.code === 'KeyQ') this.startRun('quick');
@@ -116,6 +143,8 @@ export class Screens {
 
   update(): void {
     const s = this.session;
+    const t = (key: string, params?: Record<string, string | number>): string => this.tx.tr.t(key, params);
+    const num = (n: number): string => n.toLocaleString(this.tx.tr.lang === 'uk' ? 'uk-UA' : 'en-US');
     const world = s.world;
     this.menu.hidden = !(s.phase === 'menu');
     this.demoTag.hidden = !s.demoEnabled || s.phase === 'menu';
@@ -125,20 +154,23 @@ export class Screens {
     this.victory.hidden = s.phase !== 'victory';
 
     if (!this.menu.hidden) {
-      setText(this.menuBest, s.save.highScore > 0 ? `House record ${s.save.highScore.toLocaleString('en-US')} · best floor ${s.save.bestFloor} · wins ${s.save.victories}` : 'House record: empty. Be the first name on the board.');
+      setText(this.menuBest, s.save.highScore > 0
+        ? t('menu.record', { score: num(s.save.highScore), floor: s.save.bestFloor, wins: s.save.victories })
+        : t('menu.noRecord'));
     }
+    const record = s.newHighScore ? `<span class="gold">** ${t('stats.newRecord')} **</span>` : '';
     if (!this.over.hidden) {
       this.overStats.innerHTML =
-        `<span>Score<b>${s.score.toLocaleString('en-US')}</b></span><span>Floor reached<b>${s.levelIndex}</b></span>` +
-        `<span>House record<b>${s.save.highScore.toLocaleString('en-US')}</b></span>` + (s.newHighScore ? '<span class="gold">** NEW RECORD **</span>' : '');
+        `<span>${t('stats.score')}<b>${num(s.score)}</b></span><span>${t('stats.floorReached')}<b>${s.levelIndex}</b></span>` +
+        `<span>${t('stats.houseRecord')}<b>${num(s.save.highScore)}</b></span>` + record;
       this.buyBtn.hidden = false;
       this.buyBtn.disabled = !s.canBuyIn;
-      this.buyBtn.innerHTML = `<span class="n">I</span><span>Buy in</span><span class="k">ENTER</span><small>${s.buyInPrice} bits &mdash; back to the checkpoint (you have ${Math.floor(s.player.bits)})</small>`;
+      this.buyBtn.innerHTML = `<span class="n">I</span><span>${t('over.buyIn')}</span><span class="k">ENTER</span><small>${t('over.buyInHint', { price: s.buyInPrice, bits: Math.floor(s.player.bits) })}</small>`;
     }
     if (!this.victory.hidden) {
       this.victoryStats.innerHTML =
-        `<span>Score<b>${s.score.toLocaleString('en-US')}</b></span><span>Best combo<b>${s.combo.bestCount}</b></span>` +
-        `<span>Buy-ins<b>${s.buyIns}</b></span>` + (s.newHighScore ? '<span class="gold">** NEW RECORD **</span>' : '');
+        `<span>${t('stats.score')}<b>${num(s.score)}</b></span><span>${t('stats.bestCombo')}<b>${s.combo.bestCount}</b></span>` +
+        `<span>${t('stats.buyIns')}<b>${s.buyIns}</b></span>` + record;
     }
   }
 }

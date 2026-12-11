@@ -1,7 +1,8 @@
 import { BUFFS, type BuffId } from '../domain/content/buffs';
 import { WEAPONS, WEAPON_ORDER, type WeaponId } from '../domain/content/weapons';
 import { Minimap } from './Minimap';
-import { LOCK_ICON, WEAPON_TAGS, weaponIcon } from './weaponIcons';
+import { LOCK_ICON, weaponIcon } from './weaponIcons';
+import type { Texts } from './texts';
 import type { EventBus } from '../application/EventBus';
 import type { ScenePort } from '../application/ports';
 import type { RunSession } from '../application/RunSession';
@@ -9,7 +10,8 @@ import { SYMBOLS, type Reels, type SpinKind, type SymbolId } from '../domain/rul
 import { h, hex, setText, show } from './dom';
 import { symbolSvg } from './symbols';
 
-const COMBO_CALLS: Readonly<Record<number, string>> = { 5: 'ON A ROLL', 10: 'HOT HOOVES', 15: 'UNSTOPPABLE', 20: 'THE HOUSE IS ON FIRE', 30: 'LEGENDARY', 40: 'ALICORN OF CHAOS' };
+/** Combo counts that get a banner (text: `combo.<n>`). */
+const COMBO_CALLS: ReadonlySet<number> = new Set([5, 10, 15, 20, 30, 40]);
 const SPIN_MS = [260, 420, 580];
 
 /** The in-level heads-up display: health, score, combo, weapons, objective and the LUCKY STREAK reels. */
@@ -46,7 +48,11 @@ export class Hud {
   private lastBuffKey = '';
   private hintTimer = 9;
 
-  constructor(parent: HTMLElement, bus: EventBus, private readonly scene: ScenePort) {
+  private readonly t: (key: string, params?: Readonly<Record<string, string | number>>) => string;
+
+  constructor(parent: HTMLElement, bus: EventBus, private readonly scene: ScenePort, private readonly tx: Texts) {
+    this.t = (key, params) => tx.tr.t(key, params);
+    const t = this.t;
     const root = (this.root = h('div', 'hud', '', parent));
 
     const tl = h('div', 'hud-tl panel', '', root);
@@ -63,7 +69,7 @@ export class Hud {
     this.objective = h('div', 'objective', '', tr);
     this.objectiveBar = h('div', 'obj-bar', '<i></i>', tr);
 
-    this.minimap = new Minimap(root);
+    this.minimap = new Minimap(root, tx);
 
     this.bossBar = h('div', 'boss-bar', '', root);
     this.bossName = h('div', 'boss-name', '', this.bossBar);
@@ -72,24 +78,22 @@ export class Hud {
     const bl = h('div', 'hud-bl', '', root);
     this.weaponCard = h('div', 'weapon-card', '', bl);
     this.weapons = h('div', 'weapons', '', bl);
-    this.dash = h('div', 'dash panel', '<span>DASH</span><div class="bar"><i></i></div>', bl);
+    this.dash = h('div', 'dash panel', '<span></span><div class="bar"><i></i></div>', bl);
+    tx.bind(this.dash.firstElementChild as HTMLElement, () => t('hud.dash'));
 
     const br = h('div', 'hud-br', '', root);
     this.buffs = h('div', 'buffs', '', br);
     this.reelBox = h('div', 'lucky panel', '', br);
-    h('div', 'lucky-title', 'LUCKY STREAK', this.reelBox);
+    tx.bind(h('div', 'lucky-title', '', this.reelBox), () => t('hud.lucky'));
     const strip = h('div', 'lucky-reels', '', this.reelBox);
     for (let i = 0; i < 3; i++) this.reelWindows.push(h('div', 'reel', symbolSvg(SYMBOLS[(i * 2) % 6]!), strip));
-    this.reelCaption = h('div', 'lucky-caption', 'every kill pulls the lever', this.reelBox);
+    this.reelCaption = tx.bind(h('div', 'lucky-caption', '', this.reelBox), () => t('hud.luckyCaption'));
 
     this.banner = h('div', 'banner', '', root);
     this.clearCard = h('div', 'clear-card', '', root);
     this.popups = h('div', 'popups', '', root);
-    this.hint = h(
-      'div', 'hint',
-      '<b>WASD</b> move &nbsp; <b>MOUSE</b> aim &amp; <b>LMB</b> fire &nbsp; <b>SPACE</b> dash &nbsp; <b>RMB/E</b> kick &nbsp; <b>1-5 / WHEEL</b> weapons &nbsp; <b>P</b> pause',
-      root,
-    );
+    this.hint = tx.bind(h('div', 'hint', '', root), () => t('hud.hint'));
+    tx.tr.onChange(() => { this.lastWeaponKey = ''; this.lastBuffKey = ''; });
 
     this.listen(bus);
   }
@@ -97,15 +101,14 @@ export class Hud {
   private listen(bus: EventBus): void {
     bus.on('reelsSpun', (e) => this.spinReels(e.reels, e.kind));
     bus.on('weaponChanged', (e) => this.showWeaponCard(e.weapon));
-    bus.on('streakEffect', (e) => this.showBanner(e.name, e.text, hex(e.color)));
-    bus.on('wingCleared', () => this.showBanner('WING CLEARED', 'Checkpoint saved - VIP door unlocked', '#e3b341'));
-    bus.on('roundStarted', (e) => this.showBanner(e.label, `Round ${e.round} / ${e.total}`, '#e9a3b5'));
-    bus.on('bossAppeared', (e) => this.showBanner(e.name.toUpperCase(), 'Spirit of Chaos', '#e9d9b0'));
-    bus.on('rouletteWin', (e) => this.popupAt(e.x, e.z, `+${e.bits} BITS`, '#e3b341', true));
+    bus.on('streakEffect', (e) => this.showBanner(this.t(e.name), this.t(e.text, e.params), hex(e.color)));
+    bus.on('wingCleared', () => this.showBanner(this.t('banner.wing'), this.t('banner.wingText'), '#e3b341'));
+    bus.on('roundStarted', (e) => this.showBanner(this.t(e.label), this.t('banner.round', { round: e.round, total: e.total }), '#e9a3b5'));
+    bus.on('bossAppeared', () => this.showBanner(this.t('enemy.discord.name').toUpperCase(), this.t('banner.boss'), '#e9d9b0'));
+    bus.on('rouletteWin', (e) => this.popupAt(e.x, e.z, this.t('hud.bitsPopup', { n: e.bits }), '#e3b341', true));
     bus.on('comboBroken', () => this.reelCaption.classList.remove('hot'));
     bus.on('enemyKilled', (e) => {
-      const milestone = e.points > 0 ? COMBO_CALLS[e.combo] : undefined;
-      if (milestone) this.showBanner(milestone, `${e.combo} kills in a row`, '#e3b341');
+      if (e.points > 0 && COMBO_CALLS.has(e.combo)) this.showBanner(this.t(`combo.${e.combo}`), this.t('combo.inARow', { n: e.combo }), '#e3b341');
       if (e.points > 0) this.popupAt(e.x, e.z, `+${e.points}`, e.multiplier >= 3 ? '#ffe14d' : '#ffffff', e.multiplier >= 5);
     });
     bus.on('slowMotion', (e) => {
@@ -123,10 +126,10 @@ export class Hud {
       const m = Math.floor(e.seconds / 60);
       const s = Math.floor(e.seconds % 60).toString().padStart(2, '0');
       this.clearCard.innerHTML =
-        `<div class="cc-title">FLOOR CLEARED</div><div class="cc-grade g-${e.grade}">${e.grade}</div>` +
-        `<div class="cc-stats"><span>TIME <b>${m}:${s}</b></span><span>BEST COMBO <b>${e.bestCombo}</b></span>` +
-        `<span>KILLS <b>${e.kills}</b></span><span>HITS TAKEN <b>${e.damageTaken}</b></span></div>` +
-        `<div class="cc-hint">Return to the golden elevator</div>`;
+        `<div class="cc-title">${this.t('clear.title')}</div><div class="cc-grade g-${e.grade}">${e.grade}</div>` +
+        `<div class="cc-stats"><span>${this.t('clear.time')} <b>${m}:${s}</b></span><span>${this.t('clear.combo')} <b>${e.bestCombo}</b></span>` +
+        `<span>${this.t('clear.kills')} <b>${e.kills}</b></span><span>${this.t('clear.hits')} <b>${e.damageTaken}</b></span></div>` +
+        `<div class="cc-hint">${this.t('clear.hint')}</div>`;
       this.cardTimer = 4.5;
     });
   }
@@ -140,8 +143,8 @@ export class Hud {
     const reach = Math.min(5, Math.max(1, Math.round((w.speed * w.life) / 8)));
     this.weaponCard.style.setProperty('--c', hex(w.color));
     this.weaponCard.innerHTML =
-      `<div class="wc-icon">${weaponIcon(id)}</div><div class="wc-body"><div class="wc-name">${w.name}</div><div class="wc-lore">${w.lore}</div>` +
-      `<div class="wc-stats"><span>RATE ${pips(rate)}</span><span>POWER ${pips(power)}</span><span>REACH ${pips(reach)}</span></div></div>`;
+      `<div class="wc-icon">${weaponIcon(id)}</div><div class="wc-body"><div class="wc-name">${this.t(`weapon.${id}.name`)}</div><div class="wc-lore">${this.t(`weapon.${id}.lore`)}</div>` +
+      `<div class="wc-stats"><span>${this.t('wc.rate')} ${pips(rate)}</span><span>${this.t('wc.power')} ${pips(power)}</span><span>${this.t('wc.reach')} ${pips(reach)}</span></div></div>`;
     this.weaponCard.classList.remove('pop');
     void this.weaponCard.offsetWidth;
     this.weaponCard.classList.add('pop');
@@ -191,7 +194,7 @@ export class Hud {
           clearInterval(ticker);
           this.reelBox.classList.remove('spinning');
           if (kind !== 'mixed') this.reelBox.classList.add(kind);
-          setText(this.reelCaption, kind === 'mixed' ? 'no match' : kind === 'pair' ? 'PAIR - warm streak!' : kind === 'jackpot' ? 'TRIPLE!!!' : 'ALICORN!!!');
+          setText(this.reelCaption, this.t(`reel.${kind}`));
         }
       }, SPIN_MS[i]);
     });
@@ -211,23 +214,23 @@ export class Hud {
       for (let i = 0; i < p.shield; i++) html += '<span class="shield-pip"></span>';
       this.hearts.innerHTML = html;
     }
-    setText(this.bits, `${Math.floor(p.bits)} BITS`);
+    setText(this.bits, this.t('hud.bits', { n: Math.floor(p.bits) }));
 
     // score + combo
-    setText(this.score, session.combo.score.toLocaleString('en-US'));
+    setText(this.score, session.combo.score.toLocaleString(this.tx.tr.lang === 'uk' ? 'uk-UA' : 'en-US'));
     const c = session.combo;
     this.combo.classList.toggle('on', c.count > 0);
-    setText(this.combo, c.count > 0 ? `x${c.multiplier}  COMBO ${c.count}` : '');
+    setText(this.combo, c.count > 0 ? this.t('hud.combo', { m: c.multiplier, n: c.count }) : '');
     (this.comboBar.firstElementChild as HTMLElement).style.transform = `scaleX(${c.timeLeft01})`;
     this.comboBar.style.opacity = c.count > 0 ? '1' : '0';
 
     // level + objective
-    setText(this.levelName, `${session.levelIndex}. ${world.spec.name.toUpperCase()}`);
+    setText(this.levelName, `${session.levelIndex}. ${this.t(`level.${world.spec.theme}.name`).toUpperCase()}`);
     const o = world.objective;
-    let label = o?.label ?? '';
+    let label = o ? this.tx.tr.m(o.label) : '';
     let frac = o && o.target > 0 ? o.current / o.target : 0;
     if (world.phase === 'cleared') {
-      label = 'FLOOR CLEARED - GO TO THE GOLDEN ELEVATOR';
+      label = this.t('hud.goElevator');
       frac = 1;
     }
     const timer = o?.timer != null && world.phase === 'fighting' ? `  (${Math.ceil(o.timer)}s)` : '';
@@ -239,7 +242,7 @@ export class Hud {
     const boss = world.boss;
     show(this.bossBar, !!boss && boss.alive);
     if (boss && boss.alive) {
-      setText(this.bossName, boss.def.name.toUpperCase());
+      setText(this.bossName, this.t(`enemy.${boss.def.id}.name`).toUpperCase());
       (this.bossFill.firstElementChild as HTMLElement).style.transform = `scaleX(${Math.max(0, boss.hp / boss.maxHp)})`;
     }
 
@@ -254,9 +257,9 @@ export class Hud {
       this.weapons.innerHTML = WEAPON_ORDER.map((id, i) => {
         const w = WEAPONS[id];
         if (!owned.includes(id)) {
-          return `<div class="weapon locked" title="Find this weapon in the Cashier's Cage (star cards)"><b>${i + 1}</b><div class="w-icon">${LOCK_ICON}</div><span>LOCKED</span><em>CASINO &#9733;</em></div>`;
+          return `<div class="weapon locked" title="${this.t('hud.lockedTitle')}"><b>${i + 1}</b><div class="w-icon">${LOCK_ICON}</div><span>${this.t('hud.locked')}</span><em>${this.t('hud.lockedWhere')} &#9733;</em></div>`;
         }
-        return `<div class="weapon${id === p.current ? ' active' : ''}" style="--c:${hex(w.color)}"><b>${i + 1}</b><div class="w-icon">${weaponIcon(id)}</div><span>${w.name}</span><em>${WEAPON_TAGS[id]} &middot; LV${p.weaponLevel(id)}</em></div>`;
+        return `<div class="weapon${id === p.current ? ' active' : ''}" style="--c:${hex(w.color)}"><b>${i + 1}</b><div class="w-icon">${weaponIcon(id)}</div><span>${this.t(`weapon.${id}.name`)}</span><em>${this.t(`weapon.${id}.tag`)} &middot; ${this.t('hud.lv', { n: p.weaponLevel(id) })}</em></div>`;
       }).join('');
     }
     const dashFill = p.dashCooldown <= 0 ? 1 : 1 - Math.min(1, p.dashCooldown / 1.2);
@@ -269,7 +272,7 @@ export class Hud {
     if (bKey !== this.lastBuffKey) {
       this.lastBuffKey = bKey;
       this.buffs.innerHTML = active
-        .map((id) => `<div class="buff" data-id="${id}" style="--c:${hex(BUFFS[id].color)}"><span>${BUFFS[id].name}</span><i></i></div>`)
+        .map((id) => `<div class="buff" data-id="${id}" style="--c:${hex(BUFFS[id].color)}"><span>${this.t(`buff.${id}.name`)}</span><i></i></div>`)
         .join('');
     }
     for (const node of Array.from(this.buffs.children) as HTMLElement[]) {

@@ -1,3 +1,4 @@
+import type { Lang } from '../domain/i18n/format';
 import { epilogue, storyBefore, type StoryScene } from '../domain/content/story';
 import { type RunMode, type LevelSpec, pickActivity, specForLevel, RUN_LENGTH } from '../domain/content/levels';
 import { Player } from '../domain/entities/Player';
@@ -238,6 +239,12 @@ export class RunSession {
         this.player.hp = this.player.maxHp;
         break;
     }
+  }
+
+  /** Remembers the chosen language between visits. */
+  rememberLanguage(lang: Lang): void {
+    this.save.lang = lang;
+    this.repo.save(this.save);
   }
 
   /** Remembers the sound preference between visits. */

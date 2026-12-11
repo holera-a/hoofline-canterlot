@@ -1,3 +1,4 @@
+import type { Texts } from './texts';
 import type { RunSession } from '../application/RunSession';
 import type { Level } from '../domain/world/Level';
 import { h } from './dom';
@@ -20,9 +21,9 @@ export class Minimap {
   private acc = 0;
   private doorKey = '';
 
-  constructor(parent: HTMLElement) {
+  constructor(parent: HTMLElement, tx: Texts) {
     this.root = h('div', 'minimap panel', '', parent);
-    h('div', 'mm-title', 'BLUEPRINT <em>[TAB]</em>', this.root);
+    tx.bind(h('div', 'mm-title', '', this.root), () => `${tx.tr.t('hud.blueprint')} <em>[TAB]</em>`);
     this.canvas = h('canvas', 'mm-canvas', '', this.root) as HTMLCanvasElement;
     this.ctx = this.canvas.getContext('2d')!;
   }

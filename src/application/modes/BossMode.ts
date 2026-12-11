@@ -1,3 +1,4 @@
+import { msg } from '../../domain/i18n/msg';
 import { ENEMIES } from '../../domain/content/enemies';
 import { Enemy } from '../../domain/entities/Enemy';
 import type { LevelMode, ModeServices } from './LevelMode';
@@ -24,7 +25,7 @@ export class BossMode implements LevelMode {
     const { world } = this.s;
     const boss = world.boss;
     world.objective = {
-      label: ENEMIES.discord.name,
+      label: msg('enemy.discord.name'),
       current: boss ? boss.hp : 0,
       target: boss ? boss.maxHp : 1,
       timer: null,

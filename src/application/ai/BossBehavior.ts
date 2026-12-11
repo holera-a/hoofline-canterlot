@@ -28,7 +28,7 @@ export class BossBehavior implements EnemyBehavior {
       p.heal(1);
       e.setPhase('move');
       e.timer = 2.4;
-      ctx.bus.emit({ type: 'streakEffect', effect: 'heal', name: 'LUCKY APPLE', text: `Discord is rattled: stage ${stage}, +1 apple`, color: 0xe3b341, buff: null });
+      ctx.bus.emit({ type: 'streakEffect', effect: 'heal', name: 'streak.luckyApple.name', text: 'streak.luckyApple.text', params: { stage }, color: 0xe3b341, buff: null });
     }
 
     if (e.phase === 'attack') {

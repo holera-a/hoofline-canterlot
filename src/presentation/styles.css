@@ -20,9 +20,10 @@
   --red: var(--crimson-hi);
   --green: #8fcf6a;
   --panel: rgba(18, 12, 9, 0.9);
+  /* Limelight and Special Elite have no Cyrillic: Yeseva One and PT Mono draw Ukrainian letters */
   --disp: 'Oswald', 'Arial Narrow', sans-serif;
-  --pixel: 'Limelight', 'Oswald', serif;
-  --type: 'Special Elite', 'Courier New', monospace;
+  --pixel: 'Limelight', 'Yeseva One', 'Oswald', serif;
+  --type: 'Special Elite', 'PT Mono', 'Courier New', monospace;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ink); color: var(--cream); font-family: var(--disp); font-weight: 500; user-select: none; -webkit-user-select: none; }
@@ -260,3 +261,16 @@ body.aiming, body.aiming #game { cursor: none; }
   background: radial-gradient(ellipse at center, transparent 45%, rgba(10, 0, 4, 0.55) 80%, rgba(90, 8, 20, 0.7) 100%); }
 .hud.slowmo::before { animation: slowmo var(--slow, 0.8s) ease-out; }
 @keyframes slowmo { 0% { opacity: 0; } 12% { opacity: 1; } 70% { opacity: 0.85; } 100% { opacity: 0; } }
+
+/* Language switch row: smaller than the run buttons */
+.btn.lang { font-size: 15px; padding-top: 9px; padding-bottom: 8px; }
+/* Short screens (1280x720): keep the whole title column visible */
+@media (max-height: 800px) {
+  .menu-col { padding-top: 20px; padding-bottom: 14px; }
+  .logo .l1 { font-size: min(9.5vw, 12vh); }
+  .logo .l2 { font-size: min(6.1vw, 8vh); }
+  .logo-sub { margin: 10px 0 16px; }
+  .menu-col .btn { padding-top: 9px; padding-bottom: 8px; }
+  .menu-best { margin-top: 14px; }
+  .menu-help { margin-top: 12px; line-height: 1.6; }
+}

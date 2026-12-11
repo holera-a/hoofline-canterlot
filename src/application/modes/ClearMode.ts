@@ -1,3 +1,4 @@
+import { msg } from '../../domain/i18n/msg';
 import { ENEMIES } from '../../domain/content/enemies';
 import { Enemy } from '../../domain/entities/Enemy';
 import type { LevelMode, ModeServices } from './LevelMode';
@@ -65,7 +66,7 @@ export class ClearMode implements LevelMode {
     const left = world.enemiesAlive;
     const wings = world.level.wings.length;
     world.objective = {
-      label: `Clear the building  -  wing ${Math.min(wings, world.clearedWings.size + 1)}/${wings}`,
+      label: msg('obj.clear', { wing: Math.min(wings, world.clearedWings.size + 1), wings }),
       current: this.total - left,
       target: this.total,
       timer: null,

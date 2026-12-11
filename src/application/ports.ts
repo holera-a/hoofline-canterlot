@@ -7,6 +7,8 @@
  */
 import type { Vec2 } from '../domain/math/geometry';
 import type { RunSession } from './RunSession';
+import type { Lang } from '../domain/i18n/format';
+import type { Msg, MsgParams } from '../domain/i18n/msg';
 
 /** One frame of player input, already translated to game-friendly values. */
 export interface InputState {
@@ -89,6 +91,21 @@ export interface SaveData {
   bestFloor: number;
   victories: number;
   muted: boolean;
+  /** Chosen language; null = not chosen yet (main.ts then uses the browser language). */
+  lang: Lang | null;
+}
+
+/**
+ * Turns dictionary keys into text in the current language. Implemented by `Locale`; the
+ * presentation layer only knows this interface.
+ */
+export interface Translator {
+  readonly lang: Lang;
+  t(key: string, params?: MsgParams): string;
+  m(message: Msg): string;
+  setLang(lang: Lang): void;
+  /** Called after every language change. */
+  onChange(listener: (lang: Lang) => void): void;
 }
 
 export interface SaveRepository {
@@ -96,4 +113,4 @@ export interface SaveRepository {
   save(data: SaveData): void;
 }
 
-export const EMPTY_SAVE: SaveData = { highScore: 0, bestFloor: 0, victories: 0, muted: false };
+export const EMPTY_SAVE: SaveData = { highScore: 0, bestFloor: 0, victories: 0, muted: false, lang: null };

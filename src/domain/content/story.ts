@@ -10,7 +10,9 @@ export type TimeOfDay = 'dawn' | 'day' | 'dusk' | 'night';
 
 export interface StoryLine {
   readonly who: Speaker;
+  /** English text; the UI shows the translation stored under `key`. */
   readonly text: string;
+  readonly key?: string;
 }
 
 /** An item handed over in a scene (shown as a card). */
@@ -24,10 +26,11 @@ export interface StoryScene {
   readonly time: TimeOfDay;
   /** Small caption in the corner, e.g. "Ponyville, 6:12 a.m." */
   readonly place: string;
+  readonly placeKey?: string;
   readonly lines: readonly StoryLine[];
   readonly gift?: StoryGift;
   /** The ticket shown at the end: where Lucky goes next (null in the epilogue). */
-  readonly destination: { readonly floor: string; readonly name: string; readonly tagline: string } | null;
+  readonly destination: { readonly floor: string; readonly name: string; readonly tagline: string; readonly index: number; readonly theme: string } | null;
 }
 
 const N = (text: string): StoryLine => ({ who: 'narrator', text });
@@ -35,6 +38,27 @@ const L = (text: string): StoryLine => ({ who: 'lucky', text });
 const P = (text: string): StoryLine => ({ who: 'parcel', text });
 
 type Activity = 'gallery' | 'roulette';
+
+const LAP_LINE = 'Another lap. The casino has rebuilt itself, and it is angrier.';
+
+const withKeys = (key: string, lines: readonly StoryLine[]): Pick<StoryScene, 'lines' | 'placeKey'> => ({
+  placeKey: `story.${key}.place`,
+  lines: lines.map((l, i) => ({ ...l, key: l.key ?? `story.${key}.${i}` })),
+});
+
+/** Every English story string by dictionary key (collected into the English dictionary). */
+export function storyStrings(): Record<string, string> {
+  const out: Record<string, string> = { 'story.lap': LAP_LINE };
+  for (const [key, scene] of Object.entries(SCENES)) {
+    out[`story.${key}.place`] = scene.place;
+    scene.lines.forEach((l, i) => (out[`story.${key}.${i}`] = l.text));
+    if (scene.gift) {
+      out['story.gift.name'] = scene.gift.name;
+      out['story.gift.text'] = scene.gift.text;
+    }
+  }
+  return out;
+}
 
 const SCENES: Record<string, Omit<StoryScene, 'destination' | 'id'>> = {
   floor1: {
@@ -123,18 +147,21 @@ export function storyBefore(levelIndex: number, mode: RunMode, activity: Activit
   const base = SCENES[key]!;
   const spec = specForLevel(levelIndex, mode, activity);
   const lap = Math.floor((levelIndex - 1) / RUN_LENGTH);
-  const lines = lap > 0 && slot === 1 ? [N('Another lap. The casino has rebuilt itself, and it is angrier.'), ...base.lines.slice(1)] : base.lines;
+  const keyed = withKeys(key, base.lines);
+  const lines = lap > 0 && slot === 1 ? [{ ...N(LAP_LINE), key: 'story.lap' }, ...keyed.lines.slice(1)] : keyed.lines;
   return {
     id: key,
     ...base,
+    ...keyed,
     lines,
     // the blueprint is a one-time gift
     gift: levelIndex === 1 ? base.gift : undefined,
-    destination: { floor: `Floor ${levelIndex}`, name: spec.name, tagline: spec.tagline },
+    destination: { floor: `Floor ${levelIndex}`, name: spec.name, tagline: spec.tagline, index: levelIndex, theme: spec.theme },
   };
 }
 
 /** The ending, shown after the boss and before the victory screen. */
 export function epilogue(): StoryScene {
-  return { id: 'epilogue', ...SCENES.epilogue!, destination: null };
+  const base = SCENES.epilogue!;
+  return { id: 'epilogue', ...base, ...withKeys('epilogue', base.lines), destination: null };
 }

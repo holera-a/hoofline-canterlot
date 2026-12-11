@@ -1,5 +1,5 @@
-import { TIER_NAMES } from '../domain/content/upgrades';
-import { RESULT_TITLES, SYMBOLS, type SpinKind, type SymbolId } from '../domain/rules/slotmath';
+import { SYMBOLS, type SpinKind, type SymbolId } from '../domain/rules/slotmath';
+import type { Texts } from './texts';
 import type { AudioPort } from '../application/ports';
 import type { RunSession } from '../application/RunSession';
 import type { CasinoSession } from '../application/CasinoSession';
@@ -70,7 +70,11 @@ export class CasinoView {
   private countTimer = 0;
   private bannerTimer = 0;
 
-  constructor(parent: HTMLElement, private readonly session: RunSession, private readonly audio: AudioPort) {
+  private readonly t: (key: string, params?: Readonly<Record<string, string | number>>) => string;
+
+  constructor(parent: HTMLElement, private readonly session: RunSession, private readonly audio: AudioPort, private readonly tx: Texts) {
+    this.t = (key, params) => tx.tr.t(key, params);
+    const t = this.t;
     this.root = h('div', 'casino', '', parent);
     this.root.hidden = true;
 
@@ -78,10 +82,10 @@ export class CasinoView {
     const head = h('div', 'cz-head', '', this.root);
     this.floorTag = h('div', 'cz-floor', '', head);
     const sign = h('div', 'cz-sign', '', head);
-    h('div', 'cz-sign-text', "CASHIER'S&nbsp;CAGE", sign);
-    h('div', 'cz-sign-sub', 'Canterlot Casino &middot; Upgrades &middot; No refunds', sign);
+    tx.bind(h('div', 'cz-sign-text', '', sign), () => t('casino.sign'));
+    tx.bind(h('div', 'cz-sign-sub', '', sign), () => t('casino.signSub'));
     const bits = h('div', 'cz-bits', '', head);
-    h('span', 'cz-bits-label', 'BITS', bits);
+    tx.bind(h('span', 'cz-bits-label', '', bits), () => t('casino.bits'));
     this.bitsValue = h('span', 'cz-bits-value', '0', bits);
     this.bitsDelta = h('span', 'cz-bits-delta', '', bits);
 
@@ -91,7 +95,7 @@ export class CasinoView {
     this.cabinet = h('div', 'cabinet', '', main);
     this.addBulbs(this.cabinet);
     const top = h('div', 'cab-top', '', this.cabinet);
-    h('div', 'cab-title', '<span>LUCKY</span><b>&#9733;</b><span>SEVENS</span>', top);
+    tx.bind(h('div', 'cab-title', '', top), () => t('casino.cabinet'));
     const glass = h('div', 'cab-glass', '', this.cabinet);
     const reelRow = h('div', 'cab-reels', '', glass);
     // vertical motion blur: one SVG filter per reel, its strength follows the reel speed
@@ -126,11 +130,7 @@ export class CasinoView {
     }
     h('div', 'cab-payline', '<i></i><i></i>', glass);
     this.banner = h('div', 'cz-banner', '', glass);
-    h(
-      'div', 'cab-paytable',
-      '<span><b>ANY</b> common</span><span><b>PAIR</b> rare</span><span><b>3&times;</b> epic</span><span><b>&#9813;&#9813;&#9813;</b> legendary</span>',
-      this.cabinet,
-    );
+    tx.bind(h('div', 'cab-paytable', '', this.cabinet), () => t('casino.paytable'));
     // the lever on the side of the cabinet (clickable)
     this.lever = h('button', 'cab-lever', '<i class="rod"></i><i class="ball"></i><i class="base"></i>', this.cabinet);
     this.lever.setAttribute('aria-label', 'Pull the lever');
@@ -147,10 +147,13 @@ export class CasinoView {
     this.spinBtn.addEventListener('click', () => this.pull());
     this.bonusBtn = h('button', 'btn gold cz-btn', '', actions);
     this.bonusBtn.addEventListener('click', () => this.bonus());
-    this.cont = h('button', 'btn go cz-btn', '<span class="n">&#9650;</span><span>Take the elevator</span><span class="k">ENTER</span>', actions);
+    this.cont = tx.bind(h('button', 'btn go cz-btn', '', actions), () => `<span class="n">&#9650;</span><span>${t('casino.leave')}</span><span class="k">ENTER</span>`);
     this.cont.addEventListener('click', () => this.leave());
 
     this.coins = new CoinShower(this.root);
+    tx.tr.onChange(() => {
+      if (this.active && this.cards.childElementCount) this.renderCards(false);
+    });
     window.addEventListener('keydown', (e) => this.onKey(e));
   }
 
@@ -246,6 +249,7 @@ export class CasinoView {
     setText(this.resultTag, '');
     this.banner.className = 'cz-banner';
     this.cabinet.classList.remove('win-pair', 'win-jackpot', 'win-alicorn', 'win-mixed');
+    this.clearMatches();
     this.root.classList.remove('flash');
     this.lever.classList.remove('pulled');
     void this.lever.offsetWidth;
@@ -316,6 +320,7 @@ export class CasinoView {
       this.spinTime = -1;
       c.finishSpin();
       this.showResult(c.result!.kind);
+      this.showMatches(c);
       this.renderCards(true);
     }
   }
@@ -327,12 +332,33 @@ export class CasinoView {
     this.root.classList.add(`shake-${kind}`);
   }
 
+  /** Removes the win highlight and the "wild became..." badges from the reels. */
+  private clearMatches(): void {
+    for (const reel of this.reels) {
+      reel.window.classList.remove('match', 'focus');
+      reel.window.querySelector('.cab-wild')?.remove();
+    }
+  }
+
+  /** Lights the reels that made the combination; a wild crown shows which symbol it became. */
+  private showMatches(c: CasinoSession): void {
+    this.clearMatches();
+    const r = c.result;
+    if (!r || !c.reels) return;
+    this.reels.forEach((reel, i) => {
+      reel.window.classList.toggle('match', r.matched?.[i] ?? false);
+      if (c.reels![i] === 'crown' && r.kind !== 'alicorn' && r.wildAs) {
+        h('div', 'cab-wild', `<span>${this.t('casino.wild')}</span><i>=</i>${symbolSvg(r.wildAs)}`, reel.window);
+      }
+    });
+  }
+
   private showResult(kind: SpinKind): void {
     this.cabinet.classList.add(`win-${kind}`);
-    this.banner.innerHTML = `<span>${RESULT_TITLES[kind]}</span>`;
+    this.banner.innerHTML = `<span>${this.t(`result.${kind}`)}</span>`;
     this.banner.className = `cz-banner show ${kind}`;
     this.bannerTimer = kind === 'mixed' ? 1.1 : kind === 'pair' ? 1.6 : 2.6;
-    this.resultTag.textContent = RESULT_TITLES[kind];
+    this.resultTag.textContent = this.t(`result.${kind}`);
     this.resultTag.className = `cz-result show ${kind}`;
     const line = this.paylineCenter();
     if (kind === 'pair') this.coins.burst(line, 70, false);
@@ -370,12 +396,21 @@ export class CasinoView {
       const cls = `cz-card tier${card.tier}${picked ? ' picked' : ''}${c.phase === 'done' && !picked ? ' dim' : ''}${deal ? ' deal' : ' open'}`;
       const el = h('button', cls, '', this.cards);
       el.style.setProperty('--d', `${i * 0.14}s`);
+      // which reel this card came from (a wild crown says what it turned into)
+      const reelSym = c.reels?.[i];
+      const from = reelSym === 'crown'
+        ? `${symbolSvg('crown')}<span>${this.t('casino.fromWild', { n: i + 1 })}</span>`
+        : `<span>${this.t('casino.fromReel', { n: i + 1 })}</span>`;
       el.innerHTML =
-        `<div class="cz-card-in"><div class="cz-face"><div class="card-tier">${TIER_NAMES[card.tier]}</div><div class="card-icon">${symbolSvg(card.cat)}</div>` +
-        `<div class="card-title">${card.title}</div><div class="card-text">${card.text}</div><div class="card-key">${i + 1}</div></div>` +
+        `<div class="cz-card-in"><div class="cz-face"><div class="card-from">${from}</div><div class="card-tier">${this.t(`tier.${card.tier}`)}</div><div class="card-icon">${symbolSvg(card.cat)}</div>` +
+        `<div class="card-title">${this.tx.tr.m(card.titleMsg)}</div><div class="card-text">${this.tx.tr.m(card.textMsg)}</div><div class="card-key">${i + 1}</div></div>` +
         '<div class="cz-back"><b>&#9819;</b></div></div>';
       el.addEventListener('click', () => this.pick(i));
-      el.addEventListener('mouseenter', () => c.phase === 'choosing' && this.audio.play('cardHover'));
+      el.addEventListener('mouseenter', () => {
+        this.reels[i]!.window.classList.add('focus');
+        if (c.phase === 'choosing') this.audio.play('cardHover');
+      });
+      el.addEventListener('mouseleave', () => this.reels[i]!.window.classList.remove('focus'));
       if (deal) window.setTimeout(() => this.audio.play('cardFlip'), 380 + i * 140);
     });
   }
@@ -401,8 +436,9 @@ export class CasinoView {
       this.cabinet.className = 'cabinet';
       this.shownBits = bits;
       this.reels.forEach((reel, i) => this.setStrip(reel, [randomSymbol(), SYMBOLS[(i * 2 + 1) % 6]!, randomSymbol()], 1));
+      this.clearMatches();
     }
-    setText(this.floorTag, `AFTER FLOOR ${this.session.levelIndex}`);
+    setText(this.floorTag, this.t('casino.afterFloor', { n: this.session.levelIndex }));
 
     // the bit counter rolls towards the real value
     if (this.shownBits !== bits) {
@@ -431,25 +467,25 @@ export class CasinoView {
     this.cabinet.classList.toggle('spinning', spinning);
     this.cabinet.classList.toggle('idle', c.phase === 'ready');
     if (c.phase === 'ready') {
-      setText(this.title, 'Your first spin is on the house. Better symbols, better upgrades.');
-      this.spinBtn.innerHTML = '<span class="n">&#9733;</span><span>Pull the lever</span><span class="k">SPACE</span><small>Free spin</small>';
+      setText(this.title, this.t('casino.ready'));
+      this.spinBtn.innerHTML = `<span class="n">&#9733;</span><span>${this.t('casino.pull')}</span><span class="k">SPACE</span><small>${this.t('casino.free')}</small>`;
     } else if (c.phase === 'choosing') {
-      setText(this.title, 'Pick one card - or gamble the three away on a re-spin.');
+      setText(this.title, this.t('casino.choose'));
       const price = c.totalSpinCost;
-      this.spinBtn.innerHTML = `<span class="n">&#8635;</span><span>Re-spin</span><span class="k">SPACE</span><small>${price} bits${c.canSpin ? '' : ' - not enough'} &middot; discards these cards</small>`;
+      this.spinBtn.innerHTML = `<span class="n">&#8635;</span><span>${this.t('casino.respin')}</span><span class="k">SPACE</span><small>${this.t(c.canSpin ? 'casino.respinHint' : 'casino.respinPoor', { price })}</small>`;
     } else if (c.phase === 'done') {
-      setText(this.title, `Prize taken: ${c.prizes.map((p) => p.title).join('  +  ')}`);
+      setText(this.title, this.t('casino.taken', { prizes: c.prizes.map((p) => this.tx.tr.m(p.titleMsg)).join('  +  ') }));
     } else {
-      setText(this.title, 'Round and round she goes...');
+      setText(this.title, this.t('casino.spinning'));
     }
     const choosing = c.phase === 'choosing';
     this.holdHint.hidden = !choosing;
-    if (choosing) this.holdHint.innerHTML = `HOLD a reel with <b>Q</b> <b>W</b> <b>E</b> (+10 bits each, max 2) &middot; pick with <b>1</b> <b>2</b> <b>3</b>`;
+    if (choosing) this.holdHint.innerHTML = this.t('casino.holdHint');
     for (let i = 0; i < 3; i++) {
       const hb = this.holds[i]!;
       hb.classList.toggle('visible', choosing);
       hb.classList.toggle('on', c.held[i]!);
-      hb.textContent = c.held[i] ? `HELD ${'QWE'[i]}` : `HOLD ${'QWE'[i]}`;
+      hb.textContent = this.t(c.held[i] ? 'casino.held' : 'casino.hold', { key: 'QWE'[i]! });
       hb.disabled = !choosing || (!c.held[i] && c.heldCount >= 2);
       this.reels[i]!.window.classList.toggle('held', c.held[i]!);
     }
@@ -459,6 +495,6 @@ export class CasinoView {
     this.cont.hidden = c.phase !== 'done';
     this.bonusBtn.hidden = c.phase !== 'done' || c.bonusTaken;
     this.bonusBtn.disabled = !c.canBonus;
-    this.bonusBtn.innerHTML = `<span class="n">&#9733;</span><span>Second prize</span><span class="k">B</span><small>${c.bonusCost} bits${c.canBonus ? '' : ' - not enough'} &middot; one more spin, keep your upgrade</small>`;
+    this.bonusBtn.innerHTML = `<span class="n">&#9733;</span><span>${this.t('casino.bonus')}</span><span class="k">B</span><small>${this.t(c.canBonus ? 'casino.bonusHint' : 'casino.bonusPoor', { price: c.bonusCost })}</small>`;
   }
 }
