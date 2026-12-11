@@ -1,0 +1,55 @@
+import type { EnemyDef } from '../content/enemies';
+import type { Vec2 } from '../math/geometry';
+
+/** Generic AI phases shared by all behaviours (each behaviour uses the ones it needs). */
+export type EnemyPhase = 'move' | 'aim' | 'fire' | 'windup' | 'charge' | 'rest' | 'attack' | 'summon';
+
+export class Enemy {
+  readonly pos: Vec2;
+  readonly vel: Vec2 = { x: 0, z: 0 };
+  /** Knock-back velocity, decays quickly. */
+  readonly knock: Vec2 = { x: 0, z: 0 };
+  readonly facing: Vec2 = { x: 1, z: 0 };
+  hp: number;
+  readonly maxHp: number;
+  phase: EnemyPhase = 'move';
+  phaseTime = 0;
+  /** General purpose timer used by behaviours (fire cooldown, attack cooldown...). */
+  timer = 0;
+  counter = 0;
+  /** Seconds the hit-flash is still visible. */
+  flash = 0;
+  /** Seconds since spawn, used for the pop-in animation. */
+  age = 0;
+  touchCooldown = 0;
+  /** Direction locked at the start of a charge. */
+  readonly lockDir: Vec2 = { x: 1, z: 0 };
+  /** Boss attack index. */
+  pattern = 0;
+
+  constructor(
+    readonly id: number,
+    readonly def: EnemyDef,
+    x: number,
+    z: number,
+    hpScale = 1,
+  ) {
+    this.pos = { x, z };
+    this.maxHp = Math.max(1, Math.round(def.hp * hpScale));
+    this.hp = this.maxHp;
+    this.timer = 0.6 + Math.random() * 0.8;
+  }
+
+  get radius(): number {
+    return this.def.radius;
+  }
+
+  get alive(): boolean {
+    return this.hp > 0;
+  }
+
+  setPhase(phase: EnemyPhase, time = 0): void {
+    this.phase = phase;
+    this.phaseTime = time;
+  }
+}
