@@ -233,7 +233,7 @@ export class Hud {
     const base = this.root.getBoundingClientRect();
     const at = { x: r.left + r.width / 2 - base.left, y: r.bottom - base.top - 20 };
     const rainbow = kind === 'alicorn';
-    this.coins.burst(at, kind === 'pair' ? 26 : kind === 'jackpot' ? 70 : 120, rainbow);
+    this.coins.burst(at, kind === 'pair' ? 18 : kind === 'jackpot' ? 50 : 90, rainbow);
     if (kind !== 'pair') this.coins.shower(rainbow ? 1.6 : 0.8, rainbow);
     this.edgeFlash.className = 'edge-flash';
     void this.edgeFlash.offsetWidth;

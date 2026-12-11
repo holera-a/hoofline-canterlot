@@ -3,6 +3,15 @@
 All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](https://semver.org/).
 
+## [0.7.2] - Coming home, talking heads
+
+### Added
+- **Coming home**: every story scene opens with an arrival. The front door (new, on the right wall) swings open and Lucky walks in, the door shuts, somepony knocks (*knock knock* bubble, the door rattles), the mail pony walks in, and only then the dialogue starts. Enter skips it. New sound cues `door` and `knock`.
+- **Hotline Miami style talking heads**: a big cartoon close-up of whoever speaks pops in (with a glitch) over the dialogue: acid striped background that scrolls and shifts hue (red when angry, gold when happy, blue when sad), scanlines, jitter, a flapping mouth and a nodding head while the text types.
+
+### Changed
+- **Lucky Streak is a slim strip** under the score (vertical title, 54 px reels, caption on the side) instead of a big panel; the win effects stay. The boss bar moved up accordingly.
+
 ## [0.7.1] - Story as a film, Lucky Streak on top
 
 ### Added

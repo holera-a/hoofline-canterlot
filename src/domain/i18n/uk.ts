@@ -153,6 +153,7 @@ export const UK: Readonly<Record<string, string>> = {
   'tier.3': 'ЕПІЧНЕ',
   'tier.4': 'ЛЕГЕНДАРНЕ',
   // ---- story UI
+  'story.knock': "*тук-тук*",
   'story.onTheTrain': "Нічний потяг до Кантерлоту",
   'story.endKicker': "КІНЕЦЬ",
   'story.endTitle': "...чи ні?",

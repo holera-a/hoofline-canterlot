@@ -86,6 +86,8 @@ export class WebAudioEngine implements AudioPort {
       case 'liftDoors': this.noise(0.7, 0.35, 300, 1400, 'bandpass'); this.thump(90, 50, 0.25, 0.5, 0.62); this.crack(0.3, 0.03, 1500); break;
       case 'liftRide': this.tone(55, 0.9, 'sawtooth', 0.12, 75); this.noise(0.9, 0.18, 400, 900, 'bandpass'); break;
       case 'liftDing': this.tone(1568, 1.2, 'sine', 0.22); this.tone(1175, 1.4, 'sine', 0.18, undefined, 0.18); this.tone(3136, 0.5, 'sine', 0.05); break;
+      case 'door': this.noise(0.5, 0.25, 500, 1400, 'bandpass'); this.tone(180, 0.4, 'sawtooth', 0.06, 120); this.thump(110, 60, 0.12, 0.3, 0.42); break;
+      case 'knock': for (let i = 0; i < 3; i++) { this.thump(160, 80, 0.08, 0.7, i * 0.17); this.crack(0.25, 0.02, 1200); } break;
       case 'countTick': if (this.throttle('count', 0.035)) this.tone(1900, 0.03, 'square', 0.06, 2300); break;
     }
   }

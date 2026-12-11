@@ -62,7 +62,9 @@ export type SoundCue =
   /** Casino extras: a reel symbol passing the pay line, a card flipping over, the bit counter ticking. */
   | 'reelTick' | 'cardFlip' | 'countTick'
   /** Elevator transition: doors sliding, the ride hum, the arrival bell. */
-  | 'liftDoors' | 'liftRide' | 'liftDing';
+  | 'liftDoors' | 'liftRide' | 'liftDing'
+  /** Story: the front door, a knock. */
+  | 'door' | 'knock';
 
 /**
  * Which piece of music plays. Every location of the casino has its own theme; the

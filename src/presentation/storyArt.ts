@@ -95,6 +95,17 @@ export function homeLayers(time: TimeOfDay, epilogue = false): SceneLayers {
   <rect x="880" y="130" width="400" height="380" rx="6" fill="none" ${OUT}/>
   <path d="M1080 130V510M880 320H1280" ${OUT} fill="none"/>
   <path class="curtain" d="M846 112 Q900 140 930 300 L846 300z" fill="#7a1424" ${OUT}/><path class="curtain r" d="M1314 112 Q1260 140 1230 300 L1314 300z" fill="#7a1424" ${OUT}/>
+  <!-- the front door on the right wall: the hero comes home through it, then the mail pony knocks -->
+  <rect x="1366" y="246" width="208" height="398" fill="#1a0f08" ${OUT}/>
+  <rect class="doorlight" x="1372" y="252" width="196" height="390" fill="${night ? '#2a3a6a' : '#ffe3a0'}"/>
+  <g class="door">
+    <rect x="1372" y="252" width="196" height="390" fill="#6a3a1c" ${OUT}/>
+    <rect x="1392" y="276" width="156" height="150" rx="6" fill="#5a2e14" ${OUT}/>
+    <rect x="1392" y="448" width="156" height="170" rx="6" fill="#5a2e14" ${OUT}/>
+    <circle cx="1400" cy="452" r="10" fill="#c9a24a" ${OUT}/>
+    <rect x="1440" y="300" width="60" height="18" fill="#c9a24a" ${OUT}/>
+  </g>
+  <path d="M1346 236 h248 v16 h-248z" fill="#6a4020" ${OUT}/>
   ${time === 'dawn' ? `<polygon class="beam" points="880,140 1280,140 760,900 160,900" fill="#ffe3a0" opacity=".07"/>${Array.from({ length: 16 }, (_, i) => `<circle class="dust" style="--d:${(i * 0.45).toFixed(2)}s" cx="${520 + ((i * 61) % 600)}" cy="${300 + ((i * 97) % 480)}" r="3" fill="#fff3c4"/>`).join('')}` : ''}`, 'layer-back');
 
   const jarFill = epilogue

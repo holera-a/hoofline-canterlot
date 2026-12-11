@@ -151,6 +151,7 @@ export const EN_UI: Readonly<Record<string, string>> = {
   'tier.3': 'EPIC',
   'tier.4': 'LEGENDARY',
   // ---- story
+  'story.knock': "*knock knock*",
   'story.onTheTrain': "The night train to Canterlot",
   'story.endKicker': "THE END",
   'story.endTitle': "...or is it?",
