@@ -109,13 +109,21 @@ export class CasinoSession {
     this.cards = buildCards(this.result, this.player, this.rng);
     this.spinsDone += 1;
     this.phase = 'spinning';
-    this.bus.emit({ type: 'casinoSpin', reels: this.reels, result: this.result, cost });
+    this.bus.emit({ type: 'casinoSpin', reels: this.reels, result: this.result, cost, held: [...this.lastHeld] });
     return true;
   }
 
   /** The view calls this when the reel animation has finished. */
   finishSpin(): void {
-    if (this.phase === 'spinning') this.phase = 'choosing';
+    if (this.phase !== 'spinning') return;
+    this.phase = 'choosing';
+    this.bus.emit({ type: 'casinoResult', kind: this.result!.kind, tier: this.result!.tier });
+  }
+
+  /** The view tells the session that reel `index` has come to rest (announced for sound and effects). */
+  reelStopped(index: number): void {
+    if (this.phase !== 'spinning' || !this.reels) return;
+    this.bus.emit({ type: 'casinoReelStopped', index, symbol: this.reels[index]!, last: index === 2 });
   }
 
   /** Picks one of the three cards and applies it permanently. */

@@ -3,6 +3,16 @@
 All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](https://semver.org/).
 
+## [Unreleased] - 0.7.0 in progress: music and the Cashier's Cage
+
+### Added
+- **New soundtrack engine** (`infrastructure/audio/MusicEngine.ts`, tracks as data in `tracks.ts`): synthesized tracks for the menu, story, casino, victory, game over, every location and the boss.
+  Drum kit (kick, snare, clap, hats, toms, crash), side-chained bass, pads with reverb, arpeggios with echo, chord stabs, a lead with vibrato.
+  Songs are built from 4-bar sections (intro, A, B, break, build, drop) with snare-roll builds, risers, tom fills and crashes on the drop.
+- **The music follows the game**: the combo opens the filter and fades in layers, the boss fight gets hotter as Discord loses health, and alicorn mode adds a sparkle layer and +6 % tempo.
+- **Full-screen Cashier's Cage**: a slot cabinet with chasing marquee bulbs, long reel strips with motion blur that stop one after another and overshoot, screen shake, a big result banner, coin and confetti particles, a lever, cards dealt face-down that flip over, and a rolling bit counter.
+- Casino sounds are driven by the `casinoSpin`, `casinoReelStopped` and `casinoResult` events.
+
 ## [0.6.1] - Cartoon look
 
 ### Changed

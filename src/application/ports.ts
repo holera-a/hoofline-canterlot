@@ -56,15 +56,31 @@ export interface FrameView {
 }
 
 export type SoundCue =
-  | 'uiClick' | 'slotTick' | 'slotStop' | 'slotWin' | 'slotJackpot' | 'cardHover' | 'cardPick' | 'coin';
+  | 'uiClick' | 'slotTick' | 'slotStop' | 'slotWin' | 'slotJackpot' | 'cardHover' | 'cardPick' | 'coin'
+  /** Casino extras: a reel symbol passing the pay line, a card flipping over, the bit counter ticking. */
+  | 'reelTick' | 'cardFlip' | 'countTick';
 
-export type MusicMode = 'off' | 'menu' | 'combat' | 'casino';
+/**
+ * Which piece of music plays. Every location of the casino has its own theme; the
+ * application layer picks the track from the run phase and the floor theme.
+ */
+export type MusicTrack =
+  | 'off' | 'menu' | 'story' | 'casino' | 'victory' | 'gameOver'
+  | 'lobby' | 'slotHall' | 'party' | 'roulette' | 'menagerie' | 'boss';
+
+export interface MusicState {
+  track: MusicTrack;
+  /** 0..1: how hot the fight is (combo). Extra layers fade in as it grows. */
+  intensity: number;
+  /** Alicorn mode: the rainbow layer and a faster tempo. */
+  alicorn: boolean;
+}
 
 export interface AudioPort {
   /** Browsers only allow audio after a user gesture: call from the first click/key. */
   unlock(): void;
   toggleMute(): boolean;
-  setMusic(mode: MusicMode, intensity: number): void;
+  setMusic(state: MusicState): void;
   play(cue: SoundCue): void;
 }
 

@@ -2,7 +2,7 @@ import { clamp } from '../domain/math/geometry';
 import { Autopilot } from './Autopilot';
 import type { EventBus } from './EventBus';
 import { IDLE_INTENT, type PlayerIntent } from './PlayerIntent';
-import type { AudioPort, FrameView, InputPort, InputState, ScenePort } from './ports';
+import type { AudioPort, FrameView, InputPort, InputState, MusicTrack, ScenePort } from './ports';
 import type { RunSession } from './RunSession';
 import type { TimeScale } from './TimeScale';
 
@@ -76,26 +76,36 @@ export class GameApp {
     };
   }
 
+  /** Picks the track from the run phase (and the floor theme inside a level). */
   private updateMusic(): void {
     const { session, audio } = this.deps;
+    const alicorn = session.player.hasBuff('alicorn');
     switch (session.phase) {
       case 'menu':
+        audio.setMusic({ track: 'menu', intensity: 0.3, alicorn: false });
+        break;
       case 'story':
-        audio.setMusic('menu', 0.2);
+        audio.setMusic({ track: 'story', intensity: 0.2, alicorn: false });
         break;
       case 'level': {
-        const combo = session.combo.count;
-        audio.setMusic('combat', clamp(combo / 18, 0, 1));
+        const theme = session.world?.theme.id ?? 'lobby';
+        const track: MusicTrack = theme === 'vault' ? 'boss' : theme;
+        const world = session.world;
+        // calm while the floor is being explored, hot with the combo, full blast in alicorn mode
+        const combo = clamp(session.combo.count / 18, 0, 1);
+        const boss = world?.boss ? 1 - world.boss.hp / world.boss.maxHp : 0;
+        const intensity = world?.phase === 'cleared' ? 0.15 : Math.max(combo, boss * 0.8, 0.12);
+        audio.setMusic({ track, intensity, alicorn });
         break;
       }
       case 'casino':
-        audio.setMusic('casino', 0.4);
+        audio.setMusic({ track: 'casino', intensity: 0.5, alicorn: false });
         break;
       case 'gameOver':
-        audio.setMusic('off', 0);
+        audio.setMusic({ track: 'gameOver', intensity: 0, alicorn: false });
         break;
       case 'victory':
-        audio.setMusic('casino', 1);
+        audio.setMusic({ track: 'victory', intensity: 1, alicorn: false });
         break;
     }
   }

@@ -8,6 +8,7 @@ import '@fontsource/oswald/500.css';
 import '@fontsource/oswald/700.css';
 import '@fontsource/special-elite';
 import './presentation/styles.css';
+import './presentation/casino.css';
 
 import { EventBus } from './application/EventBus';
 import { GameApp } from './application/GameApp';

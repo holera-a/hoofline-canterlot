@@ -32,7 +32,7 @@ let uid = 0;
 export function symbolSvg(id: SymbolId): string {
   const n = ++uid;
   const art = ART[id].replace(/\bg([a-z])\b/g, (_m, c: string) => `g${c}${n}`);
-  return `<svg viewBox="0 0 64 64" aria-hidden="true">${art}</svg>`;
+  return `<svg viewBox="0 0 64 64" data-symbol="${id}" aria-hidden="true">${art}</svg>`;
 }
 
 export const SYMBOL_NAMES: Record<SymbolId, string> = {

@@ -9,7 +9,7 @@ import type { EnemyId } from '../domain/content/enemies';
 import type { LevelKind } from '../domain/content/levels';
 import type { WeaponId } from '../domain/content/weapons';
 import type { Grade } from '../domain/rules/scoring';
-import type { Reels, SpinKind, SpinResult } from '../domain/rules/slotmath';
+import type { Reels, SpinKind, SpinResult, SymbolId } from '../domain/rules/slotmath';
 
 export type RunPhase = 'menu' | 'story' | 'level' | 'casino' | 'gameOver' | 'victory';
 
@@ -64,7 +64,11 @@ export type GameEvent =
   | { type: 'phaseChanged'; phase: RunPhase }
   | { type: 'runEnded'; victory: boolean; score: number; level: number; newHighScore: boolean }
   // ---- casino -------------------------------------------------------------
-  | { type: 'casinoSpin'; reels: Reels; result: SpinResult; cost: number }
+  | { type: 'casinoSpin'; reels: Reels; result: SpinResult; cost: number; held: readonly boolean[] }
+  /** The casino view reports each reel stopping (drives the thud sounds and the screen shake). */
+  | { type: 'casinoReelStopped'; index: number; symbol: SymbolId; last: boolean }
+  /** All reels have stopped: the outcome is on the screen. */
+  | { type: 'casinoResult'; kind: SpinKind; tier: number }
   | { type: 'cardPicked'; title: string; tier: number };
 
 export type EventType = GameEvent['type'];
