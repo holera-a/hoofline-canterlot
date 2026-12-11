@@ -1,135 +1,165 @@
-# Game Design Document — *Hoofline Canterlot*
+# Game Design Document — *Hoofline Canterlot: Lucky Streak*
 
-> **One-line pitch:** *Hotline Miami* meets a Vegas casino, set in the *My Little Pony* universe.
-> Clear neon-soaked casino floors in fast, one-more-try top-down combat, then gamble your hard-earned
-> **bits** on a slot machine that decides which upgrades you get.
+> **One-line pitch:** *Hotline Miami* in a Vegas casino run by Discord, starring ponies.
+> Clear neon buildings room by room, and **every kill pulls the lever** of a live slot machine
+> that decides which power-ups you get.
 
 ## 1. Design pillars
 
 | Pillar | What it means in practice |
 |---|---|
-| **Fast & lethal** | Small arenas, instant restart, 3 hit points, a dash and a kick. Standing still is death. |
-| **Juicy** | Bloom, chromatic aberration, screen shake, hit-stop, slow-motion finishers, particles, a synth soundtrack that reacts to your combo. |
-| **Risk = reward** | Bits are both your score currency and the "bet" for re-spinning the slot machine. Greed has a price. |
-| **Readable chaos** | Enemies telegraph attacks (flash + sound) before they hurt you. You die because of a mistake, not because of the game. |
-| **Pony-flavoured lore** | Every enemy, weapon and upgrade is a wink at the show (see [LORE.md](LORE.md)). |
+| **Fast & lethal** | Top-down, 3 apples of health, a dash and a kick. Standing still is death; restart is one key. |
+| **Hotline Miami structure** | You clear *buildings* room by room. Enemies guard rooms, patrol and are **alerted by sight or noise** — every gunshot wakes the neighbours. You only see enemies you have line of sight to. |
+| **Juicy** | Bloom, chromatic aberration, screen shake, hit-stop, slow-motion finishers, particles, a synth soundtrack that follows your combo. |
+| **Risk = reward** | Bits are score *and* the stake for casino re-spins and the **buy-in** that revives you. Greed has a price. |
+| **A hook that shows itself** | The Lucky Streak reels (see §3) are visible, understandable in seconds and different every time — ideal for a demo. |
+| **Pony lore** | Every enemy, weapon and upgrade is a wink at the show ([LORE.md](LORE.md)). |
 
 ## 2. Core loop
 
-```
- ┌──────────────┐   clear all waves   ┌────────────────┐   pick 1 of 3    ┌──────────────┐
- │  FLOOR FIGHT │ ──────────────────► │  CASINO (SLOT) │ ───────────────► │  NEXT FLOOR  │
- │  (2-6 waves) │                     │  spin / re-spin │   upgrades       │  harder      │
- └──────┬───────┘                     └────────────────┘                  └──────┬───────┘
-        │ die                                                                      │
-        ▼                                                                          │
-   GAME OVER ── press R to retry (instant) ◄──────────────────────────────────────┘
+```mermaid
+flowchart LR
+    A[Level intro] --> B[Clear rooms / complete the activity]
+    B --> C[Level cleared: grade S-D<br/>golden elevator opens]
+    C --> D[Cashier's Cage<br/>free spin → 3 cards → pick 1<br/>optional re-spin for bits]
+    D --> E[Next level]
+    B -- die --> F{BUY IN?}
+    F -- pay bits --> B
+    F -- no --> G[Game over → R = new run]
+    E -- after level 5 --> H[Victory → endless mode]
 ```
 
-A **run** is one attempt. Everything (weapons, upgrades, bits) resets on death — only the
-high score and best floor are saved (browser `localStorage`).
+### The run — 5 levels
 
-## 3. Controls
+| # | Level | Type | What you do | Length (FULL) |
+|---|---|---|---|---|
+| 1 | **Canterlot Lobby** | Clear | ~10 rooms, 3 wings. Drones and a few mages. Teaches doorways, noise and the kick. | ~3 min |
+| 2 | **Slot Hall** | Clear | ~12 rooms, 3 wings. Mages, first timberwolves, lots of cover (slot cabinets). | ~4 min |
+| 3 | *Random per run:* **Pinkie's Party Room** *or* **Roulette Pit** | Activity | see §4 | ~3-4 min |
+| 4 | **High Rollers' Lounge** | Clear | ~14 rooms, 4 wings. Wolves and mages in crossfires. | ~5 min |
+| 5 | **Discord's Vault** | Boss | 3 phases, 360 HP. Killing him wins the run. | ~4-5 min |
+
+After level 5 the **victory** screen offers **endless mode**: levels repeat with more enemy health and bigger budgets.
+
+**Two run modes** use the exact same code and differ only in the level sizes:
+
+* **FULL RUN** — the real game, 3-5 minutes per level (~20-25 min per run).
+* **QUICK RUN** — rooms, enemies and rounds scaled to ~35 %, ~7 minutes in total; made for demos and the defence.
+
+### Fairness on long levels: wings, checkpoints, buy-in
+
+A clear level is divided into **wings** (groups of rooms) separated by locked **VIP doors**.
+Clearing a wing opens the next VIP door and moves the **checkpoint**. When you die you may
+**BUY IN**: pay bits (50, 90, 162 … ×1.8 each time) to respawn at the checkpoint with full health.
+Otherwise the run is over (high score is saved; `R` starts a new run instantly).
+
+## 3. The hook — LUCKY STREAK (live reels)
+
+Every kill spins three reels in the HUD (bottom right). Symbols are the six slot symbols below.
+
+| Reels | Effect |
+|---|---|
+| no match | nothing — but the reels keep your eyes glued |
+| **pair** | **Warm Streak** — +25 % fire rate for 3 s |
+| 🍎🍎🍎 | heal 1 apple + 1 shield charge |
+| 🐴🐴🐴 | **Horseshoe Fury** — ×2 damage, pierce and ricochet, 7 s |
+| 🌈🌈🌈 | **Rainboom** — rapid fire, fast hooves, free dashes, 7 s |
+| 💎💎💎 | **Bit storm** — a shower of bits |
+| ⭐⭐⭐ | **Cutie Mark Crisis** — every shot is a 3-bullet fan, 7 s |
+| 👑👑👑 | **ALICORN MODE** — invincible, ×2.5 damage, 8 s, rainbow halo |
+
+Crowns are wild. Combos make kills come faster, so the reels spin more often — the hook feeds the core loop.
+
+## 4. Special levels (activities)
+
+Each is a `LevelMode` strategy (`application/modes/`), so a new activity is one new class.
+
+* **Pinkie's Party Room — shooting gallery.** 3 rounds of 60 s in a big party hall. Harmless **piñatas**
+  bounce around; **golden piñatas** are fast and pay big. From round 2 changeling "gate-crashers" join.
+  Every popped piñata drops bits *and pulls the Lucky Streak lever*. Each round is denser.
+* **Roulette Pit — survival bet.** 12 spins in a round hall with three bet pads: **Red / Black / Green**.
+  Before each spin stand on a pad. The ball lands on one pad: the other two **explode** (telegraphed),
+  the winning pad is safe and pays bits (green pays more). Changelings keep attacking; the spin interval shrinks.
+* **Discord's Vault — boss.** Discord, Spirit of Chaos (360 HP). Stage 1: chocolate-rain bombs and summons;
+  stage 2: bolt rings and spirals; stage 3 (below 33 % HP): faster, more summoned mages, combined patterns.
+
+## 5. Controls
 
 | Input | Action |
 |---|---|
 | `W A S D` | Move |
-| Mouse | Aim |
-| Left mouse button (hold) | Fire current weapon |
-| `Space` / `Shift` | **Dash** (short invulnerability, leaves a rainbow trail) |
-| Right mouse button / `E` | **Buck** — melee kick: big damage + knock-back, reflects enemy bolts |
-| `1`–`5` / mouse wheel / `Q` | Switch weapon (`Q` = swap to previously used weapon) |
-| `R` | Restart the run |
-| `P` / `Esc` | Pause |
-| `M` | Mute / unmute |
+| Mouse | Aim (camera leans toward the cursor) |
+| Left mouse button (hold) | Fire |
+| `Space` / `Shift` | **Dash** (0.18 s, brief invulnerability, rainbow trail) |
+| Right mouse button / `E` | **Kick** — 120° cone, knock-back, reflects enemy bolts |
+| `1`–`5` / wheel / `Q` | Weapon slots / cycle / swap to previous |
+| `R` | Restart the run · `P`/`Esc` pause · `M` mute · `Enter` confirm menus |
 
-## 4. Player
+## 6. Weapons
 
-* **Health:** 3 apples (hearts). After a hit: 1 s of invulnerability, combo is broken.
-* **Dash:** 7 units in ~0.18 s, 0.25 s invulnerable, 1.2 s cooldown.
-* **Buck (kick):** 0.7 s cooldown, 120° cone, damage 3, reflects hostile bolts.
-* **Shield charges** (from upgrades) absorb a hit before health is lost and refill every floor.
-* Everything else is a **modifier** (`player.mods`): damage, fire rate, move speed, crit chance,
-  pierce, ricochet, magnet radius, bits multiplier, combo timer, dash cooldown…
+Data in `domain/content/weapons.ts`. Each level gives +20 % damage and +10 % fire rate.
 
-## 5. Weapons
-
-Weapons are data (see `src/data/weapons.js`). Each has a level (starts at 1); every level gives
-+20 % damage and +10 % fire rate. Unlock them through the slot machine (`Cutie Mark Crate`).
-
-| # | Weapon | Role | Notes |
-|---|---|---|---|
-| 1 | **Horn Bolt** | Starter, all-round | Reliable, accurate, cyan magic. |
-| 2 | **Applebuck Scattershot** | Close-range burst | 8 pellets, strong knock-back, heavy recoil. |
-| 3 | **Sonic Rainboom SMG** | Sustained DPS | 13 shots/s, rainbow bullets, spreads wide. |
-| 4 | **Party Cannon** | Crowd control | Slow shell, big explosion, confetti shrapnel. |
-| 5 | **Lucky Horseshoe** | Skill weapon | Pierces everything, ricochets off walls 4×. |
-
-## 6. Enemies
-
-| Enemy | HP | Behaviour | Telegraph |
-|---|---|---|---|
-| **Changeling Drone** | 1 | Rushes you, buzzing wings. Finds a path around obstacles (BFS flow field). | none — they are fodder, they come in swarms |
-| **Changeling Mage** | 2 | Keeps distance, fires 3-bolt bursts of green magic. | horn glows before firing |
-| **Timberwolf** | 4 | Winds up, then charges in a straight line; rests afterwards. | eyes flash + growl, then a charge line |
-| **Discord** *(boss, planned)* | — | Chaos croupier: rearranges the room, rains bombs. | see ROADMAP |
-
-Waves per floor: `min(2 + floor/2 + 1, 6)`. Wave budget: `5 + 3·floor + 3·waveIndex` points,
-spent on enemies by cost (drone 1, mage 2, wolf 3). New enemy types unlock on later floors/waves.
-
-## 7. Scoring & combo
-
-* Each kill raises the **combo**; every 3 kills the multiplier goes up (cap ×10).
-* The combo timer is 2.6 s (+ upgrades); being hit breaks it.
-* Floor grade **S/A/B/C/D** is computed from time, best combo and damage taken (`gradeFloor`).
-* **Bits** (the in-universe currency) drop from enemies. They are the "casino chips" for re-spins.
-
-## 8. The casino (slot machine)
-
-After every floor the player rides the golden elevator to the **Cashier's Cage**.
-
-1. First spin is **free**. Three reels stop on symbols.
-2. The result decides the **tier** of upgrades offered:
-
-| Result | Tier | Cards offered |
+| # | Weapon | Role |
 |---|---|---|
-| 3 different symbols | **Common** (1) | one card per reel category |
-| a pair | **Rare** (2) | pair category ×2 + the odd one out |
-| three of a kind | **Epic** (3) | 3 cards from that category |
-| 👑 wild crowns count as any symbol | | |
-| 👑👑👑 | **Legendary** (4) | 3 epic cards from different categories **+150 bits** |
+| 1 | **Horn Bolt** | Starter, accurate, cyan magic |
+| 2 | **Applebuck Scattershot** | 8 pellets, heavy knock-back, loud |
+| 3 | **Sonic Rainboom SMG** | 13 shots/s, rainbow bullets |
+| 4 | **Party Cannon** | Slow shell, big explosion (also loud!) |
+| 5 | **Lucky Horseshoe** | Pierces everything, ricochets 4× |
 
-3. The player may **spin again** for bits (15, 24, 38, 61 … grows ×1.6 every spin) — gambling for a better tier.
-   The old cards are discarded! (That is the whole tension.)
-4. Pick **one** card, take the elevator, repeat.
+Weapons 2-5 are unlocked in the casino (⭐ cards).
+
+## 7. Enemies
+
+| Enemy | HP | Behaviour |
+|---|---|---|
+| **Changeling Drone** | 1 | Rushes you around obstacles (BFS flow field) |
+| **Changeling Mage** | 2 | Keeps distance, fires 3-bolt bursts; horn glows first |
+| **Timberwolf** | 4 | Winds up (eyes flash), then charges in a straight line, rests |
+| **Party Piñata / Golden Piñata** | 1 / 2 | Harmless; wander and bounce; bits + a lever pull when popped |
+| **Discord** | 360 | Boss, see §4 |
+
+All enemies have an **awareness state**: *idle* (stands guard), *patrol* (walks a route) or *alerted* (hunts you).
+Sight range is 15 units; noise radii: shot 15, kick 9, explosion 20, nearby death 8 (walls halve it).
+
+## 8. Scoring & combo
+
+* Each kill raises the **combo**; every 3 kills the multiplier grows (×10 cap). Window: 2.6 s; getting hit breaks it.
+* Level **grade S–D** from time, best combo and hits taken.
+
+## 9. The casino (Cashier's Cage)
+
+1. The first spin is **free**. Result → tier: *no match* common · *pair* rare · *three of a kind* epic · *👑👑👑* legendary (+150 bits).
+2. Three **upgrade cards** are offered (one per reel category). Pick one — it is permanent for the run.
+3. Optionally **re-spin** for bits (15, 24, 38, 61 … ×1.6) to gamble for a better tier. The current cards are lost.
 
 | Symbol | Category | Example upgrades |
 |---|---|---|
-| 🍎 Apple | Vitality | heal, +max health, shield charges |
-| 🐴 Horseshoe | Damage | +damage, pierce, ricochet, crit |
-| 🌈 Rainbow | Speed | fire rate, move speed, dash cooldown |
-| 💎 Gem | Luck | bit magnet, +bits, combo timer, instant payout |
-| ⭐ Star | Weapons | unlock weapon, tune current, mastery |
-| 👑 Crown | **Wild** (Alicorn) | counts as any symbol |
+| 🍎 Apple | Vitality | Fresh Apple (heal), Hearty Hooves (+max HP), Zap Apple Jam Shield |
+| 🐴 Horseshoe | Damage | Lucky Horseshoes, Piercing Gaze, Bounce House, Trixie's Trick Shot (crit) |
+| 🌈 Rainbow | Speed | Rainbow Reload, Swift Hooves, Sonic Rainboom (dash cooldown) |
+| 💎 Gem | Luck | Gem Magnet, Bit Mine, Combo Keeper, Instant Payout |
+| ⭐ Star | Weapons | Cutie Mark Crate (new weapon), Weapon Tuning, Cutie Mark Mastery |
+| 👑 Crown | Wild | counts as any symbol |
 
-On the **first** visit star symbols are 3× more likely so the player gets a second weapon early.
+On the first visit stars are 3× more likely, so the player gets a second weapon early.
 
-## 9. Presentation
+## 10. Presentation
 
-* **Camera:** perspective camera looking down at ~65°, smoothly following the player and leaning toward the cursor.
-* **Look:** dark purple casino, emissive neon edges, glowing bullets, low-poly "voxel" ponies.
-* **Post-processing:** bloom, chromatic aberration, scan-lines, vignette, subtle colour wobble when the combo is high.
-* **Audio:** 100 % synthesized with the Web Audio API (no audio files): weapon sounds, coin jingles,
-  slot ticks and a four-chord synthwave loop whose intensity follows the combo.
-* **No external art assets** — every model, texture, icon and sound is generated by code.
-  That keeps the repository tiny and the licensing simple.
+* **Camera:** perspective, ~80° down (almost top-down), follows the player and leans toward the cursor.
+* **Look:** dark neon casino, glowing wall tops, voxel ponies, additive glow for bullets; bloom + chromatic aberration + scan-lines + vignette + colour wobble when the combo is high.
+* **Audio:** 100 % synthesized with Web Audio; a four-chord synthwave loop whose intensity follows the combo.
+* **No external assets** — models, textures, icons (SVG) and sound are generated by code.
 
-## 10. Balancing cheat-sheet
+## 11. Balancing cheat-sheet
 
 | Knob | Where |
 |---|---|
-| Weapon numbers | `src/data/weapons.js` |
-| Enemy stats & wave budget | `src/data/enemies.js` |
-| Upgrade values per tier | `src/data/upgrades.js` |
-| Symbol odds & spin price | `src/logic/slotmath.js` |
-| Combo window / multiplier | `src/logic/scoring.js` |
+| Weapon numbers | `src/domain/content/weapons.ts` |
+| Enemy stats | `src/domain/content/enemies.ts` |
+| Level sizes, budgets, quick scale | `src/domain/content/levels.ts` |
+| Upgrade values per tier | `src/domain/content/upgrades.ts` |
+| Live-reel buffs | `src/domain/content/buffs.ts` |
+| Symbol odds & spin price | `src/domain/rules/slotmath.ts` |
+| Buy-in price | `src/domain/rules/buyIn.ts` |
+| Combo window / multiplier | `src/domain/rules/scoring.ts` |

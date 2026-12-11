@@ -28,20 +28,24 @@ that was funny).
 touring stage magician ("The Great and Powerful" was taken, so she became "The Decently
 Competent"). She lost her entire savings, and her little sister's *cutie mark savings jar*, at
 the Canterlot Casino. She comes back with a **horn, a few borrowed weapons and a plan**:
-fight floor by floor to the vault and take back what belongs to ponies.
+fight level by level to the vault and take back what belongs to ponies.
 
 *(Planned: choose your race — **Unicorn** (stronger magic), **Pegasus** (longer dash),
 **Earth pony** (extra health) — see ROADMAP.)*
 
-## The floors
+## The levels
 
-| # | Floor | Mood | References |
-|---|---|---|---|
-| 1 | **Canterlot Lobby** | Magenta/cyan neon, grand staircase carpets | Canterlot, the Grand Galloping Gala |
-| 2 | **Slot Hall** | Gold/pink lights, rows of cabinets | Applejack's "Sweet Apple Acres" cider machines, Pinkie's party slot |
-| 3 | **High Rollers' Lounge** | Emerald/violet, quiet and menacing | Rarity's gem lounge, Zap Apple Jam |
-| 4 | **Discord's Vault** | Orange/ice-blue chaos | Discord's chocolate-rain, cotton-candy clouds, a statue that is not a statue |
-| 5+ | Endless mode | The floors repeat, wilder every time | — |
+| # | Level | Type | Mood | References |
+|---|---|---|---|---|
+| 1 | **Canterlot Lobby** | Clear | Magenta/cyan neon, grand carpets | Canterlot, the Grand Galloping Gala |
+| 2 | **Slot Hall** | Clear | Gold/pink lights, rows of cabinets | Applejack's cider machines, Pinkie's party slot |
+| 3a | **Pinkie's Party Room** | Shooting gallery | Pink/yellow confetti hall | Pinkie Pie, party cannons, piñatas |
+| 3b | **Roulette Pit** | Survival bet | Green felt, red/black pads | Trixie the showmare, games of chance |
+| 4 | **High Rollers' Lounge** | Clear | Emerald/violet, quiet and menacing | Rarity's gem lounge, Zap Apple Jam |
+| 5 | **Discord's Vault** | Boss | Orange/ice-blue chaos | Chocolate rain, cotton-candy clouds, a statue that is not a statue |
+| 6+ | Endless mode | — | The levels repeat, wilder every time | — |
+
+Each *clear* level is a generated building; its **wings** are the lobby, the casino floor and the back offices.
 
 ## Weapons & their jokes
 

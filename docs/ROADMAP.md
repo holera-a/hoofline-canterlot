@@ -2,33 +2,31 @@
 
 Legend: ✅ done · 🚧 in progress · ⬜ planned
 
-## Milestone 0 — Foundation
-- ✅ Repository, Vite + three.js toolchain, unit tests (Vitest)
-- ✅ Pure logic modules: RNG, geometry (ray/box, circle/box), BFS flow field, combo/score, slot maths
-- ✅ Data-driven weapons / enemies / upgrades / floors
-- ✅ Design docs: GAME_DESIGN, LORE
+## Milestone 0 — Foundation ✅
+- ✅ Repository, Vite + strict TypeScript + Vitest
+- ✅ Clean architecture with an automated dependency-rule test
+- ✅ Domain: RNG, geometry, BFS flow field, slot maths, combo/score, content tables
 
-## Milestone 1 — Vertical slice (v0.1)
-- 🚧 Renderer with bloom + custom post effect (aberration, scan-lines, vignette)
-- 🚧 Procedural voxel ponies, changelings, timberwolves
-- 🚧 Player movement, aiming, 5 weapons, switching, dash, kick
-- 🚧 Enemies: drone / mage / wolf, wave director
-- 🚧 Particles, screen shake, hit-stop, slow-motion finisher, floating score text
-- 🚧 HUD + menu + game over
-- 🚧 Slot machine between floors with upgrade cards
-- 🚧 Procedural audio (SFX + reactive music)
+## Milestone 1 — Playable game (v0.1) ✅
+- ✅ BSP building generator with wings, VIP doors and checkpoints
+- ✅ Hotline-Miami awareness: idle / patrol / alerted, sight and noise
+- ✅ Application layer: systems, AI strategies, level-mode strategies, run state machine, buy-in
+- ✅ Levels: Lobby, Slot Hall, Pinkie's Party Room (gallery), Roulette Pit, High Rollers' Lounge, Discord boss
+- ✅ **Lucky Streak** live reels + casino between levels
+- ✅ three.js renderer: neon levels, voxel creatures, bloom + custom shader, pooled particles, line-of-sight hiding
+- ✅ Procedural audio, DOM HUD and screens, attract-mode bot, demo cheat keys, `?seed` / `?level`
+- ✅ Headless bot playthrough tests
 
-## Milestone 2 — Content & polish (v0.2)
-- ⬜ Boss: **Discord, the Chaos Croupier** (every 4th floor)
+## Milestone 2 — Polish & content (v0.2)
+- 🚧 Playtest and balance FULL RUN timing (target: 3-5 min per level for a human)
+- ⬜ Discord stage 3: rearrange the cover
 - ⬜ Reel **HOLD** buttons (pay bits to lock a reel before re-spinning)
-- ⬜ Double-or-nothing "gamble" for bits
-- ⬜ Character select: Unicorn / Pegasus / Earth pony with different passives
-- ⬜ More enemies: Ursa Minor (tank), Windigo (ice), Parasprite swarm
-- ⬜ Weapon 6: *Rarity's Gem Beam* (continuous laser)
+- ⬜ Character select: Unicorn / Pegasus / Earth pony passives
+- ⬜ More enemies: Ursa Minor (tank), Windigo, Parasprites
 - ⬜ Gamepad support
+- ⬜ Mobile / touch controls
 
 ## Milestone 3 — Finish for submission
-- ⬜ Balance pass with playtesters
-- ⬜ Deploy to GitHub Pages
-- ⬜ Final report / presentation slides (screenshots, architecture diagram)
-- ⬜ Code walkthrough comments for the oral defence
+- ⬜ Deploy a playable build (static hosting)
+- ⬜ Final report and slides (screenshots, architecture diagram from `docs/ARCHITECTURE.md`)
+- ⬜ Rehearse the [demo script](DEMO_SCRIPT.md)
