@@ -195,7 +195,7 @@ export class Player {
       return 'shield';
     }
     this.hp -= 1;
-    this.invulnerable = 1.2;
+    this.invulnerable = 0.9;
     return this.hp <= 0 ? 'dead' : 'hurt';
   }
 

@@ -15,6 +15,9 @@ import { LevelSimulation } from './LevelSimulation';
 import type { PlayerIntent } from './PlayerIntent';
 import { EMPTY_SAVE, type SaveData, type SaveRepository } from './ports';
 
+/** Time the elevator doors take to close before the casino (or the story) appears. */
+export const ELEVATOR_CLOSE_TIME = 0.8;
+
 export interface LevelResult {
   index: number;
   seconds: number;
@@ -57,6 +60,8 @@ export class RunSession {
   private activity: 'gallery' | 'roulette' = 'gallery';
   private rng: Rng = createRng(1);
   private deathTimer = 0;
+  /** Seconds since the player stepped into the elevator. */
+  private exitTimer = 0;
   private attractTimer = 0;
   private finalized = false;
 
@@ -168,7 +173,10 @@ export class RunSession {
         this.deathTimer += dt;
         if (this.deathTimer > 1.4) this.enterGameOver();
       } else if (w.phase === 'exited') {
-        this.onLevelExited();
+        // the elevator doors close first (the presentation animates them), then the ride begins
+        if (this.exitTimer === 0) this.bus.emit({ type: 'elevatorEntered' });
+        this.exitTimer += dt;
+        if (this.exitTimer >= ELEVATOR_CLOSE_TIME) this.onLevelExited();
       }
     }
   }
@@ -265,6 +273,7 @@ export class RunSession {
     if (this.levelIndex > 1 && !this.attract) this.player.heal(1);
     this.attractTimer = 0;
     this.deathTimer = 0;
+    this.exitTimer = 0;
     this.sim = new LevelSimulation(spec, level, this.player, this.combo, createRng(this.seed * 31 + this.levelIndex), this.bus, {
       godMode: this.attract || this.demoGod,
     });

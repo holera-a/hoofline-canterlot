@@ -124,7 +124,7 @@ export const TRACKS: Readonly<Record<Exclude<MusicTrack, 'off'>, TrackDef>> = {
     bpm: 128, swing: 0, root: 38, drive: 3.2, // D minor
     chords: [min(0), tri(-2, 4), tri(-9, 4), tri(-5, 4)], // Dm Bb F C
     altChords: [tri(-2, 4), tri(-5, 4), min(0), tri(-5, 4)],
-    form: ['A', 'B', 'A', 'build', 'drop', 'drop', 'break', 'build', 'drop'],
+    form: ['A', 'B', 'build', 'drop', 'drop', 'B', 'build', 'drop'],
     kick: FOUR, snare: '....X.......X...', hat: '..x...x...x...x.', open: '......x.......x.',
     bass: 'xxoxxxoxxxoxxo5o', bassWave: 'sawtooth', bassCut: 900,
     arp: [0, 2, 1, 3, 2, 1, 0, 3], arpRate: 1, arpWave: 'square',
@@ -136,7 +136,7 @@ export const TRACKS: Readonly<Record<Exclude<MusicTrack, 'off'>, TrackDef>> = {
     bpm: 130, swing: 0.16, root: 43, drive: 2.8, // G minor
     chords: [min(0), min(5), tri(3, 4), dom(2)],
     altChords: [tri(-4, 4), tri(-2, 4), min(0), dom(2)],
-    form: ['A', 'B', 'build', 'drop', 'A', 'B', 'break', 'build', 'drop'],
+    form: ['A', 'B', 'build', 'drop', 'B', 'drop', 'build', 'drop'],
     kick: FOUR, snare: '....x.......x...', clap: '....x.......x..x', hat: 'xxx.xxx.xxx.xxx.', open: '..x...x...x...x.',
     bass: 'xx5xoxx5xx5xoxx3', bassWave: 'sawtooth', bassCut: 1000,
     arp: [3, 1, 2, 0], arpRate: 1, arpWave: 'square',
@@ -159,7 +159,7 @@ export const TRACKS: Readonly<Record<Exclude<MusicTrack, 'off'>, TrackDef>> = {
     bpm: 126, swing: 0, root: 40, drive: 2.8, // E minor
     chords: [min(0), min(5), dom(-1 + 12), min(0)],
     altChords: [tri(-4, 4), min(5), dom(-1 + 12), min(0)],
-    form: ['A', 'B', 'A', 'build', 'drop', 'break', 'drop'],
+    form: ['A', 'B', 'build', 'drop', 'B', 'build', 'drop'],
     kick: 'x..x..x.x..x..x.', snare: '....x.......x.x.', hat: 'x.x.x.x.x.x.x.x.', clap: '............x...',
     bass: 'xx.5xxo.xx.5xxox', bassWave: 'sawtooth', bassCut: 950,
     arp: [2, 1, 0, 1, 3, 2, 1, 2], arpRate: 2, arpWave: 'triangle',
@@ -171,7 +171,7 @@ export const TRACKS: Readonly<Record<Exclude<MusicTrack, 'off'>, TrackDef>> = {
     bpm: 134, swing: 0.08, root: 36, drive: 3.6, // C minor
     chords: [min(0), min(0), tri(8, 4), tri(7, 4)],
     altChords: [min(5), tri(3, 4), tri(8, 4), tri(7, 4)],
-    form: ['A', 'B', 'build', 'drop', 'break', 'build', 'drop', 'drop'],
+    form: ['A', 'B', 'build', 'drop', 'drop', 'build', 'drop', 'drop'],
     kick: 'x..x..x...x..x..', snare: '....x.......x...', hat: 'x.xxx.xxx.xxx.xx', open: '......x.......x.',
     bass: 'xxxoxxxoxxxoxx5o', bassWave: 'sawtooth', bassCut: 700,
     arp: [0, 3, 1, 3, 2, 3, 1, 3], arpRate: 1, arpWave: 'sawtooth',
@@ -183,7 +183,7 @@ export const TRACKS: Readonly<Record<Exclude<MusicTrack, 'off'>, TrackDef>> = {
     bpm: 150, swing: 0, root: 40, drive: 4, // E phrygian
     chords: [min(0), tri(1, 4), min(0), tri(-2, 4)],
     altChords: [tri(1, 4), tri(3, 4), min(5), tri(1, 4)],
-    form: ['build', 'drop', 'drop', 'B', 'build', 'drop', 'break', 'drop'],
+    form: ['build', 'drop', 'drop', 'B', 'build', 'drop', 'drop'],
     kick: 'x...x...x...x.x.', snare: '....X.......X...', hat: 'xxxxxxxxxxxxxxxx', open: '..x...x...x...x.', clap: '....x.......x...',
     bass: 'xxxoxxxoxxxoxx5o', bassWave: 'sawtooth', bassCut: 900,
     arp: [0, 1, 2, 3, 4, 3, 2, 1], arpRate: 1, arpWave: 'sawtooth',

@@ -118,6 +118,8 @@ export const EN_UI: Readonly<Record<string, string>> = {
   'casino.bonusPoor': '{price} bits - not enough &middot; one more spin, keep your upgrade',
   'casino.leave': 'Take the elevator',
   'casino.wild': 'WILD',
+  'lift.home': 'PONYVILLE',
+  'casino.signPlain': "CASHIER'S CAGE",
   'casino.fromReel': 'Reel {n}',
   'casino.fromWild': 'Reel {n} · wild',
   'result.mixed': 'NO MATCH',

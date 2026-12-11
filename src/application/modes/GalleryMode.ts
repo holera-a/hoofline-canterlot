@@ -81,7 +81,8 @@ export class GalleryMode implements LevelMode {
     const { world, combat } = this.s;
     // leftover piñatas vanish without rewards
     for (const e of world.enemies) if (PINATAS.has(e.def.id)) e.hp = 0;
-    combat.dropBits(world.player.pos.x, world.player.pos.z, this.popped * 2);
+    // a small round bonus (popping is its own reward: score and Lucky Streak pulls)
+    combat.dropBits(world.player.pos.x, world.player.pos.z, Math.round(this.popped * 0.3));
     if (this.round >= this.total) this.complete = true;
     else this.intermission = 3.5;
   }

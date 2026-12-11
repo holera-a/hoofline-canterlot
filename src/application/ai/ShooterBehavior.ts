@@ -29,10 +29,13 @@ export class ShooterBehavior implements EnemyBehavior {
         ctx.steer(e, 0, 0, 0, dt);
         e.phaseTime -= dt;
         if (e.phaseTime <= 0) {
-          const angle = Math.atan2(p.pos.z - e.pos.z, p.pos.x - e.pos.x);
-          ctx.combat.spawnEnemyBolt(e.pos.x + e.facing.x, e.pos.z + e.facing.z, angle, cfg.bulletSpeed * ctx.speedScale);
+          // lead the target: aim where the player will be when the bolt arrives (most of the way)
+          const speed = cfg.bulletSpeed * ctx.speedScale;
+          const t = dist(e.pos.x, e.pos.z, p.pos.x, p.pos.z) / speed;
+          const angle = Math.atan2(p.pos.z + p.vel.z * t * 0.7 - e.pos.z, p.pos.x + p.vel.x * t * 0.7 - e.pos.x);
+          ctx.combat.spawnEnemyBolt(e.pos.x + e.facing.x, e.pos.z + e.facing.z, angle, speed);
           e.counter -= 1;
-          e.phaseTime = 0.14;
+          e.phaseTime = 0.11;
           if (e.counter <= 0) {
             e.setPhase('move');
             e.timer = cfg.fireEvery * ctx.rng.range(0.8, 1.25);
@@ -60,7 +63,7 @@ export class ShooterBehavior implements EnemyBehavior {
 
         e.timer -= dt;
         if (e.timer <= 0 && los && d < cfg.keepMax + 4) {
-          e.setPhase('aim', 0.55);
+          e.setPhase('aim', 0.42);
           ctx.bus.emit({ type: 'telegraph', kind: 'aim', x: e.pos.x, z: e.pos.z });
         }
       }

@@ -20,7 +20,7 @@ export type GameEvent =
   // ---- combat -------------------------------------------------------------
   | { type: 'shot'; weapon: WeaponId; x: number; z: number; angle: number }
   | { type: 'enemyShot'; x: number; z: number }
-  | { type: 'impact'; x: number; z: number; color: number; wall: boolean }
+  | { type: 'impact'; x: number; z: number; color: number; wall: boolean; /** A guard's shield stopped the bolt. */ shield?: boolean }
   | { type: 'explosion'; x: number; z: number; radius: number; color: number; hostile: boolean }
   | { type: 'enemyHit'; enemy: EnemyId; x: number; z: number; dirX: number; dirZ: number; damage: number; crit: boolean; killed: boolean }
   | {
@@ -66,6 +66,8 @@ export type GameEvent =
       type: 'levelCleared'; index: number; seconds: number; grade: Grade; bestCombo: number;
       damageTaken: number; kills: number;
     }
+  /** The player stepped into the golden elevator: the doors close, the casino comes next. */
+  | { type: 'elevatorEntered' }
   | { type: 'phaseChanged'; phase: RunPhase }
   | { type: 'runEnded'; victory: boolean; score: number; level: number; newHighScore: boolean }
   // ---- casino -------------------------------------------------------------

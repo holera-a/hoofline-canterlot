@@ -4,6 +4,7 @@ import { Texts } from './texts';
 import type { RunSession } from '../application/RunSession';
 import { CasinoView } from './CasinoView';
 import { Crosshair } from './Crosshair';
+import { ElevatorTransition } from './ElevatorTransition';
 import { h } from './dom';
 import { Hud } from './Hud';
 import { StoryView } from './StoryView';
@@ -17,13 +18,21 @@ export class Ui implements FrameView {
   private readonly story: StoryView;
   private readonly overlay: HTMLElement;
   private readonly crosshair: Crosshair;
+  private readonly lift: ElevatorTransition;
 
   constructor(container: HTMLElement, bus: EventBus, private readonly session: RunSession, scene: ScenePort, audio: AudioPort, launch: LaunchOptions, translator: Translator) {
     this.overlay = h('div', 'ui-root', '', container);
     const tx = new Texts(translator);
     this.hud = new Hud(this.overlay, bus, scene, tx);
     this.screens = new Screens(this.overlay, bus, session, audio, launch, tx);
-    this.casino = new CasinoView(this.overlay, session, audio, tx);
+    this.lift = new ElevatorTransition(this.overlay, audio, tx);
+    this.casino = new CasinoView(this.overlay, session, audio, tx, this.lift);
+    // the golden elevator: doors close when the player steps in, open on the next scene
+    bus.on('elevatorEntered', () => this.lift.close());
+    bus.on('phaseChanged', (e) => {
+      if (e.phase === 'casino') this.lift.arrive(translator.t('casino.signPlain'));
+      else if (e.phase === 'story' || e.phase === 'victory') this.lift.arrive(translator.t('lift.home'));
+    });
     this.story = new StoryView(this.overlay, session, audio, tx);
     this.crosshair = new Crosshair(this.overlay, bus, session);
   }

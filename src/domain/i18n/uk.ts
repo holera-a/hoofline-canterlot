@@ -116,6 +116,8 @@ export const UK: Readonly<Record<string, string>> = {
   'casino.bonusPoor': '{price} {price|біт|біти|бітів} — не вистачає &middot; ще один оберт, покращення лишається',
   'casino.leave': 'Сісти в ліфт',
   'casino.wild': 'ДЖОКЕР',
+  'lift.home': 'ПОНІВІЛЬ',
+  'casino.signPlain': 'КАСА',
   'casino.fromReel': 'Барабан {n}',
   'casino.fromWild': 'Барабан {n} · джокер',
   'result.mixed': 'НЕ ЗБІГЛОСЯ',

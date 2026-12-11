@@ -36,7 +36,7 @@ export class CombatService {
       const f = enemy.facing;
       if (opts.dirX * f.x + opts.dirZ * f.z < -0.35) {
         amount *= ai.block;
-        this.bus.emit({ type: 'impact', x: enemy.pos.x + f.x * 1.1, z: enemy.pos.z + f.z * 1.1, color: 0xffe08a, wall: false });
+        this.bus.emit({ type: 'impact', x: enemy.pos.x + f.x * 1.1, z: enemy.pos.z + f.z * 1.1, color: 0xffe08a, wall: false, shield: true });
       }
     }
     enemy.hp -= amount;

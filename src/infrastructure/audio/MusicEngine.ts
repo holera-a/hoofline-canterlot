@@ -12,6 +12,9 @@ function driveCurve(drive: number): Float32Array<ArrayBuffer> {
 
 const midi = (n: number): number => 440 * 2 ** ((n - 69) / 12);
 
+/** Acid riff over one bar (chord-tone index, 4+ = an octave up, -1 = rest). */
+const ACID = [0, 0, 4, 0, 1, -1, 0, 6, 0, 2, 0, 4, 3, 0, 5, 1];
+
 /** Which layers a section uses before the intensity adds its own. */
 const SECTION_LAYERS: Readonly<Record<Section, { kick: boolean; snare: boolean; bass: boolean; arp: boolean; lead: boolean; stab: boolean; open: boolean }>> = {
   intro: { kick: true, snare: false, bass: true, arp: false, lead: false, stab: false, open: false },
@@ -148,7 +151,8 @@ export class MusicEngine {
         this.nextTime = ctx.currentTime + 0.05;
         return;
       }
-      const tempo = this.def.bpm * (this.wanted.alicorn ? 1.06 : 1);
+      // the tempo leans forward as the combo grows: the fight pulls the player along
+      const tempo = this.def.bpm * (this.wanted.alicorn ? 1.07 : 1 + Math.max(0, this.heat - 0.3) * 0.05);
       const stepLen = 60 / tempo / 4;
       this.playStep(this.def, this.nextTime, stepLen);
       this.nextTime += stepLen;
@@ -282,6 +286,22 @@ export class MusicEngine {
       }
     }
 
+    // ---- acid line: a squelchy 16th-note riff that hypnotises (combat themes, gets wilder with the combo)
+    if (this.isCombat() && !preDrop && section !== 'intro' && (section !== 'break' || k > 0.6) && k > 0.3) {
+      const step = ACID[s16]!;
+      if (step >= 0) {
+        const accent = s16 % 4 === 0 || s16 === 7 || s16 === 14;
+        const n = toneAt(step % 4) - 12 + (step >= 4 ? 12 : 0);
+        this.acid(when, midi(n), stepLen * 0.85, 400 + k * k * 3600 + (accent ? 1400 : 0), accent ? 0.06 : 0.04);
+      }
+    }
+
+    // ---- ride: constant 16th shimmer once the fight is on
+    if (this.isCombat() && !calm && !preDrop && k > 0.45 && section !== 'break') this.hat(when, s16 % 4 === 2 ? 0.07 : 0.035, false);
+
+    // ---- danger: a heartbeat under everything when only one apple is left
+    if (this.wanted.danger && (s16 === 0 || s16 === 3 || s16 === 8 || s16 === 11)) this.tom(when, s16 % 8 === 0 ? 62 : 54, 0.5);
+
     // ---- alicorn mode: a rainbow sparkle of 32nd notes two octaves up
     if (this.wanted.alicorn) {
       for (let h = 0; h < 2; h++) {
@@ -296,6 +316,18 @@ export class MusicEngine {
   }
 
   // ----------------------------------------------------------------- instruments
+  /** 303-style acid note: a resonant low-pass that snaps shut, through the distorted lead bus. */
+  private acid(when: number, freq: number, dur: number, cutoff: number, vol: number): void {
+    const f = this.ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.Q.value = 16;
+    f.frequency.setValueAtTime(Math.min(12000, cutoff), when);
+    f.frequency.exponentialRampToValueAtTime(Math.max(120, cutoff * 0.15), when + dur);
+    const g = this.env(when, 0.003, vol, dur, this.leadBus);
+    f.connect(g);
+    this.osc('sawtooth', freq, when, dur, f);
+  }
+
   private env(when: number, attack: number, peak: number, dur: number, target: AudioNode): GainNode {
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(0.0001, when);
@@ -331,8 +363,8 @@ export class MusicEngine {
     const click = this.env(when, 0.001, vol * 0.5, 0.025, this.kickBus);
     this.osc('square', 1400, when, 0.025, click);
     // side-chain: everything melodic ducks under the kick and swells back
-    this.duck.gain.setValueAtTime(0.25, when);
-    this.duck.gain.setTargetAtTime(1, when + 0.03, 0.07);
+    this.duck.gain.setValueAtTime(this.isCombat() ? 0.12 : 0.25, when);
+    this.duck.gain.setTargetAtTime(1, when + 0.03, 0.075);
   }
 
   private snare(when: number, vol: number): void {

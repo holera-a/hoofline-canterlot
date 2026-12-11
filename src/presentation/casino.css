@@ -170,3 +170,51 @@
 .cab-wild svg { width: calc(var(--reel) * 0.22); height: calc(var(--reel) * 0.22); }
 .cz-face .card-from { position: absolute; bottom: 0.9em; left: 0; right: 0; justify-content: center; display: flex; align-items: center; gap: 0.3em; font-weight: 700; font-size: 0.72em; letter-spacing: 0.12em; color: #6a5a40; text-transform: uppercase; }
 .cz-face .card-from svg { width: 1.6em; height: 1.6em; }
+
+/* ==========================================================================
+   The golden elevator transition (level <-> Cashier's Cage)
+   ========================================================================== */
+.lift { position: absolute; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; visibility: hidden; }
+.lift:not(.idle) { visibility: visible; pointer-events: auto; }
+.lift-door { position: absolute; top: 0; bottom: 0; width: 50.5%; display: grid; grid-template-rows: 1fr 2.2fr 1fr; gap: 2.2vh; padding: 4vh 3vw;
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.08) 0 2px, transparent 2px 9px),
+    linear-gradient(90deg, #6e4f1c, #d9b45e 22%, #f6dc8e 48%, #c79a3a 72%, #6e4f1c);
+  box-shadow: inset 0 0 0 3px #3a2808, inset 0 0 0 9px #b38a35, inset 0 0 60px rgba(0, 0, 0, 0.55);
+  transition: transform 0.76s cubic-bezier(0.7, 0, 0.25, 1.08); }
+.lift-door.l { left: 0; transform: translateX(-101%); }
+.lift-door.r { right: 0; transform: translateX(101%); }
+.lift.closing .lift-door, .lift.closed .lift-door, .lift.riding .lift-door { transform: none; }
+.lift.opening .lift-door { transition-duration: 0.9s; transition-timing-function: cubic-bezier(0.6, 0, 0.2, 1); }
+.lift-panel { border: 3px solid #3a2808; box-shadow: inset 0 0 0 4px rgba(255, 240, 190, 0.35), inset 0 0 30px rgba(60, 35, 5, 0.5); }
+/* Art Deco sunburst in the middle panel of each leaf, rising from the seam */
+.lift-panel.mid { position: relative; overflow: hidden;
+  background: repeating-conic-gradient(from -90deg at var(--sx, 100%) 100%, rgba(58, 40, 8, 0.55) 0 3deg, transparent 3deg 12deg); }
+.lift-door.r .lift-panel.mid { --sx: 0%; }
+.lift-panel.mid i { position: absolute; left: 50%; top: 50%; width: 38%; aspect-ratio: 1; transform: translate(-50%, -50%) rotate(45deg); border: 3px solid #3a2808; box-shadow: inset 0 0 0 5px rgba(255, 240, 190, 0.4); }
+.lift-panel.top, .lift-panel.low { background: repeating-linear-gradient(0deg, transparent 0 10px, rgba(58, 40, 8, 0.35) 10px 13px); }
+.lift-seam { position: absolute; left: 50%; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: #1a0f02; opacity: 0; }
+.lift.closed .lift-seam, .lift.riding .lift-seam { opacity: 1; }
+.lift.riding .lift-seam { background: linear-gradient(transparent, #fff3c4 45%, #fff3c4 55%, transparent); background-size: 100% 40%; background-repeat: no-repeat; animation: seamlight 0.3s linear infinite; }
+@keyframes seamlight { from { background-position: 0 -40%; } to { background-position: 0 140%; } }
+/* light bands of passing floors sweep across the doors during the ride */
+.lift-bands { position: absolute; inset: 0; opacity: 0; background: linear-gradient(transparent 0 40%, rgba(255, 236, 170, 0.28) 48%, transparent 56%); background-size: 100% 200%; }
+.lift.riding .lift-bands { opacity: 1; animation: bands 0.45s linear infinite; }
+@keyframes bands { from { background-position: 0 -100%; } to { background-position: 0 100%; } }
+.lift.riding { animation: ride 0.12s linear infinite; }
+@keyframes ride { 50% { transform: translateY(2px); } }
+.lift.closing { animation: thunk 0.2s 0.7s; }
+@keyframes thunk { 40% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+/* floor dial over the doors */
+.lift-dial { position: absolute; left: 50%; top: 3vh; width: min(340px, 40vw); aspect-ratio: 2 / 1.15; transform: translateX(-50%) translateY(-140%); transition: transform 0.5s 0.2s cubic-bezier(0.3, 1.4, 0.5, 1);
+  background: radial-gradient(ellipse at 50% 100%, #2a1a0a 0 55%, #1a0f05 56%); border: 4px solid #c79a3a; border-bottom-width: 6px; border-radius: 50% 50% 8px 8px / 90% 90% 8px 8px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), inset 0 0 0 3px #3a2808; }
+.lift.closed .lift-dial, .lift.riding .lift-dial { transform: translateX(-50%); }
+.lift.opening .lift-dial { transform: translateX(-50%) translateY(-140%); transition-delay: 0s; }
+.lift-arc { position: absolute; inset: 12% 10% 18%; }
+.lift-arc i { position: absolute; left: 50%; bottom: 0; width: 3px; height: 46%; margin-left: -1.5px; background: #e3b341; transform-origin: 50% 100%; }
+.lift-arc i:nth-child(1) { transform: rotate(-70deg); } .lift-arc i:nth-child(2) { transform: rotate(-35deg); } .lift-arc i:nth-child(3) { transform: rotate(0deg); } .lift-arc i:nth-child(4) { transform: rotate(35deg); } .lift-arc i:nth-child(5) { transform: rotate(70deg); }
+.lift-needle { position: absolute; left: 50%; bottom: 18%; width: 4px; height: 52%; margin-left: -2px; background: linear-gradient(#ff4d4d, #a81e2b); border-radius: 2px; transform-origin: 50% 100%; transform: rotate(-70deg); transition: transform 0.9s cubic-bezier(0.5, 0, 0.3, 1.3); box-shadow: 0 0 8px rgba(255, 80, 80, 0.7); }
+.lift.riding .lift-needle, .lift.opening .lift-needle { transform: rotate(70deg); }
+.lift-arrow { position: absolute; left: 50%; top: 8%; transform: translateX(-50%); color: #5a3a1a; font-size: 16px; }
+.lift.riding .lift-arrow { color: #ffd36b; text-shadow: 0 0 10px #ffd36b; animation: bulbblink 0.3s steps(1) infinite; }
+.lift-label { position: absolute; left: 0; right: 0; bottom: -2px; transform: translateY(100%); padding: 4px 10px; text-align: center; font-family: var(--pixel); font-size: clamp(14px, 1.6vw, 22px); letter-spacing: 0.12em; color: #1a0f02; background: #e3b341; border: 3px solid #3a2808; }

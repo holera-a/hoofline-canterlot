@@ -3,7 +3,7 @@ import { dist } from '../../domain/math/geometry';
 import type { EventBus } from '../EventBus';
 import type { GameWorld } from '../GameWorld';
 
-const SIGHT_RANGE = 15;
+const SIGHT_RANGE = 18;
 const SHOT_NOISE = 15;
 /** An alerted enemy shouts: allies this close (and in sight) are alerted too. */
 const SHOUT_RANGE = 7;
@@ -47,7 +47,7 @@ export class AlertSystem {
       const toPlayerX = (p.pos.x - e.pos.x) / (d || 1);
       const toPlayerZ = (p.pos.z - e.pos.z) / (d || 1);
       const facingDot = e.facing.x * toPlayerX + e.facing.z * toPlayerZ;
-      if (facingDot > -0.35 || d < 4) this.alert(e);
+      if (facingDot > -0.6 || d < 5) this.alert(e);
     }
   }
 
@@ -63,7 +63,7 @@ export class AlertSystem {
 
   private alert(e: Enemy, spread = true): void {
     e.alert = 'alerted';
-    e.timer = this.world.rng.range(0.25, 0.6); // short reaction time before the first action
+    e.timer = this.world.rng.range(0.1, 0.3); // a split second before the first action: they react fast
     this.bus.emit({ type: 'enemyAlerted', x: e.pos.x, z: e.pos.z });
     if (!spread) return;
     // a shout: friends who can see the alerted enemy join in a moment later
@@ -72,7 +72,7 @@ export class AlertSystem {
       if (dist(o.pos.x, o.pos.z, e.pos.x, e.pos.z) > SHOUT_RANGE) continue;
       if (!this.world.level.hasLineOfSight(o.pos.x, o.pos.z, e.pos.x, e.pos.z)) continue;
       this.alert(o, false);
-      o.timer += 0.35;
+      o.timer += 0.2;
     }
   }
 }

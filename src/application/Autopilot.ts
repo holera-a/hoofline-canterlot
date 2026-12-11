@@ -52,7 +52,7 @@ export class Autopilot {
       let best = Infinity;
       for (const e of world.enemies) {
         if (!e.alive) continue;
-        const d = this.nav.distanceAt(e.pos.x, e.pos.z);
+        const d = this.reachDistance(e.pos);
         if (d >= UNREACHED) continue;
         if (d < best) {
           best = d;
@@ -92,6 +92,17 @@ export class Autopilot {
       moveZ = step.z - p.pos.z;
     }
 
+    // ---- anti-stuck: if the bot has not moved for a second, take a random step to free itself ----
+    const moved = dist(p.pos.x, p.pos.z, this.lastPos.x, this.lastPos.z);
+    this.lastPos = { x: p.pos.x, z: p.pos.z };
+    this.stuckTime = moved < 0.01 && !(enemyTarget && los) ? this.stuckTime + dt : 0;
+    if (this.stuckTime > 1) {
+      if (this.stuckTime > 1.6) this.stuckTime = 0;
+      const a = this.rng.range(0, Math.PI * 2);
+      moveX = Math.cos(a);
+      moveZ = Math.sin(a);
+    }
+
     // ---- weapons ----
     let weaponSlot: number | null = null;
     if (this.weaponTimer <= 0) {
@@ -110,6 +121,27 @@ export class Autopilot {
       weaponSlot, weaponCycle: 0, swapWeapon: false,
     };
   }
+
+  /**
+   * Path distance to a point; an enemy squeezed between furniture can stand in a cell the (inflated)
+   * navigation grid calls blocked, so the neighbouring cells count too.
+   */
+  private reachDistance(pos: Vec2): number {
+    if (!this.nav) return UNREACHED;
+    let best = this.nav.distanceAt(pos.x, pos.z);
+    if (best < UNREACHED) return best;
+    for (const r of [1, 2]) {
+      for (let a = 0; a < 8; a++) {
+        const ang = (a / 8) * Math.PI * 2;
+        best = Math.min(best, this.nav.distanceAt(pos.x + Math.cos(ang) * r, pos.z + Math.sin(ang) * r));
+      }
+      if (best < UNREACHED) return best;
+    }
+    return best;
+  }
+
+  private lastPos: Vec2 = { x: 0, z: 0 };
+  private stuckTime = 0;
 
   private firstStep(target: Vec2, from: Vec2): Vec2 {
     if (!this.nav) return target;

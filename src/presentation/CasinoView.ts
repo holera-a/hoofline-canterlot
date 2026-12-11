@@ -4,6 +4,7 @@ import type { AudioPort } from '../application/ports';
 import type { RunSession } from '../application/RunSession';
 import type { CasinoSession } from '../application/CasinoSession';
 import { CoinShower } from './CoinShower';
+import type { ElevatorTransition } from './ElevatorTransition';
 import { h, setText } from './dom';
 import { symbolSvg } from './symbols';
 
@@ -72,7 +73,7 @@ export class CasinoView {
 
   private readonly t: (key: string, params?: Readonly<Record<string, string | number>>) => string;
 
-  constructor(parent: HTMLElement, private readonly session: RunSession, private readonly audio: AudioPort, private readonly tx: Texts) {
+  constructor(parent: HTMLElement, private readonly session: RunSession, private readonly audio: AudioPort, private readonly tx: Texts, private readonly lift: ElevatorTransition) {
     this.t = (key, params) => tx.tr.t(key, params);
     const t = this.t;
     this.root = h('div', 'casino', '', parent);
@@ -207,9 +208,11 @@ export class CasinoView {
   }
 
   private leave(): void {
-    if (this.session.casino?.phase !== 'done') return;
+    if (this.session.casino?.phase !== 'done' || this.lift.busy) return;
     this.audio.play('uiClick');
-    this.session.leaveCasino();
+    // the doors close over the casino, the next floor is built behind them
+    const next = this.t('common.floor', { n: this.session.levelIndex + 1 });
+    this.lift.cover(next, () => this.session.leaveCasino());
   }
 
   // ------------------------------------------------------------- the reels

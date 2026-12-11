@@ -83,6 +83,9 @@ export class WebAudioEngine implements AudioPort {
       case 'coin': this.coin(); break;
       case 'reelTick': if (this.throttle('reelTick', 0.03)) this.tone(2400 + Math.random() * 300, 0.018, 'square', 0.05); break;
       case 'cardFlip': this.noise(0.12, 0.25, 1500, 6000, 'bandpass'); this.tone(600, 0.08, 'triangle', 0.12, 1200); break;
+      case 'liftDoors': this.noise(0.7, 0.35, 300, 1400, 'bandpass'); this.thump(90, 50, 0.25, 0.5, 0.62); this.crack(0.3, 0.03, 1500); break;
+      case 'liftRide': this.tone(55, 0.9, 'sawtooth', 0.12, 75); this.noise(0.9, 0.18, 400, 900, 'bandpass'); break;
+      case 'liftDing': this.tone(1568, 1.2, 'sine', 0.22); this.tone(1175, 1.4, 'sine', 0.18, undefined, 0.18); this.tone(3136, 0.5, 'sine', 0.05); break;
       case 'countTick': if (this.throttle('count', 0.035)) this.tone(1900, 0.03, 'square', 0.06, 2300); break;
     }
   }
@@ -142,6 +145,66 @@ export class WebAudioEngine implements AudioPort {
     this.noise(dur, vol, freq, freq * 0.5, 'highpass');
   }
 
+  /** Spent casings bouncing on the floor a moment after the shot. */
+  private shell(vol: number): void {
+    const d = 0.18 + Math.random() * 0.08;
+    this.tone(3800 + Math.random() * 900, 0.05, 'sine', 0.08 * vol, undefined, d);
+    this.tone(4300 + Math.random() * 900, 0.04, 'sine', 0.06 * vol, undefined, d + 0.09);
+    this.tone(4000 + Math.random() * 900, 0.03, 'sine', 0.04 * vol, undefined, d + 0.15);
+  }
+
+  /** Every kind of enemy dies with its own sound. */
+  private deathVoice(enemy: string): void {
+    switch (enemy) {
+      case 'drone': case 'sniper': case 'medic': case 'mage':
+        // changelings: an insect buzz that chokes off
+        this.tone(enemy === 'mage' ? 260 : 340, 0.22, 'sawtooth', 0.18, 90, 0.02);
+        this.tone(enemy === 'mage' ? 268 : 351, 0.22, 'square', 0.08, 95, 0.02);
+        break;
+      case 'wolf':
+        // splintering timber
+        this.noise(0.3, 0.5, 900, 150, 'bandpass', 0.02);
+        this.crack(0.5, 0.05, 1200);
+        this.tone(200, 0.3, 'sawtooth', 0.2, 70, 0.04);
+        break;
+      case 'guard':
+        // armour clattering to the floor
+        this.tone(900, 0.3, 'triangle', 0.22, 760);
+        this.tone(1340, 0.24, 'triangle', 0.15, 1200, 0.12);
+        this.tone(700, 0.2, 'triangle', 0.15, 600, 0.22);
+        break;
+      case 'ursa':
+        // a dying roar
+        this.tone(140, 0.9, 'sawtooth', 0.35, 45);
+        this.tone(150, 0.9, 'sawtooth', 0.25, 48);
+        this.noise(0.8, 0.4, 700, 90, 'lowpass');
+        break;
+      case 'windigo':
+        // an icy shatter
+        this.noise(0.35, 0.4, 7000, 2500, 'highpass');
+        for (let i = 0; i < 5; i++) this.tone(2600 + Math.random() * 2400, 0.08, 'sine', 0.08, undefined, i * 0.03);
+        break;
+      case 'bomber':
+        this.tone(900, 0.12, 'square', 0.15, 2400);
+        break;
+      case 'pinata': case 'goldPinata':
+        // pop! and a little party horn
+        this.crack(0.55, 0.04, 2600);
+        this.tone(enemy === 'goldPinata' ? 880 : 660, 0.14, 'square', 0.12, enemy === 'goldPinata' ? 1320 : 990, 0.03);
+        break;
+    }
+  }
+
+  /** Every fifth kill of a combo answers with a rising stinger (higher every time). */
+  private comboStinger(combo: number): void {
+    const step = Math.min(8, combo / 5);
+    const base = 392 * 2 ** (step / 12 * 2);
+    this.tone(base, 0.12, 'sawtooth', 0.16);
+    this.tone(base * 1.5, 0.12, 'sawtooth', 0.12, undefined, 0.07);
+    this.tone(base * 2, 0.3, 'square', 0.12, base * 2.02, 0.14);
+    if (combo >= 20) this.thump(110, 40, 0.3, 0.6, 0.14);
+  }
+
   private arpeggio(freqs: number[], gap: number, type: Wave, vol: number): void {
     freqs.forEach((f, i) => this.tone(f, 0.16, type, vol, undefined, i * gap));
   }
@@ -162,6 +225,7 @@ export class WebAudioEngine implements AudioPort {
           this.thump(190, 55, 0.09, 0.45);
           break;
         case 'shotgun':
+          this.shell(0.45);
           this.crack(0.8, 0.05, 1800);
           this.noise(0.38, 0.85, 3200, 140);
           this.thump(130, 35, 0.32, 1);
@@ -170,6 +234,7 @@ export class WebAudioEngine implements AudioPort {
           break;
         case 'smg':
           if (!this.throttle('smg', 0.04)) break;
+          if (this.throttle('smgShell', 0.12)) this.shell(0.25);
           this.crack(0.28, 0.025, 2800);
           this.tone(820, 0.06, 'square', 0.14, 380);
           this.thump(160, 60, 0.06, 0.4);
@@ -189,6 +254,14 @@ export class WebAudioEngine implements AudioPort {
     });
     bus.on('enemyShot', () => this.throttle('eshot', 0.06) && this.tone(380, 0.12, 'square', 0.07, 180));
     bus.on('impact', (e) => {
+      if (e.shield) {
+        // a bolt rings off a Royal Guard shield
+        if (!this.throttle('clang', 0.05)) return;
+        this.tone(1250, 0.25, 'triangle', 0.22, 1150);
+        this.tone(1870, 0.18, 'sine', 0.12, 1800);
+        this.crack(0.3, 0.02, 5000);
+        return;
+      }
       if (!e.wall || !this.throttle('wall', 0.05)) return;
       this.crack(0.22, 0.04, 3500);
       this.noise(0.08, 0.25, 2200, 500);
@@ -220,12 +293,19 @@ export class WebAudioEngine implements AudioPort {
         this.noise(0.4, 0.55, 1200, 120, 'lowpass', 0.02);
         this.thump(80, 24, 0.4, 0.8, 0.02);
       }
+      this.deathVoice(e.enemy);
+      if (e.points > 0 && e.combo >= 5 && e.combo % 5 === 0) this.comboStinger(e.combo);
       if (e.enemy === 'discord') this.tone(120, 1.4, 'sawtooth', 0.5, 30);
     });
     bus.on('doorSlam', (e) => { this.noise(0.25, 0.5, 500, 80); this.tone(110, 0.3, 'square', 0.4, 50); if (e.hits > 0) this.tone(70, 0.4, 'sawtooth', 0.35, 30); });
     bus.on('enemyHealed', () => this.arpeggio([523, 659, 784], 0.07, 'sine', 0.14));
     bus.on('coverShifted', () => { this.noise(0.6, 0.45, 600, 60); this.tone(70, 0.5, 'square', 0.35, 30); });
-    bus.on('enemyAlerted', () => this.throttle('alert', 0.25) && this.tone(880, 0.09, 'square', 0.09, 1175));
+    bus.on('enemyAlerted', () => {
+      // a sharp two-note stinger: "they saw you"
+      if (!this.throttle('alert', 0.3)) return;
+      this.tone(880, 0.07, 'square', 0.13, 1175);
+      this.tone(1320, 0.09, 'square', 0.1, 1760, 0.07);
+    });
     bus.on('telegraph', (e) => {
       if (e.kind === 'charge') this.tone(110, 0.5, 'sawtooth', 0.22, 260);
       else if (e.kind === 'blink') this.tone(1400, 0.3, 'sine', 0.16, 500);
@@ -246,7 +326,10 @@ export class WebAudioEngine implements AudioPort {
       this.noise(0.8, 0.3, 1500, 60);
     });
     bus.on('playerRespawned', () => this.arpeggio([262, 392, 523], 0.06, 'triangle', 0.25));
-    bus.on('dash', () => this.noise(0.18, 0.28, 600, 5000, 'bandpass'));
+    bus.on('dash', () => {
+      this.noise(0.22, 0.5, 500, 6000, 'bandpass');
+      this.thump(120, 60, 0.12, 0.35);
+    });
     bus.on('kick', (e) => {
       this.thump(190, 40, 0.2, 0.9);
       this.noise(0.1, 0.25, 2500, 400);
@@ -254,7 +337,14 @@ export class WebAudioEngine implements AudioPort {
     });
     bus.on('reflect', () => this.tone(1700, 0.15, 'triangle', 0.3, 900));
     bus.on('bitCollected', () => this.coin());
-    bus.on('weaponChanged', () => this.tone(500, 0.06, 'square', 0.12, 800));
+    bus.on('weaponChanged', () => {
+      // a mechanical rack: clack - clack
+      this.crack(0.35, 0.03, 2200);
+      this.thump(320, 160, 0.05, 0.25);
+      this.crack(0.3, 0.035, 1600);
+      this.tone(500, 0.06, 'square', 0.1, 800, 0.08);
+      this.noise(0.04, 0.3, 2400, 900, 'bandpass', 0.09);
+    });
     bus.on('slowMotion', (e) => {
       // time bends: a deep falling whoosh, a heartbeat, and the music sinks under water
       this.thump(90, 30, 0.5, 0.9 * e.strength);

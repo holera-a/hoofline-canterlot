@@ -179,12 +179,15 @@ describe('full-length levels', () => {
   it('FULL levels are much longer than QUICK levels (a human needs ~3x the bot time: minutes, not seconds)', () => {
     const full = createHeadless();
     full.session.startRun('full', 8, 2);
+    // this test measures how LONG a floor is, not whether the bot survives the (harder) enemies
+    full.session.cheat('god');
     const fullEnemies = full.session.world!.enemies.length;
     const tFull = full.run(900, () => full.session.world?.phase === 'cleared' || full.session.phase !== 'level');
     expect(full.session.world!.phase).toBe('cleared');
 
     const quick = createHeadless();
     quick.session.startRun('quick', 8, 2);
+    quick.session.cheat('god');
     const quickEnemies = quick.session.world!.enemies.length;
     const tQuick = quick.run(900, () => quick.session.world?.phase === 'cleared' || quick.session.phase !== 'level');
 
@@ -278,12 +281,13 @@ describe('corrupted royal guard', () => {
     };
     const front = make();
     combat.damageEnemy(front, 1, { dirX: 1, dirZ: 0, ranged: true });
-    expect(front.hp).toBeCloseTo(6 - 0.15, 5);
+    const hp = ENEMIES.guard.hp;
+    expect(front.hp).toBeCloseTo(hp - 0.15, 5);
     const back = make();
     combat.damageEnemy(back, 1, { dirX: -1, dirZ: 0, ranged: true });
-    expect(back.hp).toBe(5);
+    expect(back.hp).toBe(hp - 1);
     const kicked = make();
     combat.damageEnemy(kicked, 1, { dirX: 1, dirZ: 0 }); // kicks / blasts are not "ranged"
-    expect(kicked.hp).toBe(5);
+    expect(kicked.hp).toBe(hp - 1);
   });
 });

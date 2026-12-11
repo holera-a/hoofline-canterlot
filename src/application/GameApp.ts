@@ -94,8 +94,10 @@ export class GameApp {
         // calm while the floor is being explored, hot with the combo, full blast in alicorn mode
         const combo = clamp(session.combo.count / 18, 0, 1);
         const boss = world?.boss ? 1 - world.boss.hp / world.boss.maxHp : 0;
-        const intensity = world?.phase === 'cleared' ? 0.15 : Math.max(combo, boss * 0.8, 0.12);
-        audio.setMusic({ track, intensity, alicorn });
+        // a fight never drops below a driving base level: the player should stay in the flow
+        const intensity = world?.phase === 'cleared' ? 0.2 : Math.max(0.32 + combo * 0.68, boss * 0.9);
+        const danger = !!world && world.phase === 'fighting' && session.player.hp <= 1 && session.player.maxHp > 1;
+        audio.setMusic({ track, intensity, alicorn, danger });
         break;
       }
       case 'casino':

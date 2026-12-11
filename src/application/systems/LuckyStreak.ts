@@ -50,7 +50,9 @@ export class LuckyStreak {
           player.shield += 1;
           this.announce('heal', 'streak.zap.name', 'streak.zap.text', 0xff5a5a, null);
         } else if (effect.kind === 'bitStorm') {
-          this.combat.dropBits(player.pos.x, player.pos.z, Math.round(30 * player.mods.bits));
+          // the party room pulls the lever on every piñata, so its storms are small
+          const storm = world.spec.kind === 'gallery' ? 6 : 30;
+          this.combat.dropBits(player.pos.x, player.pos.z, Math.round(storm * player.mods.bits));
           this.announce('bitStorm', 'streak.bitStorm.name', 'streak.bitStorm.text', 0x7dff6b, null);
         } else {
           const def = BUFFS[effect.buff];

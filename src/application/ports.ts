@@ -60,7 +60,9 @@ export interface FrameView {
 export type SoundCue =
   | 'uiClick' | 'slotTick' | 'slotStop' | 'slotWin' | 'slotJackpot' | 'cardHover' | 'cardPick' | 'coin'
   /** Casino extras: a reel symbol passing the pay line, a card flipping over, the bit counter ticking. */
-  | 'reelTick' | 'cardFlip' | 'countTick';
+  | 'reelTick' | 'cardFlip' | 'countTick'
+  /** Elevator transition: doors sliding, the ride hum, the arrival bell. */
+  | 'liftDoors' | 'liftRide' | 'liftDing';
 
 /**
  * Which piece of music plays. Every location of the casino has its own theme; the
@@ -76,6 +78,8 @@ export interface MusicState {
   intensity: number;
   /** Alicorn mode: the rainbow layer and a faster tempo. */
   alicorn: boolean;
+  /** Last apple left: a heartbeat pulses under the music. */
+  danger?: boolean;
 }
 
 export interface AudioPort {
