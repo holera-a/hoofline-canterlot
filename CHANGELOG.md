@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **Settings screen** (main menu and pause, key `O`): master / music / effects volume with live preview sounds, mute, language, screen shake (0-100 %), slow motion on cool kills, story scenes on/off. Saved in `SaveData.settings`; `RunSession.updateSettings` emits `settingsChanged` and `main.ts` hands the values to `AudioPort.setVolumes`, `ThreeScene.shakeScale`, `TimeScale.coolKillsEnabled` and `RunSession.storyEnabled`. While it is open, keys do not reach the menus or the game.
+
 ## [0.7.2] - Coming home, talking heads
 
 ### Added

@@ -52,6 +52,9 @@ export class MusicEngine {
   private readonly bassShaper: WaveShaperNode;
   private readonly leadShaper: WaveShaperNode;
   private dipUntil = 0;
+  /** Music volume from the settings (0..1). */
+  private volume = 0.7;
+  private readonly fader: GainNode;
 
   private wanted: MusicState = { track: 'off', intensity: 0, alicorn: false };
   private playing: MusicTrack = 'off';
@@ -65,7 +68,9 @@ export class MusicEngine {
   constructor(private readonly ctx: AudioContext, destination: AudioNode, private readonly noise: AudioBuffer) {
     this.out = ctx.createGain();
     this.out.gain.value = 0.9;
-    this.out.connect(destination);
+    this.fader = ctx.createGain();
+    this.fader.gain.value = this.volume / 0.7;
+    this.out.connect(this.fader).connect(destination);
 
     this.tone = ctx.createBiquadFilter();
     this.tone.type = 'lowpass';
@@ -123,6 +128,12 @@ export class MusicEngine {
     this.reverbSend.gain.value = 0.35;
     this.reverbSend.connect(reverb).connect(this.tone);
     this.nextTime = ctx.currentTime + 0.1;
+  }
+
+  /** Settings: music volume 0..1 (0.7 is the mix the tracks were balanced at). */
+  setVolume(volume: number): void {
+    this.volume = volume;
+    this.fader.gain.setTargetAtTime(volume / 0.7, this.ctx.currentTime, 0.05);
   }
 
   /** Slow motion: the music sinks under water for a moment. */

@@ -16,7 +16,9 @@ export class WebAudioEngine implements AudioPort {
   /** Sound effects go through a soft-clipping drive: louder, punchier, never harsh. */
   private sfx!: AudioNode;
   private noiseBuffer!: AudioBuffer;
-  private muted = false;
+  private mutedFlag = false;
+  private volumes = { master: 0.8, music: 0.7, sfx: 0.9 };
+  private sfxGain: GainNode | null = null;
   private readonly last = new Map<string, number>();
 
   private music: MusicEngine | null = null;
@@ -37,7 +39,7 @@ export class WebAudioEngine implements AudioPort {
     this.ctx = new Ctor();
     const compressor = this.ctx.createDynamicsCompressor();
     this.master = this.ctx.createGain();
-    this.master.gain.value = this.muted ? 0 : 0.55;
+    this.master.gain.value = this.masterLevel;
     this.master.connect(compressor).connect(this.ctx.destination);
     const sfxIn = this.ctx.createGain();
     sfxIn.gain.value = 1.25;
@@ -46,6 +48,8 @@ export class WebAudioEngine implements AudioPort {
     shaper.oversample = '2x';
     const sfxOut = this.ctx.createGain();
     sfxOut.gain.value = 0.85;
+    this.sfxGain = sfxIn;
+    sfxIn.gain.value = 1.25 * this.volumes.sfx;
     sfxIn.connect(shaper).connect(sfxOut).connect(this.master);
     this.sfx = sfxIn;
 
@@ -56,14 +60,32 @@ export class WebAudioEngine implements AudioPort {
     for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
 
     this.music = new MusicEngine(this.ctx, this.master, this.noiseBuffer);
+    this.music.setVolume(this.volumes.music);
     this.music.set(this.musicState);
-    window.setInterval(() => this.music?.schedule(this.muted), 25);
+    window.setInterval(() => this.music?.schedule(this.mutedFlag || this.volumes.master === 0), 25);
+  }
+
+  get muted(): boolean {
+    return this.mutedFlag;
+  }
+
+  private get masterLevel(): number {
+    return this.mutedFlag ? 0 : 0.7 * this.volumes.master;
   }
 
   toggleMute(): boolean {
-    this.muted = !this.muted;
-    if (this.ctx) this.master.gain.setTargetAtTime(this.muted ? 0 : 0.55, this.ctx.currentTime, 0.02);
-    return this.muted;
+    this.mutedFlag = !this.mutedFlag;
+    if (this.ctx) this.master.gain.setTargetAtTime(this.masterLevel, this.ctx.currentTime, 0.02);
+    return this.mutedFlag;
+  }
+
+  setVolumes(master: number, music: number, sfx: number): void {
+    this.volumes = { master, music, sfx };
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.master.gain.setTargetAtTime(this.masterLevel, t, 0.03);
+    this.sfxGain?.gain.setTargetAtTime(1.25 * sfx, t, 0.03);
+    this.music?.setVolume(music);
   }
 
   setMusic(state: MusicState): void {

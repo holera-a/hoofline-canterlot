@@ -4,6 +4,7 @@ import type { EventBus } from '../application/EventBus';
 import { LANG_NAMES, LANGS } from '../domain/i18n/format';
 import { h, setText } from './dom';
 import type { Texts } from './texts';
+import type { SettingsView } from './SettingsView';
 
 /** Title screen, level intro card, pause, game over and victory screens. */
 export interface LaunchOptions {
@@ -30,7 +31,7 @@ export class Screens {
   private introTheme = '';
   private introIndex = 0;
 
-  constructor(parent: HTMLElement, bus: EventBus, private readonly session: RunSession, private readonly audio: AudioPort, private readonly launch: LaunchOptions, private readonly tx: Texts) {
+  constructor(parent: HTMLElement, bus: EventBus, private readonly session: RunSession, private readonly audio: AudioPort, private readonly launch: LaunchOptions, private readonly tx: Texts, private readonly settings: SettingsView) {
     const t = (key: string, params?: Record<string, string | number>): string => tx.tr.t(key, params);
     // ---- title ----
     this.menu = h('div', 'screen menu', '', parent);
@@ -41,10 +42,10 @@ export class Screens {
     const buttons = h('div', 'menu-buttons', '', col);
     const full = tx.bind(h('button', 'btn go', '', buttons), () => `<span class="n">I</span><span>${t('menu.full')}</span><span class="k">ENTER</span><small>${t('menu.fullHint')}</small>`);
     const quick = tx.bind(h('button', 'btn gold', '', buttons), () => `<span class="n">II</span><span>${t('menu.quick')}</span><span class="k">Q</span><small>${t('menu.quickHint')}</small>`);
-    const lang = tx.bind(h('button', 'btn lang', '', buttons), () => `<span class="n">III</span><span>${t('menu.language')}: ${LANG_NAMES[tx.tr.lang]}</span><span class="k">L</span>`);
+    const lang = tx.bind(h('button', 'btn lang', '', buttons), () => `<span class="n">III</span><span>${t('menu.settings')} · ${LANG_NAMES[tx.tr.lang]}</span><span class="k">O</span>`);
     full.addEventListener('click', () => this.startRun('full'));
     quick.addEventListener('click', () => this.startRun('quick'));
-    lang.addEventListener('click', () => this.cycleLanguage());
+    lang.addEventListener('click', () => this.settings.show());
     this.menuBest = h('div', 'menu-best', '', col);
     tx.bind(h('div', 'menu-help', '', col), () => t('menu.help'));
     this.demoTag = tx.bind(h('div', 'demo-tag', '', parent), () => t('menu.demo'));
@@ -61,6 +62,8 @@ export class Screens {
     tx.bind(h('div', 'big', '', this.pause), () => t('pause.title'));
     tx.bind(h('div', 'sub', '', this.pause), () => t('pause.resume'));
     const pauseBtns = h('div', 'menu-buttons', '', this.pause);
+    tx.bind(h('button', 'btn lang', '', pauseBtns), () => `<span class="n">&#9733;</span><span>${t('menu.settings')}</span><span class="k">O</span>`)
+      .addEventListener('click', () => this.settings.show());
     tx.bind(h('button', 'btn lang', '', pauseBtns), () => `<span class="n">&#9733;</span><span>${t('menu.language')}: ${LANG_NAMES[tx.tr.lang]}</span><span class="k">L</span>`)
       .addEventListener('click', () => this.cycleLanguage());
 
@@ -123,7 +126,12 @@ export class Screens {
   private onKey(e: KeyboardEvent): void {
     if (e.repeat) return;
     const s = this.session;
-    if (e.code === 'KeyL' && ((s.phase === 'menu' && s.attract) || (s.paused && s.phase === 'level'))) {
+    const inMenu = (s.phase === 'menu' && s.attract) || (s.paused && s.phase === 'level');
+    if (e.code === 'KeyO' && inMenu) {
+      this.settings.show();
+      return;
+    }
+    if (e.code === 'KeyL' && inMenu) {
       this.cycleLanguage();
       return;
     }

@@ -13,7 +13,7 @@ import type { RunPhase } from './events';
 import type { GameWorld } from './GameWorld';
 import { LevelSimulation } from './LevelSimulation';
 import type { PlayerIntent } from './PlayerIntent';
-import { EMPTY_SAVE, type SaveData, type SaveRepository } from './ports';
+import { DEFAULT_SETTINGS, EMPTY_SAVE, type GameSettings, type SaveData, type SaveRepository } from './ports';
 
 /** Time the elevator doors take to close before the casino (or the story) appears. */
 export const ELEVATOR_CLOSE_TIME = 0.8;
@@ -70,7 +70,8 @@ export class RunSession {
     private readonly repo: SaveRepository,
     readonly demoEnabled = false,
   ) {
-    this.save = { ...EMPTY_SAVE, ...repo.load() };
+    const loaded = repo.load();
+    this.save = { ...EMPTY_SAVE, ...loaded, settings: { ...DEFAULT_SETTINGS, ...loaded.settings } };
     bus.on('levelCleared', (e) => {
       this.lastResult = {
         index: e.index, seconds: e.seconds, grade: e.grade, bestCombo: e.bestCombo,
@@ -247,6 +248,14 @@ export class RunSession {
         this.player.hp = this.player.maxHp;
         break;
     }
+  }
+
+  /** Stores changed settings (the adapters are updated by whoever listens in main.ts). */
+  updateSettings(patch: Partial<GameSettings>): GameSettings {
+    this.save.settings = { ...this.save.settings, ...patch };
+    this.repo.save(this.save);
+    this.bus.emit({ type: 'settingsChanged' });
+    return this.save.settings;
   }
 
   /** Remembers the chosen language between visits. */

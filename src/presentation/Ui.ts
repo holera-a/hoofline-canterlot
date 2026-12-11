@@ -5,6 +5,7 @@ import type { RunSession } from '../application/RunSession';
 import { CasinoView } from './CasinoView';
 import { Crosshair } from './Crosshair';
 import { ElevatorTransition } from './ElevatorTransition';
+import { SettingsView } from './SettingsView';
 import { h } from './dom';
 import { Hud } from './Hud';
 import { StoryView } from './StoryView';
@@ -19,12 +20,14 @@ export class Ui implements FrameView {
   private readonly overlay: HTMLElement;
   private readonly crosshair: Crosshair;
   private readonly lift: ElevatorTransition;
+  private readonly settings: SettingsView;
 
   constructor(container: HTMLElement, bus: EventBus, private readonly session: RunSession, scene: ScenePort, audio: AudioPort, launch: LaunchOptions, translator: Translator) {
     this.overlay = h('div', 'ui-root', '', container);
     const tx = new Texts(translator);
     this.hud = new Hud(this.overlay, bus, scene, tx);
-    this.screens = new Screens(this.overlay, bus, session, audio, launch, tx);
+    this.settings = new SettingsView(this.overlay, session, audio, tx);
+    this.screens = new Screens(this.overlay, bus, session, audio, launch, tx, this.settings);
     this.lift = new ElevatorTransition(this.overlay, audio, tx);
     this.casino = new CasinoView(this.overlay, session, audio, tx, this.lift);
     // the golden elevator: doors close when the player steps in, open on the next scene

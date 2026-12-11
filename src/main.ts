@@ -59,7 +59,16 @@ const unlock = (): void => audio.unlock();
 window.addEventListener('pointerdown', unlock);
 window.addEventListener('keydown', unlock);
 
-session.storyEnabled = !params.has('nostory');
+// Settings (saved): volumes, camera shake, slow motion and story scenes go to the adapters.
+const applySettings = (): void => {
+  const s = session.save.settings;
+  audio.setVolumes(s.master, s.music, s.sfx);
+  scene.shakeScale = s.shake;
+  timeScale.coolKillsEnabled = s.slowmo;
+  session.storyEnabled = s.story && !params.has('nostory');
+};
+bus.on('settingsChanged', applySettings);
+applySettings();
 session.startAttract(); // the title screen shows the autopilot bot playing
 const loop = (now: number): void => {
   app.frame(now);

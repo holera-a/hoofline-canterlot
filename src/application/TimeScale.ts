@@ -46,7 +46,11 @@ export class TimeScale {
   }
 
   /** Slow motion for a spectacular kill (rate-limited unless `force`). */
+  /** Settings: cool-kill slow motion can be switched off. */
+  coolKillsEnabled = true;
+
   private coolKill(seconds: number, force = false): void {
+    if (!this.coolKillsEnabled) return;
     if (!force && this.clock - this.lastCool < COOL_COOLDOWN) return;
     this.lastCool = this.clock;
     this.slowMo(0.28, seconds);

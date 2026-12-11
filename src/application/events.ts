@@ -71,6 +71,8 @@ export type GameEvent =
   /** The player stepped into the golden elevator: the doors close, the casino comes next. */
   | { type: 'elevatorEntered' }
   | { type: 'phaseChanged'; phase: RunPhase }
+  /** The player changed an option; main.ts hands the new values to the adapters. */
+  | { type: 'settingsChanged' }
   | { type: 'runEnded'; victory: boolean; score: number; level: number; newHighScore: boolean }
   // ---- casino -------------------------------------------------------------
   | { type: 'casinoSpin'; reels: Reels; result: SpinResult; cost: number; held: readonly boolean[] }

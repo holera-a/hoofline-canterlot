@@ -33,6 +33,8 @@ export class ThreeScene implements ScenePort, FrameView {
   private readonly particles: Particles;
   private readonly sprites: Sprites;
   private readonly effects: Effects;
+  /** Settings: 0 = no camera shake, 1 = full. */
+  shakeScale = 1;
   private readonly entities: EntityViews;
   private readonly light: PointLight;
   private readonly sun: DirectionalLight;
@@ -158,7 +160,7 @@ export class ThreeScene implements ScenePort, FrameView {
     const ptr = this.pointer;
     lean.x += ((ptr.x * 5) - lean.x) * Math.min(1, realDt * 5);
     lean.y += ((ptr.y * 3.5) - lean.y) * Math.min(1, realDt * 5);
-    const shake = this.effects.shake;
+    const shake = this.effects.shake * this.shakeScale;
     const tx = focus.x + lean.x + this.effects.kickX + (Math.random() - 0.5) * shake;
     const tz = focus.z - lean.y + this.effects.kickZ + (Math.random() - 0.5) * shake;
     this.camPos.x += (tx - this.camPos.x) * Math.min(1, realDt * 7);

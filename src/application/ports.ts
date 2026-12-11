@@ -88,6 +88,10 @@ export interface AudioPort {
   /** Browsers only allow audio after a user gesture: call from the first click/key. */
   unlock(): void;
   toggleMute(): boolean;
+  /** Current mute state (the settings screen shows it). */
+  readonly muted: boolean;
+  /** Master, music and effects volume (0..1 each). */
+  setVolumes(master: number, music: number, sfx: number): void;
   setMusic(state: MusicState): void;
   play(cue: SoundCue): void;
 }
@@ -99,7 +103,22 @@ export interface SaveData {
   muted: boolean;
   /** Chosen language; null = not chosen yet (main.ts then uses the browser language). */
   lang: Lang | null;
+  settings: GameSettings;
 }
+
+/** Player options (settings screen), saved with the save data. Volumes and shake are 0..1. */
+export interface GameSettings {
+  master: number;
+  music: number;
+  sfx: number;
+  shake: number;
+  /** Slow motion on cool kills. */
+  slowmo: boolean;
+  /** Story scenes between floors. */
+  story: boolean;
+}
+
+export const DEFAULT_SETTINGS: GameSettings = { master: 0.8, music: 0.7, sfx: 0.9, shake: 1, slowmo: true, story: true };
 
 /**
  * Turns dictionary keys into text in the current language. Implemented by `Locale`; the
@@ -119,4 +138,4 @@ export interface SaveRepository {
   save(data: SaveData): void;
 }
 
-export const EMPTY_SAVE: SaveData = { highScore: 0, bestFloor: 0, victories: 0, muted: false, lang: null };
+export const EMPTY_SAVE: SaveData = { highScore: 0, bestFloor: 0, victories: 0, muted: false, lang: null, settings: { ...DEFAULT_SETTINGS } };
