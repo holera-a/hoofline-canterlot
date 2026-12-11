@@ -2,6 +2,7 @@ import { type FlowField, UNREACHED } from '../domain/math/flowfield';
 import { dist, type Vec2 } from '../domain/math/geometry';
 import type { Level } from '../domain/world/Level';
 import type { GameWorld } from './GameWorld';
+import { createRng, type Rng } from '../domain/math/rng';
 import { IDLE_INTENT, type PlayerIntent } from './PlayerIntent';
 
 /**
@@ -11,6 +12,9 @@ import { IDLE_INTENT, type PlayerIntent } from './PlayerIntent';
  * human for a bot needs no change in the simulation (Ports & Adapters).
  */
 export class Autopilot {
+  /** The generator is injectable so tests can replay the exact same bot behaviour. */
+  constructor(private readonly rng: Rng = createRng()) {}
+
   private nav: FlowField | null = null;
   private navLevel: Level | null = null;
   private navColliders = -1;
@@ -30,7 +34,7 @@ export class Autopilot {
     this.dashTimer -= dt;
     if (this.strafeTimer <= 0) {
       this.strafe = -this.strafe;
-      this.strafeTimer = 0.8 + Math.random() * 1.2;
+      this.strafeTimer = 0.8 + this.rng.next() * 1.2;
     }
 
     // ---- BFS distance field FROM THE PLAYER: tells which enemies can be reached at all ----
@@ -91,8 +95,8 @@ export class Autopilot {
     // ---- weapons ----
     let weaponSlot: number | null = null;
     if (this.weaponTimer <= 0) {
-      this.weaponTimer = 4 + Math.random() * 4;
-      weaponSlot = Math.floor(Math.random() * p.ownedWeapons().length);
+      this.weaponTimer = 4 + this.rng.next() * 4;
+      weaponSlot = this.rng.int(0, p.ownedWeapons().length - 1);
     }
 
     const shooting = enemyTarget && los && d < 18;

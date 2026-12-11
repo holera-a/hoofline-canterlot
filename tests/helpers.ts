@@ -3,6 +3,7 @@ import type { GameEvent } from '../src/application/events';
 import { Autopilot } from '../src/application/Autopilot';
 import { EMPTY_SAVE, type SaveData, type SaveRepository } from '../src/application/ports';
 import { RunSession } from '../src/application/RunSession';
+import { createRng } from '../src/domain/math/rng';
 
 export class MemorySave implements SaveRepository {
   data: SaveData = { ...EMPTY_SAVE };
@@ -20,7 +21,7 @@ export function createHeadless(demo = true) {
   bus.onAny((e) => events.push(e));
   const save = new MemorySave();
   const session = new RunSession(bus, save, demo);
-  const bot = new Autopilot();
+  const bot = new Autopilot(createRng(1234));
   const count = (type: GameEvent['type']): number => events.filter((e) => e.type === type).length;
 
   /** Advances the game with the bot at 60 fps for up to `seconds` (stops early when `until` is true). */
