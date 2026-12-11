@@ -1,0 +1,65 @@
+/**
+ * Everything interesting that happens in the simulation is announced as a
+ * typed event. Sound, particles, screen shake and the HUD are *listeners* -
+ * the simulation never calls them directly (Observer pattern). This keeps the
+ * game rules testable without a browser.
+ */
+import type { BuffId } from '../domain/content/buffs';
+import type { EnemyId } from '../domain/content/enemies';
+import type { LevelKind } from '../domain/content/levels';
+import type { WeaponId } from '../domain/content/weapons';
+import type { Grade } from '../domain/rules/scoring';
+import type { Reels, SpinKind, SpinResult } from '../domain/rules/slotmath';
+
+export type RunPhase = 'menu' | 'level' | 'casino' | 'gameOver' | 'victory';
+
+export type PadColor = 'red' | 'black' | 'green';
+
+export type GameEvent =
+  // ---- combat -------------------------------------------------------------
+  | { type: 'shot'; weapon: WeaponId; x: number; z: number; angle: number }
+  | { type: 'enemyShot'; x: number; z: number }
+  | { type: 'impact'; x: number; z: number; color: number; wall: boolean }
+  | { type: 'explosion'; x: number; z: number; radius: number; color: number; hostile: boolean }
+  | { type: 'enemyHit'; x: number; z: number; damage: number; crit: boolean; killed: boolean }
+  | {
+      type: 'enemyKilled'; enemy: EnemyId; x: number; z: number; dirX: number; dirZ: number;
+      points: number; combo: number; multiplier: number;
+    }
+  | { type: 'enemySpawned'; enemy: EnemyId; x: number; z: number }
+  | { type: 'enemyAlerted'; x: number; z: number }
+  | { type: 'telegraph'; kind: 'charge' | 'aim' | 'summon' | 'rain' | 'spiral'; x: number; z: number }
+  | { type: 'playerHurt'; x: number; z: number; hp: number }
+  | { type: 'shieldBlocked'; x: number; z: number }
+  | { type: 'playerDied'; x: number; z: number }
+  | { type: 'playerRespawned'; x: number; z: number }
+  | { type: 'dash'; x: number; z: number; angle: number }
+  | { type: 'kick'; x: number; z: number; angle: number; hits: number }
+  | { type: 'reflect'; x: number; z: number }
+  | { type: 'bitCollected'; x: number; z: number; value: number }
+  | { type: 'weaponChanged'; weapon: WeaponId }
+  | { type: 'comboBroken' }
+  // ---- lucky streak (live reels) -------------------------------------------
+  | { type: 'reelsSpun'; reels: Reels; kind: SpinKind }
+  | { type: 'streakEffect'; effect: 'warm' | 'heal' | 'bitStorm' | 'buff'; name: string; text: string; color: number; buff: BuffId | null }
+  // ---- level flow ---------------------------------------------------------
+  | { type: 'levelStarted'; index: number; name: string; tagline: string; kind: LevelKind }
+  | { type: 'wingCleared'; wing: number; doorX: number; doorZ: number }
+  | { type: 'doorOpened'; id: number }
+  | { type: 'checkpoint'; x: number; z: number }
+  | { type: 'roundStarted'; round: number; total: number; label: string }
+  | { type: 'rouletteSpin'; landed: PadColor }
+  | { type: 'rouletteWin'; color: PadColor; bits: number; x: number; z: number }
+  | { type: 'bossAppeared'; name: string }
+  | {
+      type: 'levelCleared'; index: number; seconds: number; grade: Grade; bestCombo: number;
+      damageTaken: number; kills: number;
+    }
+  | { type: 'phaseChanged'; phase: RunPhase }
+  | { type: 'runEnded'; victory: boolean; score: number; level: number; newHighScore: boolean }
+  // ---- casino -------------------------------------------------------------
+  | { type: 'casinoSpin'; reels: Reels; result: SpinResult; cost: number }
+  | { type: 'cardPicked'; title: string; tier: number };
+
+export type EventType = GameEvent['type'];
+export type EventOf<T extends EventType> = Extract<GameEvent, { type: T }>;

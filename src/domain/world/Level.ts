@@ -1,0 +1,185 @@
+import type { EnemyId } from '../content/enemies';
+import type { LevelSpec } from '../content/levels';
+import { FlowField, UNREACHED } from '../math/flowfield';
+import {
+  type Box, type RayHit, type Vec2, dist, lineOfSight, pointInBox, pushCircleOutOfBox, raycastBoxes,
+} from '../math/geometry';
+import type { Rng } from '../math/rng';
+
+export type PropKind = 'wall' | 'machine' | 'table' | 'pillar';
+
+/** A solid object (also the data the renderer needs to build its mesh). */
+export interface Prop {
+  readonly box: Box;
+  readonly kind: PropKind;
+}
+
+export interface Room {
+  readonly id: number;
+  readonly rect: Box;
+  readonly wing: number;
+  readonly entrance: boolean;
+}
+
+/** A passage between two rooms. VIP doors are solid until their wing is cleared. */
+export interface Door {
+  readonly id: number;
+  /** The opening in the wall. */
+  readonly box: Box;
+  /** True when the wall runs along the Z axis. */
+  readonly wallAlongZ: boolean;
+  readonly rooms: readonly [number, number];
+  readonly vip: boolean;
+  /** Wing that has to be cleared before this VIP door opens (null for ordinary doorways). */
+  readonly unlockWing: number | null;
+  /** The wing this door leads to. */
+  readonly leadsToWing: number | null;
+  open: boolean;
+}
+
+export interface Wing {
+  readonly id: number;
+  readonly rooms: readonly number[];
+  /** Number of VIP doors between the start wing and this wing. */
+  readonly depth: number;
+}
+
+export interface EnemyPlacement {
+  readonly enemy: EnemyId;
+  readonly x: number;
+  readonly z: number;
+  readonly patrol: readonly Vec2[];
+  readonly room: number;
+}
+
+/** Everything the generator produces; a Level turns it into a playable, queryable object. */
+export interface LevelBlueprint {
+  readonly spec: LevelSpec;
+  readonly width: number;
+  readonly height: number;
+  readonly rooms: readonly Room[];
+  readonly doors: Door[];
+  readonly wings: readonly Wing[];
+  readonly props: readonly Prop[];
+  readonly spawn: Vec2;
+  readonly elevator: Vec2;
+  readonly placements: readonly EnemyPlacement[];
+}
+
+export const WALL_THICKNESS = 2;
+
+/**
+ * One playable level: static colliders, doors and the path-finding grid.
+ * Create blueprints with generateLevel() (LevelGenerator.ts).
+ */
+export class Level {
+  readonly spec: LevelSpec;
+  readonly width: number;
+  readonly height: number;
+  readonly rooms: readonly Room[];
+  readonly doors: Door[];
+  readonly wings: readonly Wing[];
+  readonly props: readonly Prop[];
+  readonly spawn: Vec2;
+  readonly elevator: Vec2;
+  readonly placements: readonly EnemyPlacement[];
+  readonly flow: FlowField;
+  colliders: Box[] = [];
+  private spawnCells: Vec2[] = [];
+
+  constructor(blueprint: LevelBlueprint, openAllDoors = false) {
+    this.spec = blueprint.spec;
+    this.width = blueprint.width;
+    this.height = blueprint.height;
+    this.rooms = blueprint.rooms;
+    // Doors are copied: the same blueprint can back several Levels (e.g. a connectivity check).
+    this.doors = blueprint.doors.map((d) => ({ ...d, open: openAllDoors ? true : d.open }));
+    this.wings = blueprint.wings;
+    this.props = blueprint.props;
+    this.spawn = blueprint.spawn;
+    this.elevator = blueprint.elevator;
+    this.placements = blueprint.placements;
+
+    const w = this.width + WALL_THICKNESS * 2;
+    const h = this.height + WALL_THICKNESS * 2;
+    this.flow = new FlowField(-w / 2, -h / 2, w, h, 1);
+    this.rebuildNavigation();
+  }
+
+  /** Rebuilds colliders and the BFS grid (after a VIP door opened). */
+  rebuildNavigation(): void {
+    this.colliders = [
+      ...this.props.map((p) => p.box),
+      ...this.doors.filter((d) => !d.open).map((d) => d.box),
+    ];
+    this.flow.clearBlocked();
+    this.flow.blockBoxes(this.colliders, 0.6);
+    this.flow.compute(this.spawn.x, this.spawn.z);
+    this.spawnCells = this.flow.reachableCells();
+  }
+
+  /** A separate path-finding grid (e.g. for the autopilot bot) that shares this level's walls. */
+  createNavigator(): FlowField {
+    const w = this.width + WALL_THICKNESS * 2;
+    const h = this.height + WALL_THICKNESS * 2;
+    const nav = new FlowField(-w / 2, -h / 2, w, h, 1);
+    nav.blockBoxes(this.colliders, 0.6);
+    return nav;
+  }
+
+  /** Opens a VIP door. Returns true if its state changed. */
+  openDoor(id: number): boolean {
+    const door = this.doors.find((d) => d.id === id);
+    if (!door || door.open) return false;
+    door.open = true;
+    this.rebuildNavigation();
+    return true;
+  }
+
+  /** Number of walkable cells and how many of them the BFS can reach from the spawn. */
+  connectivity(): { free: number; reached: number } {
+    let free = 0;
+    for (let cz = 0; cz < this.flow.rows; cz++) {
+      for (let cx = 0; cx < this.flow.cols; cx++) if (!this.flow.isBlocked(cx, cz)) free++;
+    }
+    return { free, reached: this.spawnCells.length };
+  }
+
+  roomAt(x: number, z: number): Room | null {
+    return this.rooms.find((r) => pointInBox(x, z, r.rect)) ?? null;
+  }
+
+  // --------------------------------------------------------------- queries
+  /** Pushes a circle out of every collider. Mutates `pos`. */
+  resolveCircle(pos: Vec2, radius: number): boolean {
+    let hit = false;
+    for (const box of this.colliders) hit = pushCircleOutOfBox(pos, radius, box) || hit;
+    return hit;
+  }
+
+  hasLineOfSight(ax: number, az: number, bx: number, bz: number): boolean {
+    return lineOfSight(ax, az, bx, bz, this.colliders);
+  }
+
+  raycast(ax: number, az: number, bx: number, bz: number): RayHit | null {
+    return raycastBoxes(ax, az, bx, bz, this.colliders);
+  }
+
+  /** Recomputes the BFS distance field towards `target`. Call a few times per second. */
+  updateFlow(target: Vec2): void {
+    this.flow.compute(target.x, target.z);
+  }
+
+  /** Random walkable cell at least `minDist` away from `avoid`. */
+  pickSpawn(rng: Rng, avoid: Vec2, minDist: number): Vec2 {
+    for (let i = 0; i < 40; i++) {
+      const c = rng.pick(this.spawnCells);
+      if (dist(c.x, c.z, avoid.x, avoid.z) >= minDist) return { x: c.x, z: c.z };
+    }
+    return { ...rng.pick(this.spawnCells) };
+  }
+
+  isWalkable(x: number, z: number): boolean {
+    return this.flow.distanceAt(x, z) !== UNREACHED;
+  }
+}

@@ -1,0 +1,291 @@
+import { type RunMode, type LevelSpec, pickActivity, specForLevel, RUN_LENGTH } from '../domain/content/levels';
+import { Player } from '../domain/entities/Player';
+import { createRng, type Rng } from '../domain/math/rng';
+import { buyInCost } from '../domain/rules/buyIn';
+import { ComboTracker, type Grade } from '../domain/rules/scoring';
+import { WEAPON_ORDER } from '../domain/content/weapons';
+import { generateLevel } from '../domain/world/LevelGenerator';
+import { CasinoSession } from './CasinoSession';
+import type { EventBus } from './EventBus';
+import type { RunPhase } from './events';
+import type { GameWorld } from './GameWorld';
+import { LevelSimulation } from './LevelSimulation';
+import type { PlayerIntent } from './PlayerIntent';
+import { EMPTY_SAVE, type SaveData, type SaveRepository } from './ports';
+
+export interface LevelResult {
+  index: number;
+  seconds: number;
+  grade: Grade;
+  bestCombo: number;
+  damageTaken: number;
+  kills: number;
+}
+
+/**
+ * The state machine of a whole RUN:
+ *   menu -> level -> casino -> level -> ... -> boss level -> victory
+ *                \-> gameOver (buy in = back to the level, or start a new run)
+ * It owns the player (who keeps upgrades between levels), the score and the saves.
+ */
+export class RunSession {
+  phase: RunPhase = 'menu';
+  mode: RunMode = 'full';
+  levelIndex = 0;
+  sim: LevelSimulation | null = null;
+  casino: CasinoSession | null = null;
+  player = new Player();
+  combo = new ComboTracker();
+  buyIns = 0;
+  paused = false;
+  attract = false;
+  endless = false;
+  elapsed = 0;
+  lastResult: LevelResult | null = null;
+  newHighScore = false;
+  save: SaveData;
+  /** Demo cheats stay active for the whole run. */
+  demoGod = false;
+
+  private seed = 1;
+  private activity: 'gallery' | 'roulette' = 'gallery';
+  private rng: Rng = createRng(1);
+  private deathTimer = 0;
+  private attractTimer = 0;
+  private finalized = false;
+
+  constructor(
+    private readonly bus: EventBus,
+    private readonly repo: SaveRepository,
+    readonly demoEnabled = false,
+  ) {
+    this.save = { ...EMPTY_SAVE, ...repo.load() };
+    bus.on('levelCleared', (e) => {
+      this.lastResult = {
+        index: e.index, seconds: e.seconds, grade: e.grade, bestCombo: e.bestCombo,
+        damageTaken: e.damageTaken, kills: e.kills,
+      };
+      if (!this.attract) {
+        this.save.bestFloor = Math.max(this.save.bestFloor, e.index);
+        this.repo.save(this.save);
+      }
+    });
+  }
+
+  // ------------------------------------------------------------- accessors
+  get world(): GameWorld | null {
+    return this.sim?.world ?? null;
+  }
+
+  get spec(): LevelSpec | null {
+    return this.sim?.world.spec ?? null;
+  }
+
+  get score(): number {
+    return this.combo.score;
+  }
+
+  get buyInPrice(): number {
+    return buyInCost(this.buyIns);
+  }
+
+  get canBuyIn(): boolean {
+    return this.phase === 'gameOver' && !this.attract && this.player.bits >= this.buyInPrice && this.sim !== null;
+  }
+
+  // ---------------------------------------------------------------- run flow
+  /** Starts a fresh run. `startLevel > 1` is a demo helper. */
+  startRun(mode: RunMode, seed: number = (Date.now() & 0xffffff) + 1, startLevel = 1): void {
+    this.endSim();
+    this.attract = false;
+    this.endless = false;
+    this.mode = mode;
+    this.seed = seed;
+    this.rng = createRng(seed ^ 0x9e3779b9);
+    this.activity = pickActivity(this.rng);
+    this.player = new Player();
+    this.combo = new ComboTracker();
+    this.buyIns = 0;
+    this.elapsed = 0;
+    this.lastResult = null;
+    this.newHighScore = false;
+    this.finalized = false;
+    this.paused = false;
+    this.deathTimer = 0;
+    if (startLevel > 1 && this.demoEnabled) this.unlockAllWeapons();
+    this.levelIndex = startLevel;
+    this.beginLevel();
+  }
+
+  /** The bot-driven background of the title screen. */
+  startAttract(): void {
+    this.endSim();
+    this.attract = true;
+    this.mode = 'quick';
+    this.seed = 7;
+    this.rng = createRng(7);
+    this.activity = 'gallery';
+    this.player = new Player();
+    this.unlockAllWeapons();
+    this.combo = new ComboTracker();
+    this.levelIndex = 1;
+    this.phase = 'menu';
+    this.beginLevel(true);
+    this.phase = 'menu';
+  }
+
+  update(dt: number, intent: PlayerIntent): void {
+    if (this.paused) return;
+
+    if (this.phase === 'level' || (this.phase === 'menu' && this.attract)) {
+      if (!this.sim) return;
+      if (this.phase === 'level') this.elapsed += dt;
+      this.sim.update(dt, intent);
+      const w = this.sim.world;
+
+      if (this.attract) {
+        if (w.phase === 'cleared') {
+          this.attractTimer += dt;
+          if (this.attractTimer > 2.5) {
+            this.levelIndex = (this.levelIndex % 3) + 1; // cycle: lobby, slot hall, party
+            if (this.levelIndex === 3) this.activity = 'gallery';
+            this.beginLevel(true);
+            this.phase = 'menu';
+          }
+        }
+        return;
+      }
+
+      if (w.phase === 'dead') {
+        this.deathTimer += dt;
+        if (this.deathTimer > 1.4) this.enterGameOver();
+      } else if (w.phase === 'exited') {
+        this.onLevelExited();
+      }
+    }
+  }
+
+  /** Pay bits to continue from the last checkpoint. */
+  buyIn(): boolean {
+    if (!this.canBuyIn || !this.sim) return false;
+    this.player.bits -= this.buyInPrice;
+    this.buyIns += 1;
+    this.deathTimer = 0;
+    this.finalized = false; // the run goes on; score is recorded again on the next death
+    this.setPhase('level');
+    this.sim.respawn();
+    return true;
+  }
+
+  /** After the victory screen: keep playing with harder levels. */
+  continueEndless(): void {
+    if (this.phase !== 'victory') return;
+    this.endless = true;
+    this.finalized = false;
+    this.enterCasino();
+  }
+
+  leaveCasino(): void {
+    if (this.phase !== 'casino') return;
+    this.casino = null;
+    this.levelIndex += 1;
+    this.beginLevel();
+  }
+
+  togglePause(): void {
+    if (this.phase === 'level' && !this.attract) this.paused = !this.paused;
+  }
+
+  backToMenu(): void {
+    this.endSim();
+    this.startAttract();
+  }
+
+  /** Demo-mode cheats (only when the page was opened with ?demo). */
+  cheat(name: string): void {
+    if (!this.demoEnabled || !this.sim) return;
+    switch (name) {
+      case 'god':
+        this.demoGod = !this.demoGod;
+        this.sim.world.godMode = this.demoGod;
+        break;
+      case 'weapons':
+        this.unlockAllWeapons();
+        break;
+      case 'skip':
+        this.sim.forceClear();
+        break;
+      case 'bits':
+        this.player.bits += 300;
+        break;
+      case 'heal':
+        this.player.hp = this.player.maxHp;
+        break;
+    }
+  }
+
+  // -------------------------------------------------------------- internals
+  private unlockAllWeapons(): void {
+    for (const id of WEAPON_ORDER) this.player.unlockWeapon(id);
+  }
+
+  private beginLevel(quiet = false): void {
+    this.endSim();
+    const spec = specForLevel(this.levelIndex, this.mode, this.activity);
+    const level = generateLevel(spec, createRng(this.seed + this.levelIndex * 7919));
+    if (this.levelIndex > 1 && !this.attract) this.player.heal(1);
+    this.attractTimer = 0;
+    this.deathTimer = 0;
+    this.sim = new LevelSimulation(spec, level, this.player, this.combo, createRng(this.seed * 31 + this.levelIndex), this.bus, {
+      godMode: this.attract || this.demoGod,
+    });
+    if (!quiet) this.setPhase('level');
+    else this.phase = 'level';
+  }
+
+  private onLevelExited(): void {
+    const spec = this.spec;
+    if (spec && spec.kind === 'boss' && !this.endless && this.levelIndex % RUN_LENGTH === 0) {
+      this.finish(true);
+      this.endSim();
+      this.setPhase('victory');
+      return;
+    }
+    this.enterCasino();
+  }
+
+  private enterCasino(): void {
+    this.endSim();
+    this.casino = new CasinoSession(this.player, createRng(this.seed * 17 + this.levelIndex), this.bus, this.levelIndex === 1);
+    this.setPhase('casino');
+  }
+
+  private enterGameOver(): void {
+    this.finish(false);
+    this.setPhase('gameOver');
+  }
+
+  /** Records the score once per run and announces the end. */
+  private finish(victory: boolean): void {
+    if (this.finalized) return;
+    this.finalized = true;
+    this.newHighScore = this.combo.score > this.save.highScore;
+    if (this.newHighScore) this.save.highScore = this.combo.score;
+    if (victory) this.save.victories += 1;
+    this.save.bestFloor = Math.max(this.save.bestFloor, this.levelIndex);
+    this.repo.save(this.save);
+    this.bus.emit({
+      type: 'runEnded', victory, score: this.combo.score, level: this.levelIndex, newHighScore: this.newHighScore,
+    });
+  }
+
+  private setPhase(phase: RunPhase): void {
+    this.phase = phase;
+    this.bus.emit({ type: 'phaseChanged', phase });
+  }
+
+  private endSim(): void {
+    this.sim?.dispose();
+    this.sim = null;
+  }
+}

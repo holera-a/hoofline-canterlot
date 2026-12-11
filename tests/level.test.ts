@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest';
+import { specForLevel } from '../src/domain/content/levels';
+import { createRng } from '../src/domain/math/rng';
+import { generateLevel } from '../src/domain/world/LevelGenerator';
+import { ENEMIES } from '../src/domain/content/enemies';
+
+describe('BSP level generator', () => {
+  for (const mode of ['full', 'quick'] as const) {
+    for (const index of [1, 2, 4]) {
+      it(`level ${index} (${mode}) is fully connected, has doors and the right room count`, () => {
+        for (let seed = 1; seed <= 6; seed++) {
+          const spec = specForLevel(index, mode, 'gallery');
+          const level = generateLevel(spec, createRng(seed));
+          expect(level.rooms.length).toBeGreaterThanOrEqual(Math.min(spec.rooms, 3));
+          expect(level.rooms.length).toBeLessThanOrEqual(spec.rooms);
+          expect(level.doors.length).toBe(level.rooms.length - 1);
+
+          // With every VIP door open, every free cell must be reachable from the spawn.
+          for (const d of level.doors) level.openDoor(d.id);
+          const c = level.connectivity();
+          expect(c.reached).toBe(c.free);
+          expect(level.isWalkable(level.spawn.x, level.spawn.z)).toBe(true);
+        }
+      });
+    }
+  }
+
+  it('is deterministic for the same seed', () => {
+    const spec = specForLevel(2, 'full', 'gallery');
+    const a = generateLevel(spec, createRng(42));
+    const b = generateLevel(spec, createRng(42));
+    expect(a.rooms.map((r) => r.rect)).toEqual(b.rooms.map((r) => r.rect));
+    expect(a.placements).toEqual(b.placements);
+  });
+
+  it('keeps the entrance room enemy-free and spends about the enemy budget', () => {
+    const spec = specForLevel(2, 'full', 'gallery');
+    const level = generateLevel(spec, createRng(9));
+    const entrance = level.rooms.find((r) => r.entrance)!;
+    expect(level.placements.some((p) => p.room === entrance.id)).toBe(false);
+    const spent = level.placements.reduce((s, p) => s + ENEMIES[p.enemy].cost, 0);
+    expect(spent).toBeGreaterThan(spec.budget * 0.7);
+    expect(spent).toBeLessThan(spec.budget * 1.3);
+  });
+
+  it('VIP doors start closed and block movement until opened', () => {
+    const level = generateLevel(specForLevel(2, 'full', 'gallery'), createRng(5));
+    const vip = level.doors.filter((d) => d.vip);
+    expect(vip.length).toBeGreaterThan(0);
+    expect(vip.every((d) => !d.open)).toBe(true);
+    const before = level.connectivity().reached;
+    level.openDoor(vip[0]!.id);
+    expect(level.connectivity().reached).toBeGreaterThan(before);
+  });
+
+  it('activity levels are single halls with the player spawn inside', () => {
+    for (const kind of ['gallery', 'roulette'] as const) {
+      const level = generateLevel(specForLevel(3, 'full', kind), createRng(1));
+      expect(level.rooms).toHaveLength(1);
+      expect(level.isWalkable(level.spawn.x, level.spawn.z)).toBe(true);
+    }
+    const boss = generateLevel(specForLevel(5, 'full', 'gallery'), createRng(1));
+    expect(boss.spec.kind).toBe('boss');
+  });
+
+  it('quick mode builds much smaller levels than full mode', () => {
+    const full = specForLevel(4, 'full', 'gallery');
+    const quick = specForLevel(4, 'quick', 'gallery');
+    expect(quick.budget).toBeLessThan(full.budget * 0.5);
+    expect(quick.rooms).toBeLessThan(full.rooms);
+  });
+});

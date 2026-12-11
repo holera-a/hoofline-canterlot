@@ -1,0 +1,128 @@
+import { type FlowField, UNREACHED } from '../domain/math/flowfield';
+import { dist, type Vec2 } from '../domain/math/geometry';
+import type { Level } from '../domain/world/Level';
+import type { GameWorld } from './GameWorld';
+import { IDLE_INTENT, type PlayerIntent } from './PlayerIntent';
+
+/**
+ * A simple bot that produces a PlayerIntent exactly like the keyboard would.
+ * It drives the attract mode behind the title screen and the automated
+ * play-through tests. Because the game only knows "intents", swapping the
+ * human for a bot needs no change in the simulation (Ports & Adapters).
+ */
+export class Autopilot {
+  private nav: FlowField | null = null;
+  private navLevel: Level | null = null;
+  private navColliders = -1;
+  private navTimer = 0;
+  private weaponTimer = 3;
+  private strafe = 1;
+  private strafeTimer = 1;
+  private dashTimer = 2;
+
+  intent(world: GameWorld, dt: number): PlayerIntent {
+    const p = world.player;
+    const level = world.level;
+    this.ensureNavigator(level);
+    this.navTimer -= dt;
+    this.strafeTimer -= dt;
+    this.weaponTimer -= dt;
+    this.dashTimer -= dt;
+    if (this.strafeTimer <= 0) {
+      this.strafe = -this.strafe;
+      this.strafeTimer = 0.8 + Math.random() * 1.2;
+    }
+
+    // ---- BFS distance field FROM THE PLAYER: tells which enemies can be reached at all ----
+    if (this.nav && this.navTimer <= 0) {
+      this.navTimer = 0.3;
+      this.nav.compute(p.pos.x, p.pos.z);
+    }
+
+    // ---- choose a destination: the portal when cleared, otherwise the nearest REACHABLE enemy ----
+    let target: Vec2 | null = null;
+    let enemyTarget = false;
+    if (world.phase === 'cleared') {
+      target = world.portal;
+    } else if (this.nav) {
+      let best = Infinity;
+      for (const e of world.enemies) {
+        if (!e.alive) continue;
+        const d = this.nav.distanceAt(e.pos.x, e.pos.z);
+        if (d >= UNREACHED) continue;
+        if (d < best) {
+          best = d;
+          target = e.pos;
+          enemyTarget = true;
+        }
+      }
+    }
+    if (!target) {
+      // nothing reachable: wait in place (e.g. enemies are still spawning)
+      return { ...IDLE_INTENT, aimX: p.pos.x, aimZ: p.pos.z + 1 };
+    }
+
+    const d = dist(p.pos.x, p.pos.z, target.x, target.z);
+    const los = level.hasLineOfSight(p.pos.x, p.pos.z, target.x, target.z);
+
+    let moveX = 0;
+    let moveZ = 0;
+    const toX = (target.x - p.pos.x) / (d || 1);
+    const toZ = (target.z - p.pos.z) / (d || 1);
+    if (enemyTarget && los && d < 14) {
+      if (d < 5) {
+        moveX = -toX * 0.8 + -toZ * this.strafe;
+        moveZ = -toZ * 0.8 + toX * this.strafe;
+      } else if (d > 9) {
+        moveX = toX;
+        moveZ = toZ;
+      } else {
+        moveX = -toZ * this.strafe;
+        moveZ = toX * this.strafe;
+      }
+    } else {
+      // Walk the BFS field backwards from the target until we are next to the player:
+      // that cell is the first step of the shortest path.
+      const step = this.firstStep(target, p.pos);
+      moveX = step.x - p.pos.x;
+      moveZ = step.z - p.pos.z;
+    }
+
+    // ---- weapons ----
+    let weaponSlot: number | null = null;
+    if (this.weaponTimer <= 0) {
+      this.weaponTimer = 4 + Math.random() * 4;
+      weaponSlot = Math.floor(Math.random() * p.ownedWeapons().length);
+    }
+
+    const shooting = enemyTarget && los && d < 18;
+    return {
+      moveX, moveZ,
+      aimX: enemyTarget ? target.x : p.pos.x + moveX,
+      aimZ: enemyTarget ? target.z : p.pos.z + moveZ,
+      fire: shooting,
+      dash: enemyTarget && d < 2.4 && this.dashTimer <= 0 && ((this.dashTimer = 3), true),
+      kick: enemyTarget && d < 2.2,
+      weaponSlot, weaponCycle: 0, swapWeapon: false,
+    };
+  }
+
+  private firstStep(target: Vec2, from: Vec2): Vec2 {
+    if (!this.nav) return target;
+    let pos: Vec2 = target;
+    for (let i = 0; i < 400 && this.nav.distanceAt(pos.x, pos.z) > 1; i++) {
+      const next = this.nav.nextCell(pos.x, pos.z);
+      if (!next) break;
+      pos = next;
+    }
+    return this.nav.distanceAt(pos.x, pos.z) > 1 ? from : pos;
+  }
+
+  private ensureNavigator(level: Level): void {
+    if (this.navLevel !== level || this.navColliders !== level.colliders.length) {
+      this.navLevel = level;
+      this.navColliders = level.colliders.length;
+      this.nav = level.createNavigator();
+    }
+  }
+}

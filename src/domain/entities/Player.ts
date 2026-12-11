@@ -196,8 +196,8 @@ export class Player {
     return this.hp <= 0 ? 'dead' : 'hurt';
   }
 
-  /** Called when a new floor starts. */
-  startFloor(): void {
+  /** Called when a new level starts. */
+  startLevel(): void {
     this.shield = this.mods.shieldMax;
     this.invulnerable = 1.5;
     this.vel.x = this.vel.z = 0;

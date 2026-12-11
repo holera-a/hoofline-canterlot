@@ -27,7 +27,7 @@ export interface ProjectileInit {
 /** A bullet, bolt, pellet or thrown horseshoe. Pure state: it knows nothing about rendering. */
 export class Projectile {
   readonly id: number;
-  readonly owner: ProjectileOwner;
+  owner: ProjectileOwner;
   readonly pos: Vec2;
   readonly vel: Vec2;
   damage: number;

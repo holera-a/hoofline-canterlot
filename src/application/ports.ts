@@ -1,0 +1,81 @@
+/**
+ * PORTS: the interfaces the application layer needs from the outside world.
+ * The infrastructure layer provides the implementations (adapters), and
+ * main.ts plugs them in. The application layer never imports three.js, the
+ * DOM, Web Audio or localStorage — it only knows these interfaces
+ * (Dependency Inversion Principle).
+ */
+import type { Vec2 } from '../domain/math/geometry';
+import type { RunSession } from './RunSession';
+
+/** One frame of player input, already translated to game-friendly values. */
+export interface InputState {
+  /** -1..1 on each axis (WASD). */
+  moveX: number;
+  moveZ: number;
+  /** Mouse position in normalised device coordinates (-1..1). */
+  pointerNdcX: number;
+  pointerNdcY: number;
+  /** If set, overrides the pointer (used by the autopilot bot). */
+  aimWorld: Vec2 | null;
+  fire: boolean;
+  dash: boolean;
+  kick: boolean;
+  /** 0-based weapon slot pressed this frame (keys 1-5). */
+  weaponSlot: number | null;
+  /** +1 / -1 from the mouse wheel, 0 otherwise. */
+  weaponCycle: number;
+  swapWeapon: boolean;
+  restart: boolean;
+  pause: boolean;
+  mute: boolean;
+  /** Enter / Space on menus. */
+  confirm: boolean;
+  /** Demo-mode cheat key pressed this frame ('god', 'weapons', 'skip', 'bits') or null. */
+  cheat: string | null;
+}
+
+export interface InputPort {
+  /** Returns the state for this frame. One-shot buttons are true for ONE poll only. */
+  poll(): InputState;
+}
+
+/** Draws the world and answers geometry questions that need the camera. */
+export interface ScenePort {
+  /** Mouse position (NDC) -> point on the floor, or null if the ray misses. */
+  pointerToWorld(ndcX: number, ndcY: number): Vec2 | null;
+  /** World point -> CSS pixel position in the game container (null if behind the camera). */
+  worldToScreen(x: number, z: number): { x: number; y: number } | null;
+}
+
+/** Something that is refreshed once per rendered frame (3D scene, HUD, ...). */
+export interface FrameView {
+  update(session: RunSession, realDt: number, simDt: number): void;
+}
+
+export type SoundCue =
+  | 'uiClick' | 'slotTick' | 'slotStop' | 'slotWin' | 'slotJackpot' | 'cardHover' | 'cardPick' | 'coin';
+
+export type MusicMode = 'off' | 'menu' | 'combat' | 'casino';
+
+export interface AudioPort {
+  /** Browsers only allow audio after a user gesture: call from the first click/key. */
+  unlock(): void;
+  toggleMute(): boolean;
+  setMusic(mode: MusicMode, intensity: number): void;
+  play(cue: SoundCue): void;
+}
+
+export interface SaveData {
+  highScore: number;
+  bestFloor: number;
+  victories: number;
+  muted: boolean;
+}
+
+export interface SaveRepository {
+  load(): SaveData;
+  save(data: SaveData): void;
+}
+
+export const EMPTY_SAVE: SaveData = { highScore: 0, bestFloor: 0, victories: 0, muted: false };

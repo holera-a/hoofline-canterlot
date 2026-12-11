@@ -22,10 +22,21 @@ export class Enemy {
   /** Seconds since spawn, used for the pop-in animation. */
   age = 0;
   touchCooldown = 0;
+  /** True when the last move bumped into a wall (used by the wolf charge). */
+  blocked = false;
   /** Direction locked at the start of a charge. */
   readonly lockDir: Vec2 = { x: 1, z: 0 };
   /** Boss attack index. */
   pattern = 0;
+  /** Name of the boss attack currently being performed. */
+  attack = '';
+  /** Hotline-Miami style awareness: idle guards, patrols, and alerted hunters. */
+  alert: 'idle' | 'patrol' | 'alerted' = 'alerted';
+  /** Patrol route (empty for guards that stand still). */
+  waypoints: Vec2[] = [];
+  waypointIndex = 0;
+  /** Index of the room the enemy was placed in (-1 = none). */
+  room = -1;
 
   constructor(
     readonly id: number,
@@ -37,7 +48,6 @@ export class Enemy {
     this.pos = { x, z };
     this.maxHp = Math.max(1, Math.round(def.hp * hpScale));
     this.hp = this.maxHp;
-    this.timer = 0.6 + Math.random() * 0.8;
   }
 
   get radius(): number {

@@ -69,6 +69,11 @@ export class FlowField {
     return !this.inside(cx, cz) || this.blocked[this.index(cx, cz)] === 1;
   }
 
+  /** Removes all blocked marks (used when a VIP door opens and the grid is rebuilt). */
+  clearBlocked(): void {
+    this.blocked.fill(0);
+  }
+
   /** Marks every cell whose centre is closer than `margin` to a box as blocked. */
   blockBoxes(boxes: readonly Box[], margin = 0.6): void {
     for (let cz = 0; cz < this.rows; cz++) {
@@ -151,10 +156,10 @@ export class FlowField {
   }
 
   /**
-   * Unit direction an entity at (x, z) should walk to approach the target,
-   * or null when no better neighbour exists.
+   * Centre of the neighbouring cell an entity at (x, z) should step to in order
+   * to approach the target, or null when there is no better neighbour.
    */
-  directionAt(x: number, z: number): Vec2 | null {
+  nextCell(x: number, z: number): Vec2 | null {
     let cx = this.cellX(x);
     let cz = this.cellZ(z);
     if (!this.inside(cx, cz)) return null;
@@ -182,7 +187,13 @@ export class FlowField {
       }
     }
     if (bx === cx && bz === cz && this.dist[this.index(cx, cz)] === 0) return null;
-    const c = this.cellCenter(bx, bz);
+    return this.cellCenter(bx, bz);
+  }
+
+  /** Unit direction towards the best neighbouring cell, or null. */
+  directionAt(x: number, z: number): Vec2 | null {
+    const c = this.nextCell(x, z);
+    if (!c) return null;
     const dx = c.x - x;
     const dz = c.z - z;
     const len = Math.hypot(dx, dz) || 1;
