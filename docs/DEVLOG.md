@@ -54,6 +54,21 @@ Feedback: *the models must look beautiful, levels should not all be neon, add di
   blood colour, emissive decal map, shorter streaks, more ambient light, weaker muzzle flash and grain.
 * Fonts: `@fontsource` packages (Google Fonts bundled locally, so the game works offline).
 
+## Day 5 — Art direction, shooting VFX and UI (v0.3)
+
+Feedback: *do not make it look like generic AI output; improve shooting effects, models, VFX and UI.*
+
+* **Why the old UI looked generic:** centred layout, glass panels, glow on everything, gradient logo, emoji-like symbols. The
+  new direction is a 1920s casino poster ("Canterlot Deco"): flat plates, hairline brass frames, condensed capitals,
+  a left-aligned title lock-up, a paper receipt for the stats, playing cards for upgrades. Fonts: Limelight (display),
+  Oswald (UI), Special Elite (typewriter flavour text), all via `@fontsource`.
+* **Shooting:** new `sprites.ts` (pooled additive/alpha quads with procedurally painted textures) and a per-weapon recipe in
+  `Effects`. The bolt renderer now draws a white-hot core plus an additive streak. The camera gets a small directional kick opposite
+  to the shot.
+* **Models:** a throw-away `modelview.html` (not committed) renders each creature from the game camera angle and from the side;
+  it exposed a hat that hid the whole head from above, mane strands that flared off the neck and near-black changelings.
+* **Flaky test:** the autopilot used `Math.random`; with a seeded RNG injected the test is deterministic.
+
 ## Technology decisions
 
 | Decision | Reason |

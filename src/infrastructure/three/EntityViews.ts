@@ -1,7 +1,8 @@
 import {
   AdditiveBlending, BoxGeometry, Color, DoubleSide, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D,
-  RingGeometry, Scene, TorusGeometry, CylinderGeometry,
+  RingGeometry, Scene, TorusGeometry, CylinderGeometry, PlaneGeometry,
 } from 'three';
+import type { Texture } from 'three';
 import type { EnemyId } from '../../domain/content/enemies';
 import type { WeaponId } from '../../domain/content/weapons';
 import type { Enemy } from '../../domain/entities/Enemy';
@@ -11,6 +12,7 @@ import { animateRig, buildEnemy, buildPlayer, buildWeaponModel, glowMaterial, ty
 
 const MAX_PROJECTILES = 600;
 const MAX_PICKUPS = 400;
+const WHITE = new Color(1, 1, 1);
 
 interface EnemyView {
   rig: CreatureRig;
@@ -34,16 +36,18 @@ export class EntityViews {
   private weaponHolder = new Group();
   private weaponShown: WeaponId | null = null;
   private readonly halo: Mesh;
+  private readonly boltGlow: InstancedMesh;
   private readonly enemies = new Map<number, EnemyView>();
   private readonly bolts: InstancedMesh;
   private readonly coins: InstancedMesh;
   private readonly warnRings: Mesh[] = [];
   private readonly dummy = new Object3D();
   private readonly color = new Color();
+  private readonly coreColor = new Color();
   /** Enemies that are in view of the player are drawn; others stay hidden (Hotline Miami fog of war). */
   hideOutOfSight = true;
 
-  constructor(scene: Scene) {
+  constructor(scene: Scene, tracerTexture: Texture) {
     scene.add(this.group);
     this.player.root.traverse((o) => { if (o instanceof Mesh) o.castShadow = true; });
     this.group.add(this.player.root);
@@ -59,11 +63,17 @@ export class EntityViews {
     this.bolts = new InstancedMesh(new BoxGeometry(1, 0.28, 0.28), boltMat, MAX_PROJECTILES);
     this.bolts.frustumCulled = false;
     this.bolts.count = 0;
+    const glowGeo = new PlaneGeometry(1, 1);
+    glowGeo.rotateX(-Math.PI / 2);
+    this.boltGlow = new InstancedMesh(glowGeo, new MeshBasicMaterial({ map: tracerTexture, transparent: true, depthWrite: false, blending: AdditiveBlending, toneMapped: false }), MAX_PROJECTILES);
+    this.boltGlow.frustumCulled = false;
+    this.boltGlow.renderOrder = 6;
+    this.boltGlow.count = 0;
     const coinMat = new MeshStandardMaterial({ color: 0xf0b92a, roughness: 0.25, metalness: 0.95, emissive: new Color(0x6a4a00), emissiveIntensity: 0.5 });
     this.coins = new InstancedMesh(new CylinderGeometry(0.34, 0.34, 0.1, 10), coinMat, MAX_PICKUPS);
     this.coins.frustumCulled = false;
     this.coins.count = 0;
-    this.group.add(this.bolts, this.coins);
+    this.group.add(this.bolts, this.boltGlow, this.coins);
 
     const ringGeo = new RingGeometry(0.9, 1, 36);
     ringGeo.rotateX(-Math.PI / 2);
@@ -218,23 +228,40 @@ export class EntityViews {
     for (const p of world.projectiles) {
       if (p.dead || n >= MAX_PROJECTILES) continue;
       const angle = Math.atan2(p.vel.z, p.vel.x);
+      const speed = Math.hypot(p.vel.x, p.vel.z);
       const len = p.spin ? p.radius * 2.2 : Math.max(0.8, p.radius * 5);
-      this.dummy.position.set(p.pos.x, 1.2, p.pos.z);
-      this.dummy.rotation.set(p.spin ? t * 18 : 0, p.spin ? t * 12 : -angle, 0);
-      if (p.spin) this.dummy.rotation.set(0, t * 18, 0);
       const thick = Math.max(0.5, p.radius * 2.4);
-      this.dummy.scale.set(p.spin ? thick : len, thick, thick);
-      this.dummy.updateMatrix();
-      this.bolts.setMatrixAt(n, this.dummy.matrix);
       if (p.rainbow) this.color.setHSL((t * 2 + p.id * 0.13) % 1, 1, 0.6);
       else this.color.setHex(p.color);
-      this.color.multiplyScalar(p.owner === 'enemy' ? 2.2 : 2.6);
-      this.bolts.setColorAt(n, this.color);
+
+      // hot core: slim, almost white
+      this.dummy.position.set(p.pos.x, 1.2, p.pos.z);
+      if (p.spin) this.dummy.rotation.set(0, t * 18, 0);
+      else this.dummy.rotation.set(0, -angle, 0);
+      const coreThick = p.spin ? thick : thick * 0.5;
+      this.dummy.scale.set(p.spin ? thick : len, coreThick, coreThick);
+      this.dummy.updateMatrix();
+      this.bolts.setMatrixAt(n, this.dummy.matrix);
+      const core = this.coreColor.copy(this.color).lerp(WHITE, p.spin ? 0.1 : 0.55);
+      this.bolts.setColorAt(n, core.multiplyScalar(p.owner === 'enemy' ? 2.4 : 3));
+
+      // soft streak behind the head: sells the speed
+      const tail = p.spin ? p.radius * 5 : Math.min(speed * 0.085, 4.2) * (p.owner === 'enemy' ? 0.7 : 1) + len;
+      const wide = p.spin ? p.radius * 5 : thick * 3.4;
+      this.dummy.position.set(p.pos.x - (p.spin ? 0 : Math.cos(angle) * tail * 0.5 - Math.cos(angle) * len * 0.3), 1.15, p.pos.z - (p.spin ? 0 : Math.sin(angle) * tail * 0.5 - Math.sin(angle) * len * 0.3));
+      this.dummy.rotation.set(0, p.spin ? 0 : -angle, 0);
+      this.dummy.scale.set(tail, 1, wide);
+      this.dummy.updateMatrix();
+      this.boltGlow.setMatrixAt(n, this.dummy.matrix);
+      this.boltGlow.setColorAt(n, this.color.multiplyScalar(p.owner === 'enemy' ? 1.6 : 2));
       n++;
     }
     this.bolts.count = n;
+    this.boltGlow.count = n;
     this.bolts.instanceMatrix.needsUpdate = true;
+    this.boltGlow.instanceMatrix.needsUpdate = true;
     if (this.bolts.instanceColor) this.bolts.instanceColor.needsUpdate = true;
+    if (this.boltGlow.instanceColor) this.boltGlow.instanceColor.needsUpdate = true;
   }
 
   private updateCoins(world: GameWorld, t: number): void {

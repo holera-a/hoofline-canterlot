@@ -7,6 +7,7 @@ import { SYMBOLS, type Reels, type SpinKind, type SymbolId } from '../domain/rul
 import { h, hex, setText, show } from './dom';
 import { symbolSvg } from './symbols';
 
+const COMBO_CALLS: Readonly<Record<number, string>> = { 5: 'ON A ROLL', 10: 'HOT HOOVES', 15: 'UNSTOPPABLE', 20: 'THE HOUSE IS ON FIRE', 30: 'LEGENDARY', 40: 'ALICORN OF CHAOS' };
 const SPIN_MS = [260, 420, 580];
 
 /** The in-level heads-up display: health, score, combo, weapons, objective and the LUCKY STREAK reels. */
@@ -89,12 +90,14 @@ export class Hud {
   private listen(bus: EventBus): void {
     bus.on('reelsSpun', (e) => this.spinReels(e.reels, e.kind));
     bus.on('streakEffect', (e) => this.showBanner(e.name, e.text, hex(e.color)));
-    bus.on('wingCleared', () => this.showBanner('WING CLEARED', 'Checkpoint saved - VIP door unlocked', '#ffd23f'));
-    bus.on('roundStarted', (e) => this.showBanner(e.label, `Round ${e.round} / ${e.total}`, '#ff6ad5'));
-    bus.on('bossAppeared', (e) => this.showBanner(e.name.toUpperCase(), 'Spirit of Chaos', '#b96bff'));
-    bus.on('rouletteWin', (e) => this.popupAt(e.x, e.z, `+${e.bits} BITS`, '#ffd23f', true));
+    bus.on('wingCleared', () => this.showBanner('WING CLEARED', 'Checkpoint saved - VIP door unlocked', '#e3b341'));
+    bus.on('roundStarted', (e) => this.showBanner(e.label, `Round ${e.round} / ${e.total}`, '#e9a3b5'));
+    bus.on('bossAppeared', (e) => this.showBanner(e.name.toUpperCase(), 'Spirit of Chaos', '#e9d9b0'));
+    bus.on('rouletteWin', (e) => this.popupAt(e.x, e.z, `+${e.bits} BITS`, '#e3b341', true));
     bus.on('comboBroken', () => this.reelCaption.classList.remove('hot'));
     bus.on('enemyKilled', (e) => {
+      const milestone = COMBO_CALLS[e.combo];
+      if (milestone) this.showBanner(milestone, `${e.combo} kills in a row`, '#e3b341');
       this.popupAt(e.x, e.z, `+${e.points}`, e.multiplier >= 3 ? '#ffe14d' : '#ffffff', e.multiplier >= 5);
     });
     bus.on('playerHurt', () => {
@@ -106,7 +109,7 @@ export class Hud {
       const m = Math.floor(e.seconds / 60);
       const s = Math.floor(e.seconds % 60).toString().padStart(2, '0');
       this.clearCard.innerHTML =
-        `<div class="cc-title">LEVEL CLEARED</div><div class="cc-grade g-${e.grade}">${e.grade}</div>` +
+        `<div class="cc-title">FLOOR CLEARED</div><div class="cc-grade g-${e.grade}">${e.grade}</div>` +
         `<div class="cc-stats"><span>TIME <b>${m}:${s}</b></span><span>BEST COMBO <b>${e.bestCombo}</b></span>` +
         `<span>KILLS <b>${e.kills}</b></span><span>HITS TAKEN <b>${e.damageTaken}</b></span></div>` +
         `<div class="cc-hint">Return to the golden elevator</div>`;
@@ -126,7 +129,7 @@ export class Hud {
   }
 
   private showBanner(title: string, text: string, color: string): void {
-    this.banner.innerHTML = `<div class="b-title" style="color:${color};text-shadow:0 0 18px ${color}">${title}</div><div class="b-text">${text}</div>`;
+    this.banner.innerHTML = `<div class="b-title" style="color:${color}">${title}</div><div class="b-text">${text}</div>`;
     this.banner.classList.remove('pop');
     void this.banner.offsetWidth;
     this.banner.classList.add('pop');
@@ -194,7 +197,7 @@ export class Hud {
     let label = o?.label ?? '';
     let frac = o && o.target > 0 ? o.current / o.target : 0;
     if (world.phase === 'cleared') {
-      label = 'LEVEL CLEARED - GO TO THE GOLDEN ELEVATOR';
+      label = 'FLOOR CLEARED - GO TO THE GOLDEN ELEVATOR';
       frac = 1;
     }
     const timer = o?.timer != null && world.phase === 'fighting' ? `  (${Math.ceil(o.timer)}s)` : '';

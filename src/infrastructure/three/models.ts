@@ -156,7 +156,7 @@ export function buildPony(o: PonyOptions): CreatureRig {
   neck.rotation.z = -0.52;
   torso.add(neck);
   if (o.vest) {
-    const vest = mat(0x8f1d2c, 0.5);
+    const vest = mat(0x7a1424, 0.5);
     torso.add(ell(vest, 0.55, 0.9, 0.8, 0.12, 1.0, 0));
     const gold = std(0xd8a838, 0.25, 0.9);
     for (let i = 0; i < 3; i++) torso.add(ell(gold, 0.07, 0.07, 0.07, -0.1 + i * 0.2, 1.43, 0));
@@ -179,8 +179,8 @@ export function buildPony(o: PonyOptions): CreatureRig {
     });
   } else {
     maneMats.forEach((m, i) => {
-      const dz = (i - (maneMats.length - 1) / 2) * 0.075;
-      maneGroup.add(strand([[1.04, 1.86, dz], [0.88, 1.74, dz * 1.3], [0.68, 1.46, dz * 1.6], [0.42, 1.3, dz * 2.0], [0.2, 1.02, dz * 2.4]], 0.1, 0.02, m));
+      const dz = (i - (maneMats.length - 1) / 2) * 0.05;
+      maneGroup.add(strand([[1.04, 1.86, dz], [0.88, 1.74, dz * 1.1], [0.68, 1.5, dz * 1.2], [0.42, 1.32, dz * 1.35], [0.2, 1.04, dz * 1.5]], 0.09, 0.025, m));
     });
   }
   torso.add(maneGroup);
@@ -199,7 +199,7 @@ export function buildPony(o: PonyOptions): CreatureRig {
     pivot.add(mesh(taper(r * 0.85, r * 1.0, 0.1), hoofMat, 1, 1, 1, 0.01, -0.68, 0));
     if (o.holes) {
       const hole = std(0x0a0c0e, 0.9);
-      for (let k = 0; k < 3; k++) pivot.add(mesh(CYL, hole, 0.07, r * 2.6, 0.07, 0, -0.18 - k * 0.15, 0).rotateX(Math.PI / 2));
+      for (let k = 0; k < 3; k++) pivot.add(mesh(CYL, hole, 0.085, r * 2.12, 0.085, 0, -0.18 - k * 0.15, 0).rotateX(Math.PI / 2));
     }
     body.add(pivot);
     legs.push(pivot);
@@ -208,7 +208,8 @@ export function buildPony(o: PonyOptions): CreatureRig {
 
   // ---------------- head
   const head = new Group();
-  head.position.set(1.02, 1.62, 0);
+  head.position.set(1.04, 1.62, 0);
+  head.scale.setScalar(1.2); // big cartoon head: it has to read from straight above
   head.add(ell(coat, 0.56, 0.5 * slim, 0.5 * slim, 0.08, 0, 0));
   head.add(ell(coat, 0.4, 0.3 * slim, 0.34 * slim, 0.44, -0.13, 0));
   head.add(ell(std(0x1a1218, 0.5), 0.07, 0.06, 0.08, 0.64, -0.08, 0.1));
@@ -230,10 +231,10 @@ export function buildPony(o: PonyOptions): CreatureRig {
       head.add(ell(std(0x0b0710, 0.3), 0.07, 0.11, 0.05, 0.27, 0.06, 0.27 * z));
       head.add(ell(glowMaterial(0xffffff, 1.5), 0.04, 0.05, 0.03, 0.3, 0.12, 0.28 * z));
     }
-    const ear = mesh(CONE, coat, 0.16, 0.34, 0.1, -0.1, 0.36, 0.17 * z);
-    ear.rotation.x = -0.25 * z;
+    const ear = mesh(CONE, coat, 0.2, 0.44, 0.12, -0.1, 0.4, 0.19 * z);
+    ear.rotation.x = -0.3 * z;
     head.add(ear);
-    head.add(mesh(CONE, std(0xd08a96, 0.8), 0.1, 0.24, 0.05, -0.08, 0.34, 0.17 * z).rotateX(-0.25 * z));
+    head.add(mesh(CONE, std(0xd08a96, 0.8), 0.12, 0.3, 0.05, -0.07, 0.38, 0.19 * z).rotateX(-0.3 * z));
     if (o.fangs) {
       head.add(mesh(CONE, std(0xf4f0e0, 0.3), 0.05, 0.16, 0.05, 0.6, -0.3, 0.09 * z).rotateZ(Math.PI));
     }
@@ -241,15 +242,15 @@ export function buildPony(o: PonyOptions): CreatureRig {
   if (o.horn !== undefined) {
     const hornMat = o.jaggedHorn ? std(0x1a2a26, 0.3, 0.3) : std(o.horn, 0.18, 0.55);
     const horn = new Group();
-    const shaft = mesh(CONE, hornMat, o.jaggedHorn ? 0.14 : 0.12, 0.8, o.jaggedHorn ? 0.14 : 0.12, 0, 0.4, 0);
+    const shaft = mesh(CONE, hornMat, o.jaggedHorn ? 0.16 : 0.15, o.jaggedHorn ? 0.9 : 1.15, o.jaggedHorn ? 0.16 : 0.15, 0, 0.55, 0);
     horn.add(shaft);
     if (!o.jaggedHorn) {
-      for (let k = 0; k < 4; k++) horn.add(mesh(new TorusGeometry(0.058 - k * 0.011, 0.012, 6, 14), std(0xffffff, 0.2, 0.4), 1, 1, 1, 0, 0.14 + k * 0.16, 0).rotateX(Math.PI / 2));
+      for (let k = 0; k < 5; k++) horn.add(mesh(new TorusGeometry(0.07 - k * 0.011, 0.014, 6, 14), std(0xffffff, 0.2, 0.4), 1, 1, 1, 0, 0.16 + k * 0.17, 0).rotateX(Math.PI / 2));
     } else {
       for (const [y, s] of [[0.3, 1], [0.55, -1]] as const) horn.add(mesh(CONE, hornMat, 0.07, 0.22, 0.07, 0.07 * s, y, 0).rotateZ(-0.9 * s));
     }
     horn.position.set(0.22, 0.2, 0);
-    horn.rotation.z = -1.05;
+    horn.rotation.z = -0.8;
     head.add(horn);
   }
   if (o.maneStyle === 'spiky') {
@@ -263,11 +264,11 @@ export function buildPony(o: PonyOptions): CreatureRig {
   if (o.hat) {
     const felt = std(0x16121a, 0.5);
     const hat = new Group();
-    hat.add(mesh(CYL, felt, 0.34, 0.4, 0.34, 0, 0.22, 0));
-    hat.add(mesh(CYL, felt, 0.62, 0.035, 0.62, 0, 0.02, 0));
-    hat.add(mesh(CYL, std(0xb3222e, 0.45), 0.355, 0.09, 0.355, 0, 0.08, 0));
-    hat.position.set(-0.2, 0.4, 0);
-    hat.rotation.set(0.18, 0, 0.12);
+    hat.add(mesh(CYL, felt, 0.26, 0.3, 0.26, 0, 0.17, 0));
+    hat.add(mesh(CYL, felt, 0.46, 0.03, 0.46, 0, 0.02, 0));
+    hat.add(mesh(CYL, std(0xb3222e, 0.45), 0.27, 0.07, 0.27, 0, 0.06, 0));
+    hat.position.set(-0.22, 0.27, 0.14); // jaunty: perched on the back of the head, off to one side
+    hat.rotation.set(-0.35, 0, 0.4);
     head.add(hat);
   }
   body.add(head);
@@ -277,8 +278,8 @@ export function buildPony(o: PonyOptions): CreatureRig {
   const tail = new Group();
   tail.position.set(-0.84, 1.12, 0);
   maneMats.forEach((m, i) => {
-    const dz = (i - (maneMats.length - 1) / 2) * 0.09;
-    tail.add(strand([[0, 0, dz * 0.4], [-0.28, 0.12, dz * 1.6], [-0.62, -0.02, dz * 2.4], [-0.8, -0.38, dz * 3], [-0.82, -0.72, dz * 3.4]], 0.11, 0.025, m, 18));
+    const dz = (i - (maneMats.length - 1) / 2) * 0.06;
+    tail.add(strand([[0, 0, dz * 0.4], [-0.28, 0.1, dz * 1.2], [-0.62, -0.06, dz * 1.7], [-0.8, -0.4, dz * 2.1], [-0.78, -0.76, dz * 2.3]], 0.13, 0.03, m, 18));
   });
   body.add(tail);
   gibs.push({ obj: tail, kind: 'tail' });
@@ -317,19 +318,19 @@ export function buildPlayer(): CreatureRig {
 
 function buildChangeling(mage: boolean): CreatureRig {
   const rig = buildPony({
-    coat: mage ? 0x1c1428 : 0x101418, coatRough: 0.32, coatMetal: 0.35,
+    coat: mage ? 0x30264a : 0x2a3a42, coatRough: 0.42, coatMetal: 0.25,
     mane: mage ? [0x3fbf9c, 0x2a8f7c, 0x1f6a60] : [0x4fb5a8, 0x2a7a78],
     maneStyle: 'spiky', eyes: mage ? 0x9dff3a : 0x38e8ff, glowEyes: true,
     horn: 0x1a2a26, jaggedHorn: true, wings: { color: 0x8be8d8, opacity: 0.5 },
-    scale: mage ? 1.2 : 1, hover: 0.28, slim: true, holes: true, fangs: true, hoof: 0x0a0c0e, blood: 0xb3131f,
+    scale: mage ? 1.2 : 1, hover: 0.28, slim: true, holes: true, fangs: true, hoof: 0x14181c, blood: 0xb3131f,
   });
+  (rig.bodyMaterials[0] as MeshStandardMaterial).emissive.setHex(mage ? 0x140c24 : 0x0a1a1c);
   if (mage) {
     // hooded robe over the shoulders and a pair of orbiting orbs
     const robe = std(0x3a1f55, 0.7);
     rig.bodyMaterials.push(robe);
     const cloak = new Group();
     cloak.add(ell(robe, 1.1, 0.95, 0.95, 0.3, 1.08, 0));
-    cloak.add(mesh(new TorusGeometry(0.44, 0.04, 8, 24), std(0xd8a838, 0.3, 0.8), 1, 1, 1, 0.65, 1.1, 0).rotateY(Math.PI / 2));
     rig.body.add(cloak);
     rig.gibs.push({ obj: cloak, kind: 'torso' });
     const orbs = new Group();

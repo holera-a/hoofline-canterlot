@@ -12,6 +12,7 @@ import { Gore } from './Gore';
 import { EntityViews } from './EntityViews';
 import { LevelView } from './LevelView';
 import { Particles } from './particles';
+import { Sprites } from './sprites';
 import { createPost, type PostFx } from './post';
 
 const CAMERA_HEIGHT = 33;
@@ -29,6 +30,7 @@ export class ThreeScene implements ScenePort, FrameView {
   private readonly camera = new PerspectiveCamera(38, 1, 1, 200);
   private readonly post: PostFx;
   private readonly particles: Particles;
+  private readonly sprites: Sprites;
   private readonly effects: Effects;
   private readonly entities: EntityViews;
   private readonly light: PointLight;
@@ -80,10 +82,11 @@ export class ThreeScene implements ScenePort, FrameView {
 
     this.post = createPost(this.renderer, this.scene, this.camera, 1, 1);
     this.particles = new Particles(this.scene);
-    this.entities = new EntityViews(this.scene);
+    this.sprites = new Sprites(this.scene);
+    this.entities = new EntityViews(this.scene, this.sprites.tracerTexture);
     this.gore = new Gore(this.particles);
     this.scene.add(this.gore.group);
-    this.effects = new Effects(bus, this.particles, this.post, this.gore, this.entities);
+    this.effects = new Effects(bus, this.particles, this.sprites, this.post, this.gore, this.entities);
 
     window.addEventListener('resize', () => this.resize());
     window.addEventListener('pointermove', (e) => {
@@ -144,6 +147,7 @@ export class ThreeScene implements ScenePort, FrameView {
       this.flashLight.intensity = this.effects.muzzle * 60;
     }
     this.particles.update(simDt);
+    this.sprites.update(simDt);
     this.gore.update(simDt);
 
     // camera rig: follow the player, lean toward the cursor, shake
@@ -153,8 +157,8 @@ export class ThreeScene implements ScenePort, FrameView {
     lean.x += ((ptr.x * 5) - lean.x) * Math.min(1, realDt * 5);
     lean.y += ((ptr.y * 3.5) - lean.y) * Math.min(1, realDt * 5);
     const shake = this.effects.shake;
-    const tx = focus.x + lean.x + (Math.random() - 0.5) * shake;
-    const tz = focus.z - lean.y + (Math.random() - 0.5) * shake;
+    const tx = focus.x + lean.x + this.effects.kickX + (Math.random() - 0.5) * shake;
+    const tz = focus.z - lean.y + this.effects.kickZ + (Math.random() - 0.5) * shake;
     this.camPos.x += (tx - this.camPos.x) * Math.min(1, realDt * 7);
     this.camPos.z += (tz + CAMERA_BACK - this.camPos.z) * Math.min(1, realDt * 7);
     sc.position.set(this.camPos.x, CAMERA_HEIGHT, this.camPos.z);

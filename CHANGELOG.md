@@ -3,6 +3,21 @@
 All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](https://semver.org/).
 
+## [0.3.0] - Art direction, shooting VFX, UI redesign
+
+### Added
+- Weapon-specific shooting effects: star-shaped muzzle flashes with light, flame jets, smoke puffs, ejected shell casings (shotgun, SMG), confetti cone (party cannon), sparkles (horse-shoe, horn).
+- Tracer bolts with a soft additive streak behind a white-hot core; wall hits leave a flash, dust, smoke and a scorch speck; explosions have fireball flashes and smoke clouds.
+- Directional camera recoil kick; dash streak and dust.
+- Custom reticle that kicks with every shot and shows the dash cooldown as a ring.
+- Combo call-outs ("ON A ROLL", "HOT HOOVES", ...).
+
+### Changed
+- UI redesigned as "Canterlot Deco": brass double-rule plates, Limelight / Oswald / Special Elite, left-aligned title screen with a numbered menu, floor title cards, a paper receipt on the game-over screen and playing-card upgrade cards. All glow effects and glass panels removed.
+- Slot symbols redrawn with outlines and gradients.
+- Pony and changeling models: bigger heads, longer horns, tighter manes and tails, changeling chitin is readable instead of pure black.
+- The bot used in tests now takes an injectable seeded RNG (removes a flaky test).
+
 ## [0.2.0] - Realism and gore
 
 ### Added
