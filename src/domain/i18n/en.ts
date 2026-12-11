@@ -39,6 +39,7 @@ export const EN_UI: Readonly<Record<string, string>> = {
   // ---- pause / game over / victory
   'pause.title': 'PAUSED',
   'pause.resume': 'P / ESC to resume',
+  'pause.continue': 'Resume',
   'over.title': 'YOU CRASHED OUT',
   'over.sub': 'The house always wins. Here is your receipt.',
   'over.buyIn': 'Buy in',

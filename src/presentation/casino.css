@@ -175,7 +175,8 @@
    The golden elevator transition (level <-> Cashier's Cage)
    ========================================================================== */
 .lift { position: absolute; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; visibility: hidden; }
-.lift:not(.idle) { visibility: visible; pointer-events: auto; }
+.lift:not(.idle) { visibility: visible; }
+.lift.closing, .lift.closed, .lift.riding { pointer-events: auto; } /* only block clicks while the doors cover the screen */
 .lift-door { position: absolute; top: 0; bottom: 0; width: 50.5%; display: grid; grid-template-rows: 1fr 2.2fr 1fr; gap: 2.2vh; padding: 4vh 3vw;
   background:
     repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.08) 0 2px, transparent 2px 9px),

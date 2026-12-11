@@ -21,7 +21,7 @@ export class ElevatorTransition {
   private timers: number[] = [];
 
   constructor(parent: HTMLElement, private readonly audio: AudioPort, private readonly tx: Texts) {
-    this.root = h('div', 'lift', '', parent);
+    this.root = h('div', 'lift idle', '', parent);
     const door = (side: string): void => {
       const leaf = h('div', `lift-door ${side}`, '', this.root);
       h('div', 'lift-panel top', '', leaf);

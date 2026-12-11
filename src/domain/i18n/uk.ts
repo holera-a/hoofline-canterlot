@@ -37,6 +37,7 @@ export const UK: Readonly<Record<string, string>> = {
   // ---- pause / game over / victory
   'pause.title': 'ПАУЗА',
   'pause.resume': 'P / ESC — продовжити',
+  'pause.continue': 'Продовжити',
   'over.title': 'ТИ ПРОГРАЛА',
   'over.sub': 'Заклад завжди виграє. Ось твій чек.',
   'over.buyIn': 'Викуп',

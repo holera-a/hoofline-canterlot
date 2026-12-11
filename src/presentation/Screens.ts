@@ -62,10 +62,14 @@ export class Screens {
     tx.bind(h('div', 'big', '', this.pause), () => t('pause.title'));
     tx.bind(h('div', 'sub', '', this.pause), () => t('pause.resume'));
     const pauseBtns = h('div', 'menu-buttons', '', this.pause);
+    tx.bind(h('button', 'btn go', '', pauseBtns), () => `<span class="n">&#9654;</span><span>${t('pause.continue')}</span><span class="k">ESC</span>`)
+      .addEventListener('click', () => session.togglePause());
     tx.bind(h('button', 'btn lang', '', pauseBtns), () => `<span class="n">&#9733;</span><span>${t('menu.settings')}</span><span class="k">O</span>`)
       .addEventListener('click', () => this.settings.show());
     tx.bind(h('button', 'btn lang', '', pauseBtns), () => `<span class="n">&#9733;</span><span>${t('menu.language')}: ${LANG_NAMES[tx.tr.lang]}</span><span class="k">L</span>`)
       .addEventListener('click', () => this.cycleLanguage());
+    tx.bind(h('button', 'btn', '', pauseBtns), () => `<span class="n">&#9632;</span><span>${t('common.mainMenu')}</span><span class="k"></span>`)
+      .addEventListener('click', () => session.backToMenu());
 
     // ---- game over ----
     this.over = h('div', 'screen over', '', parent);
