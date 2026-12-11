@@ -302,7 +302,7 @@ describe('home between floors (Hotline Miami style)', () => {
 describe('healing apples', () => {
   it('medics drop apples often, floor bosses always, party guests never', async () => {
     const { appleChance } = await import('../src/domain/rules/loot');
-    expect(appleChance('medic', 'medic', false)).toBeGreaterThan(0.3);
+    expect(appleChance('medic', 'medic', false)).toBeGreaterThan(0.2);
     expect(appleChance('pitBoss', 'miniboss', false)).toBe(1);
     expect(appleChance('pinata', 'pinata', true)).toBe(0);
     expect(appleChance('drone', 'drone', false)).toBe(0);
@@ -336,5 +336,15 @@ describe('healing apples', () => {
       if (w.pickups.some((c, idx) => idx >= before && c.kind === 'apple')) dropped++;
     }
     expect(dropped).toBeGreaterThan(0);
+  });
+});
+
+describe('apple pacing', () => {
+  it('only one random apple at a time, and a cooldown between them; floor bosses ignore both', async () => {
+    const { appleAllowed, APPLE_COOLDOWN } = await import('../src/domain/rules/loot');
+    expect(appleAllowed(0, Infinity, false)).toBe(true);
+    expect(appleAllowed(1, Infinity, false)).toBe(false);
+    expect(appleAllowed(0, APPLE_COOLDOWN - 1, false)).toBe(false);
+    expect(appleAllowed(3, 0, true)).toBe(true);
   });
 });

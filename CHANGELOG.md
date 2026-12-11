@@ -6,7 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](ht
 ## [0.8.3] - Healing apples, darker soundtrack
 
 ### Added
-- **Healing apples**: medics drop one half the time, floor bosses always, other enemies 5 % of the time while you are hurt. Walk over it to get +1 health (only when hurt, so it waits on the floor otherwise). Red halo, crunch-and-chime sound, green screen flash and a "+1 APPLE" popup. Rule in `domain/rules/loot.ts`; `Pickup.kind` is `'bit' | 'apple'`.
+- **Healing apples**: medics drop one 30 % of the time, floor bosses always, other enemies 3 % of the time while you are hurt. Only one random apple lies on the floor at a time, with at least 25 s between random drops (three apples could fall at once before this cap). Walk over it to get +1 health (only when hurt, so it waits on the floor otherwise). Red halo, crunch-and-chime sound, green screen flash and a "+1 APPLE" popup. Rule in `domain/rules/loot.ts`; `Pickup.kind` is `'bit' | 'apple'`.
 - The test bot goes for a nearby apple when it is hurt.
 
 ### Changed

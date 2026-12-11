@@ -2,7 +2,7 @@ import { Enemy } from '../../domain/entities/Enemy';
 import { Pickup } from '../../domain/entities/Pickup';
 import { Projectile } from '../../domain/entities/Projectile';
 import { dist } from '../../domain/math/geometry';
-import { appleChance } from '../../domain/rules/loot';
+import { appleAllowed, appleChance } from '../../domain/rules/loot';
 import type { EventBus } from '../EventBus';
 import type { GameWorld } from '../GameWorld';
 
@@ -23,6 +23,8 @@ export interface DamageOptions {
 export class CombatService {
   /** Called after every enemy kill (the Lucky Streak machine listens here). */
   onEnemyKilled: (enemy: Enemy) => void = () => {};
+  /** World time of the last apple drop (the first one may drop at any time). */
+  private lastApple = -Infinity;
 
   constructor(
     private readonly world: GameWorld,
@@ -68,7 +70,10 @@ export class CombatService {
     });
     const [lo, hi] = enemy.def.bits;
     this.dropBits(enemy.pos.x, enemy.pos.z, Math.round(world.rng.int(lo, hi) * player.mods.bits));
-    if (world.rng.next() < appleChance(enemy.def.id, enemy.def.ai.kind, player.hp < player.maxHp)) {
+    const chance = appleChance(enemy.def.id, enemy.def.ai.kind, player.hp < player.maxHp);
+    const onFloor = world.pickups.filter((c) => c.kind === 'apple' && !c.dead).length;
+    if (chance > 0 && appleAllowed(onFloor, world.time - this.lastApple, chance >= 1) && world.rng.next() < chance) {
+      this.lastApple = world.time;
       this.dropApple(enemy.pos.x, enemy.pos.z);
     }
 

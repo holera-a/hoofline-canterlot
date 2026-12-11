@@ -1,9 +1,19 @@
 import type { EnemyId } from '../content/enemies';
 
 /** Chance that a medic drops a healing apple. */
-export const MEDIC_APPLE_CHANCE = 0.5;
+export const MEDIC_APPLE_CHANCE = 0.3;
 /** Chance that any other regular enemy drops an apple while the player is hurt. */
-export const WOUNDED_APPLE_CHANCE = 0.05;
+export const WOUNDED_APPLE_CHANCE = 0.03;
+/** At most this many uneaten apples lie on the floor at once. */
+export const MAX_APPLES_ON_FLOOR = 1;
+/** Seconds after an apple drops before the next random one may drop (floor bosses ignore it). */
+export const APPLE_COOLDOWN = 25;
+
+/** Whether a new random apple may drop now: one apple at a time, and not too often. */
+export function appleAllowed(applesOnFloor: number, sinceLastApple: number, guaranteed: boolean): boolean {
+  if (guaranteed) return true;
+  return applesOnFloor < MAX_APPLES_ON_FLOOR && sinceLastApple >= APPLE_COOLDOWN;
+}
 
 /**
  * Probability that a dead enemy leaves a healing apple.
