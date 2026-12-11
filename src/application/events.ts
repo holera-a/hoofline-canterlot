@@ -44,6 +44,8 @@ export type GameEvent =
   | { type: 'bitCollected'; x: number; z: number; value: number }
   | { type: 'weaponChanged'; weapon: WeaponId }
   | { type: 'comboBroken' }
+  /** Time slows down for a spectacular kill (real seconds, 0..1 strength). */
+  | { type: 'slowMotion'; seconds: number; strength: number }
   // ---- lucky streak (live reels) -------------------------------------------
   | { type: 'reelsSpun'; reels: Reels; kind: SpinKind }
   | { type: 'streakEffect'; effect: 'warm' | 'heal' | 'bitStorm' | 'buff'; name: string; text: string; color: number; buff: BuffId | null }

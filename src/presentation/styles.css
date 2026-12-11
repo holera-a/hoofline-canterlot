@@ -254,3 +254,9 @@ body.aiming, body.aiming #game { cursor: none; }
 .sc-text { font-family: var(--type); font-size: 14px; line-height: 1.4; }
 .story[data-time="night"] .story-place { color: #bcd0ff; }
 @media (max-width: 800px) { .story-char { width: 38vw; bottom: 190px; } }
+
+/* Slow motion on cool kills: a dark cinematic vignette with a thin crimson rim. */
+.hud::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; z-index: 0;
+  background: radial-gradient(ellipse at center, transparent 45%, rgba(10, 0, 4, 0.55) 80%, rgba(90, 8, 20, 0.7) 100%); }
+.hud.slowmo::before { animation: slowmo var(--slow, 0.8s) ease-out; }
+@keyframes slowmo { 0% { opacity: 0; } 12% { opacity: 1; } 70% { opacity: 0.85; } 100% { opacity: 0; } }

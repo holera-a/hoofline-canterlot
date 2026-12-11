@@ -11,6 +11,13 @@ import { angleDiff } from '../../domain/math/geometry';
 import { animateRig, buildEnemy, buildPlayer, buildWeaponModel, glowMaterial, type CreatureRig } from './models';
 
 const MAX_PROJECTILES = 600;
+/** Player model scale; matches the head / rump collision circles in PlayerSystem. */
+const PLAYER_SCALE = 1.12;
+/** How far the drawn pony reaches in front of (snout, horn) and behind (tail) its collision circle. */
+const HEAD_REACH = 2.0;
+const TAIL_REACH = 1.55;
+/** Half-width of the head / rump used for the side rays. */
+const BODY_HALF_WIDTH = 0.35;
 const MAX_PICKUPS = 400;
 const WHITE = new Color(1, 1, 1);
 /** How far (world units) the Blueprint reveals unseen enemies. */
@@ -38,6 +45,8 @@ export class EntityViews {
   private readonly player = buildPlayer();
   private playerHeading = 0;
   private playerWalk = 0;
+  /** Visual shift along the heading that keeps the head and tail out of walls. */
+  private playerShift = 0;
   private readonly weaponModels = new Map<WeaponId, Group>();
   private weaponHolder = new Group();
   private weaponShown: WeaponId | null = null;
@@ -140,13 +149,23 @@ export class EntityViews {
     this.playerWalk += dt * (4 + speed * 1.1);
     const targetHeading = -p.aim; // rotation.y turns +X toward -Z
     this.playerHeading += angleDiff(this.playerHeading, targetHeading) * Math.min(1, dt * 18);
-    rig.root.position.set(p.pos.x, 0, p.pos.z);
+    // The collision body is a circle, but the pony is long: cast rays from the body along the heading
+    // and slide the model back (or forward) so the snout, horn and tail never poke into a wall.
+    const hx = Math.cos(-this.playerHeading);
+    const hz = Math.sin(-this.playerHeading);
+    const front = this.clearance(world, p.pos.x, p.pos.z, hx, hz, HEAD_REACH);
+    const back = this.clearance(world, p.pos.x, p.pos.z, -hx, -hz, TAIL_REACH);
+    let shift = -(HEAD_REACH - front) + (TAIL_REACH - back);
+    if (front < HEAD_REACH && back < TAIL_REACH) shift = (front - back) * 0.5 - (HEAD_REACH - TAIL_REACH) * 0.5; // squeezed: centre it
+    shift = Math.max(-1.5, Math.min(1.5, shift));
+    this.playerShift += (shift - this.playerShift) * Math.min(1, dt * 20);
+    rig.root.position.set(p.pos.x + hx * this.playerShift, 0, p.pos.z + hz * this.playerShift);
     rig.root.rotation.y = this.playerHeading;
     const blink = p.invulnerable > 0 && p.dashTime <= 0 && Math.floor(t * 20) % 2 === 0;
     rig.root.visible = !blink;
     // dash = stretched, kick = lunge forward
     const stretch = p.dashTime > 0 ? 1.35 : 1;
-    rig.root.scale.set(1.3 * stretch, 1.3 / (stretch * 0.9 + 0.1), 1.3);
+    rig.root.scale.set(PLAYER_SCALE * stretch, PLAYER_SCALE / (stretch * 0.9 + 0.1), PLAYER_SCALE);
     if (p.kickAnim > 0) rig.body.position.x = 0.5 * (p.kickAnim / 0.22);
     else rig.body.position.x = 0;
     animateRig(rig, t, speed, this.playerWalk, p.muzzle > 0 ? 0.25 : 0, 0, p.muzzle);
@@ -172,6 +191,18 @@ export class EntityViews {
     }
     this.weaponHolder.position.set(0.9, 1.7 + Math.sin(t * 4) * 0.06, 0);
     this.weaponHolder.rotation.z = p.muzzle > 0 ? 0.35 * p.muzzle : 0;
+  }
+
+  /** Free distance (up to `reach`) along a direction, checked along the centre line and both flanks. */
+  private clearance(world: GameWorld, x: number, z: number, dx: number, dz: number, reach: number): number {
+    let free = reach;
+    for (const side of [0, -BODY_HALF_WIDTH, BODY_HALF_WIDTH]) {
+      const ox = x - dz * side;
+      const oz = z + dx * side;
+      const hit = world.level.raycast(ox, oz, ox + dx * reach, oz + dz * reach);
+      if (hit) free = Math.min(free, hit.t * reach);
+    }
+    return free;
   }
 
   // --------------------------------------------------------------- enemies

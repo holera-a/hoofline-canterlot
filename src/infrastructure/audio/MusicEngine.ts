@@ -1,6 +1,15 @@
 import type { MusicState, MusicTrack } from '../../application/ports';
 import { TRACKS, type Section, type TrackDef } from './tracks';
 
+/** tanh soft clipping curve (distortion for bass, lead and kick). */
+function driveCurve(drive: number): Float32Array<ArrayBuffer> {
+  const n = 1024;
+  const curve = new Float32Array(new ArrayBuffer(n * 4));
+  const norm = Math.tanh(drive);
+  for (let i = 0; i < n; i++) curve[i] = Math.tanh(((i / (n - 1)) * 2 - 1) * drive) / norm;
+  return curve;
+}
+
 const midi = (n: number): number => 440 * 2 ** ((n - 69) / 12);
 
 /** Which layers a section uses before the intensity adds its own. */
@@ -33,6 +42,13 @@ export class MusicEngine {
   private readonly delaySend: GainNode;
   private readonly reverbSend: GainNode;
   private readonly drums: GainNode;
+  /** Distorted buses: the darksynth growl of the bass, the scream of the lead, the punch of the kick. */
+  private readonly bassBus: GainNode;
+  private readonly leadBus: GainNode;
+  private readonly kickBus: GainNode;
+  private readonly bassShaper: WaveShaperNode;
+  private readonly leadShaper: WaveShaperNode;
+  private dipUntil = 0;
 
   private wanted: MusicState = { track: 'off', intensity: 0, alicorn: false };
   private playing: MusicTrack = 'off';
@@ -60,6 +76,24 @@ export class MusicEngine {
     this.drums.gain.value = 1;
     this.drums.connect(this.out);
 
+    const shaped = (drive: number, cut: number, into: AudioNode): [GainNode, WaveShaperNode] => {
+      const input = ctx.createGain();
+      const shaper = ctx.createWaveShaper();
+      shaper.curve = driveCurve(drive);
+      shaper.oversample = '2x';
+      const tame = ctx.createBiquadFilter();
+      tame.type = 'lowpass';
+      tame.frequency.value = cut;
+      const level = ctx.createGain();
+      level.gain.value = 0.7;
+      input.connect(shaper).connect(tame).connect(level).connect(into);
+      return [input, shaper];
+    };
+    [this.bassBus, this.bassShaper] = shaped(3, 5200, this.duck);
+    [this.leadBus, this.leadShaper] = shaped(2, 7000, this.duck);
+    [this.kickBus] = shaped(2.4, 9000, this.drums);
+    this.kickBus.gain.value = 1.2;
+
     // ping-pong-ish echo with a darkened feedback loop
     this.delay = ctx.createDelay(2);
     const feedback = ctx.createGain();
@@ -86,6 +120,13 @@ export class MusicEngine {
     this.reverbSend.gain.value = 0.35;
     this.reverbSend.connect(reverb).connect(this.tone);
     this.nextTime = ctx.currentTime + 0.1;
+  }
+
+  /** Slow motion: the music sinks under water for a moment. */
+  slowMotion(seconds: number): void {
+    this.dipUntil = this.ctx.currentTime + seconds;
+    this.tone.frequency.cancelScheduledValues(this.ctx.currentTime);
+    this.tone.frequency.setTargetAtTime(420, this.ctx.currentTime, 0.05);
   }
 
   set(state: MusicState): void {
@@ -116,8 +157,10 @@ export class MusicEngine {
     }
     // the combo opens the filter: muffled while sneaking, full and bright in a fight
     const k = this.wanted.alicorn ? 1 : this.heat;
-    const cutoff = this.def?.calm ? 9000 : 1400 + k * k * 17000;
-    this.tone.frequency.setTargetAtTime(cutoff, ctx.currentTime, 0.25);
+    const floor = this.isCombat() ? 3200 : 1800;
+    let cutoff = this.def?.calm ? 9000 : floor + k * k * 16000;
+    if (ctx.currentTime < this.dipUntil) cutoff = 420;
+    this.tone.frequency.setTargetAtTime(cutoff, ctx.currentTime, ctx.currentTime < this.dipUntil ? 0.05 : 0.25);
   }
 
   private switchTo(track: MusicTrack): void {
@@ -128,6 +171,9 @@ export class MusicEngine {
     this.bar = 0;
     this.nextTime = Math.max(this.nextTime, t + 0.05);
     if (this.def) {
+      const drive = this.def.drive ?? 1.5;
+      this.bassShaper.curve = driveCurve(drive);
+      this.leadShaper.curve = driveCurve(Math.max(1, drive * 0.7));
       this.delay.delayTime.setValueAtTime((60 / this.def.bpm / 4) * this.def.delay, t);
       this.out.gain.cancelScheduledValues(t);
       this.out.gain.setValueAtTime(0.0001, t);
@@ -211,7 +257,8 @@ export class MusicEngine {
     }
 
     // ---- arpeggio: fades in with the combo
-    const arpOn = L.arp || k > 0.35 || def.calm;
+    // combat themes always keep a driving arpeggio (it only gets brighter with the combo)
+    const arpOn = L.arp || k > 0.35 || def.calm || (this.isCombat() && section !== 'intro');
     if (arpOn && !preDrop && s16 % def.arpRate === 0) {
       const idx = def.arp[(s16 / def.arpRate) % def.arp.length]!;
       if (idx >= 0) {
@@ -278,11 +325,11 @@ export class MusicEngine {
   }
 
   private kick(when: number, vol: number): void {
-    const g = this.env(when, 0.002, vol, 0.32, this.drums);
-    const o = this.osc('sine', 155, when, 0.34, g);
-    o.frequency.exponentialRampToValueAtTime(42, when + 0.12);
-    const click = this.env(when, 0.001, vol * 0.4, 0.02, this.drums);
-    this.osc('square', 1200, when, 0.02, click);
+    const g = this.env(when, 0.002, vol, 0.36, this.kickBus);
+    const o = this.osc('sine', 170, when, 0.38, g);
+    o.frequency.exponentialRampToValueAtTime(44, when + 0.11);
+    const click = this.env(when, 0.001, vol * 0.5, 0.025, this.kickBus);
+    this.osc('square', 1400, when, 0.025, click);
     // side-chain: everything melodic ducks under the kick and swells back
     this.duck.gain.setValueAtTime(0.25, when);
     this.duck.gain.setTargetAtTime(1, when + 0.03, 0.07);
@@ -298,8 +345,17 @@ export class MusicEngine {
     const body = this.env(when, 0.002, vol * 0.6, 0.1, this.drums);
     const o = this.osc('triangle', 210, when, 0.1, body);
     o.frequency.exponentialRampToValueAtTime(140, when + 0.1);
-    const verb = this.env(when, 0.002, vol * 0.25, 0.15, this.reverbSend);
-    this.noiseSrc(when, 0.15, verb);
+    // 80s gated reverb: a big flat tail that is cut off hard
+    const gate = this.ctx.createGain();
+    gate.gain.setValueAtTime(vol * 0.32, when);
+    gate.gain.setValueAtTime(vol * 0.3, when + 0.2);
+    gate.gain.linearRampToValueAtTime(0, when + 0.23);
+    const tail = this.ctx.createBiquadFilter();
+    tail.type = 'bandpass';
+    tail.frequency.value = 1700;
+    tail.connect(gate).connect(this.drums);
+    gate.connect(this.reverbSend);
+    this.noiseSrc(when, 0.25, tail);
   }
 
   private clap(when: number, vol: number): void {
@@ -355,11 +411,11 @@ export class MusicEngine {
     f.Q.value = 6;
     f.frequency.setValueAtTime(Math.min(16000, cutoff * 2.6), when);
     f.frequency.exponentialRampToValueAtTime(Math.max(80, cutoff * 0.6), when + Math.min(0.25, dur));
-    const g = this.env(when, 0.005, vol, dur, this.duck);
+    const g = this.env(when, 0.005, vol, dur, this.bassBus);
     f.connect(g);
-    this.osc(wave, freq, when, dur, f, -6);
-    this.osc(wave, freq, when, dur, f, 6);
-    this.osc('sine', freq / 2, when, dur, this.env(when, 0.005, vol * 0.8, dur, this.duck)); // sub
+    this.osc(wave, freq, when, dur, f, -9);
+    this.osc(wave, freq, when, dur, f, 9);
+    this.osc('sine', freq / 2, when, dur, this.env(when, 0.005, vol * 0.9, dur, this.duck)); // clean sub under the growl
   }
 
   private pad(when: number, freqs: number[], dur: number, vol: number): void {
@@ -414,7 +470,7 @@ export class MusicEngine {
     g.gain.setValueAtTime(vol * 0.8, when + Math.max(0.03, dur - 0.05));
     g.gain.exponentialRampToValueAtTime(0.0001, when + dur + 0.08);
     f.connect(g);
-    g.connect(this.duck);
+    g.connect(this.leadBus);
     g.connect(this.delaySend);
     g.connect(this.reverbSend);
     // vibrato that fades in on long notes

@@ -108,6 +108,12 @@ export class Hud {
       if (milestone) this.showBanner(milestone, `${e.combo} kills in a row`, '#e3b341');
       if (e.points > 0) this.popupAt(e.x, e.z, `+${e.points}`, e.multiplier >= 3 ? '#ffe14d' : '#ffffff', e.multiplier >= 5);
     });
+    bus.on('slowMotion', (e) => {
+      this.root.style.setProperty('--slow', `${e.seconds}s`);
+      this.root.classList.remove('slowmo');
+      void this.root.offsetWidth;
+      this.root.classList.add('slowmo');
+    });
     bus.on('playerHurt', () => {
       this.root.classList.remove('hurt');
       void this.root.offsetWidth;

@@ -13,6 +13,8 @@ type Wave = OscillatorType;
 export class WebAudioEngine implements AudioPort {
   private ctx: AudioContext | null = null;
   private master!: GainNode;
+  /** Sound effects go through a soft-clipping drive: louder, punchier, never harsh. */
+  private sfx!: AudioNode;
   private noiseBuffer!: AudioBuffer;
   private muted = false;
   private readonly last = new Map<string, number>();
@@ -37,6 +39,15 @@ export class WebAudioEngine implements AudioPort {
     this.master = this.ctx.createGain();
     this.master.gain.value = this.muted ? 0 : 0.55;
     this.master.connect(compressor).connect(this.ctx.destination);
+    const sfxIn = this.ctx.createGain();
+    sfxIn.gain.value = 1.25;
+    const shaper = this.ctx.createWaveShaper();
+    shaper.curve = softClip(2.2);
+    shaper.oversample = '2x';
+    const sfxOut = this.ctx.createGain();
+    sfxOut.gain.value = 0.85;
+    sfxIn.connect(shaper).connect(sfxOut).connect(this.master);
+    this.sfx = sfxIn;
 
     // one second of white noise, reused by every noise-based sound
     const len = this.ctx.sampleRate;
@@ -99,7 +110,7 @@ export class WebAudioEngine implements AudioPort {
     if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), start + dur);
     gain.gain.setValueAtTime(vol, start);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
-    osc.connect(gain).connect(this.master);
+    osc.connect(gain).connect(this.sfx);
     osc.start(start);
     osc.stop(start + dur + 0.02);
   }
@@ -116,9 +127,19 @@ export class WebAudioEngine implements AudioPort {
     const gain = this.ctx.createGain();
     gain.gain.setValueAtTime(vol, start);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
-    src.connect(filter).connect(gain).connect(this.master);
+    src.connect(filter).connect(gain).connect(this.sfx);
     src.start(start, Math.random() * 0.5);
     src.stop(start + dur + 0.02);
+  }
+
+  /** A low sine that drops in pitch: the "body" that makes a hit feel heavy. */
+  private thump(from: number, to: number, dur: number, vol: number, delay = 0): void {
+    this.tone(from, dur, 'sine', vol, to, delay);
+  }
+
+  /** A very short burst of bright noise: the transient "crack" at the start of a shot or hit. */
+  private crack(vol: number, dur = 0.03, freq = 3000): void {
+    this.noise(dur, vol, freq, freq * 0.5, 'highpass');
   }
 
   private arpeggio(freqs: number[], gap: number, type: Wave, vol: number): void {
@@ -135,24 +156,70 @@ export class WebAudioEngine implements AudioPort {
   private listen(bus: EventBus): void {
     bus.on('shot', (e) => {
       switch (e.weapon) {
-        case 'horn': this.tone(1100, 0.09, 'sawtooth', 0.16, 260); break;
-        case 'shotgun': this.noise(0.22, 0.45, 2400, 200); this.tone(130, 0.2, 'sawtooth', 0.35, 45); break;
-        case 'smg': if (this.throttle('smg', 0.045)) this.tone(900, 0.05, 'square', 0.09, 420); break;
-        case 'cannon': this.tone(220, 0.3, 'sawtooth', 0.4, 50); this.noise(0.25, 0.3, 1200, 150); break;
-        case 'shoe': this.tone(500, 0.25, 'sine', 0.22, 900); break;
+        case 'horn':
+          this.crack(0.3, 0.03, 3500);
+          this.tone(1100, 0.12, 'sawtooth', 0.2, 240);
+          this.thump(190, 55, 0.09, 0.45);
+          break;
+        case 'shotgun':
+          this.crack(0.8, 0.05, 1800);
+          this.noise(0.38, 0.85, 3200, 140);
+          this.thump(130, 35, 0.32, 1);
+          this.tone(140, 0.24, 'sawtooth', 0.4, 40);
+          this.noise(0.12, 0.3, 900, 200, 'lowpass', 0.22); // pump
+          break;
+        case 'smg':
+          if (!this.throttle('smg', 0.04)) break;
+          this.crack(0.28, 0.025, 2800);
+          this.tone(820, 0.06, 'square', 0.14, 380);
+          this.thump(160, 60, 0.06, 0.4);
+          break;
+        case 'cannon':
+          this.thump(95, 28, 0.55, 1.1);
+          this.crack(0.6, 0.06, 1200);
+          this.noise(0.45, 0.6, 1400, 90);
+          this.tone(240, 0.4, 'sawtooth', 0.4, 45);
+          break;
+        case 'shoe':
+          this.crack(0.25, 0.03, 4000);
+          this.tone(480, 0.28, 'sine', 0.3, 950);
+          this.thump(150, 60, 0.1, 0.4);
+          break;
       }
     });
     bus.on('enemyShot', () => this.throttle('eshot', 0.06) && this.tone(380, 0.12, 'square', 0.07, 180));
-    bus.on('impact', (e) => e.wall && this.throttle('wall', 0.05) && this.noise(0.05, 0.08, 4000, 1500, 'highpass'));
-    bus.on('explosion', (e) => {
-      this.noise(0.6, e.hostile ? 0.5 : 0.55, 1800, 80);
-      this.tone(95, 0.5, 'sine', 0.6, 28);
+    bus.on('impact', (e) => {
+      if (!e.wall || !this.throttle('wall', 0.05)) return;
+      this.crack(0.22, 0.04, 3500);
+      this.noise(0.08, 0.25, 2200, 500);
+      this.thump(260, 120, 0.05, 0.2);
     });
-    bus.on('enemyHit', (e) => !e.killed && this.throttle('hit', 0.03) && this.tone(240, 0.05, 'square', 0.1, 120));
+    bus.on('explosion', (e) => {
+      this.thump(120, 24, 0.95, 1.2);
+      this.crack(0.8, 0.07, 1500);
+      this.noise(1, e.hostile ? 0.75 : 0.9, 2600, 55);
+      this.tone(70, 0.8, 'sawtooth', 0.4, 22);
+      this.noise(0.5, 0.25, 6000, 1500, 'highpass', 0.05); // debris
+    });
+    bus.on('enemyHit', (e) => {
+      if (e.killed || !this.throttle('hit', 0.025)) return;
+      // a meaty thwack: low punch + filtered smack, louder on crits
+      const k = e.crit ? 1.4 : 1;
+      this.thump(230, 85, 0.08, 0.5 * k);
+      this.noise(0.07, 0.4 * k, 2400, 400);
+      if (e.crit) this.tone(1600, 0.06, 'square', 0.12, 2400);
+    });
     bus.on('enemyKilled', (e) => {
       const base = 380 + Math.min(e.combo, 24) * 28;
-      this.tone(base, 0.1, 'triangle', 0.22, base * 1.8);
-      this.noise(0.12, 0.2, 3500, 500);
+      // crunch + splat + bass punch; heavy kills tear things apart
+      this.thump(150, 38, 0.24, 0.95);
+      this.crack(0.5, 0.04, 2500);
+      this.noise(0.22, 0.6, 3200, 260);
+      this.tone(base, 0.1, 'triangle', 0.18, base * 1.8, 0.03);
+      if (e.heavy) {
+        this.noise(0.4, 0.55, 1200, 120, 'lowpass', 0.02);
+        this.thump(80, 24, 0.4, 0.8, 0.02);
+      }
       if (e.enemy === 'discord') this.tone(120, 1.4, 'sawtooth', 0.5, 30);
     });
     bus.on('doorSlam', (e) => { this.noise(0.25, 0.5, 500, 80); this.tone(110, 0.3, 'square', 0.4, 50); if (e.hits > 0) this.tone(70, 0.4, 'sawtooth', 0.35, 30); });
@@ -181,13 +248,21 @@ export class WebAudioEngine implements AudioPort {
     bus.on('playerRespawned', () => this.arpeggio([262, 392, 523], 0.06, 'triangle', 0.25));
     bus.on('dash', () => this.noise(0.18, 0.28, 600, 5000, 'bandpass'));
     bus.on('kick', (e) => {
-      this.tone(170, 0.18, 'sine', 0.5, 45);
+      this.thump(190, 40, 0.2, 0.9);
       this.noise(0.1, 0.25, 2500, 400);
       if (e.hits > 0) this.tone(90, 0.25, 'square', 0.3, 40);
     });
     bus.on('reflect', () => this.tone(1700, 0.15, 'triangle', 0.3, 900));
     bus.on('bitCollected', () => this.coin());
     bus.on('weaponChanged', () => this.tone(500, 0.06, 'square', 0.12, 800));
+    bus.on('slowMotion', (e) => {
+      // time bends: a deep falling whoosh, a heartbeat, and the music sinks under water
+      this.thump(90, 30, 0.5, 0.9 * e.strength);
+      this.tone(600, Math.min(1.4, e.seconds), 'sawtooth', 0.16 * e.strength, 60);
+      this.noise(Math.min(1.4, e.seconds), 0.35 * e.strength, 5000, 150, 'bandpass');
+      this.thump(70, 35, 0.18, 0.6 * e.strength, e.seconds * 0.45);
+      this.music?.slowMotion(e.seconds);
+    });
     bus.on('comboBroken', () => this.tone(300, 0.25, 'sawtooth', 0.15, 90));
     bus.on('reelsSpun', (e) => {
       for (let i = 0; i < 3; i++) this.tone(1500 + i * 150, 0.03, 'square', 0.06, undefined, i * 0.05);
@@ -231,4 +306,16 @@ export class WebAudioEngine implements AudioPort {
     });
     bus.on('cardPicked', () => this.arpeggio([392, 523, 659, 1047], 0.06, 'triangle', 0.25));
   }
+}
+
+/** tanh-style soft clipping curve for a WaveShaperNode. */
+export function softClip(drive: number): Float32Array<ArrayBuffer> {
+  const n = 1024;
+  const curve = new Float32Array(new ArrayBuffer(n * 4));
+  const norm = Math.tanh(drive);
+  for (let i = 0; i < n; i++) {
+    const x = (i / (n - 1)) * 2 - 1;
+    curve[i] = Math.tanh(x * drive) / norm;
+  }
+  return curve;
 }

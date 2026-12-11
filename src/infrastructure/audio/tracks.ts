@@ -48,6 +48,8 @@ export interface TrackDef {
   readonly calm?: boolean;
   /** Overall volume trim. */
   readonly gain?: number;
+  /** Distortion of bass and lead (1 = clean-ish, 4 = darksynth growl). */
+  readonly drive?: number;
 }
 
 // Chord shapes (semitones): bass note first, then the tones the pads / arps / lead use.
@@ -61,12 +63,12 @@ const FOUR = 'x...x...x...x...';
 export const TRACKS: Readonly<Record<Exclude<MusicTrack, 'off'>, TrackDef>> = {
   /** Title screen: mid-tempo synthwave, gated snare, big pads. */
   menu: {
-    bpm: 108, swing: 0, root: 38, // D
+    bpm: 116, swing: 0, root: 38, drive: 2.6, // D
     chords: [min(0), tri(-2, 4), tri(-5, 4), tri(-7, 4)], // Dm Bb G? (C) A-ish walk down
     altChords: [tri(3, 4), tri(-2, 4), min(0), tri(-5, 4)],
     form: ['intro', 'A', 'B', 'build', 'drop', 'break', 'B', 'drop'],
     kick: FOUR, snare: '....X.......X...', hat: '..x...x...x...x.', open: '..............x.',
-    bass: 'x.xox.xox.xox.xo', bassWave: 'sawtooth', bassCut: 700,
+    bass: 'xxoxxxoxxxoxxxox', bassWave: 'sawtooth', bassCut: 800,
     arp: [0, 1, 2, 3, 2, 1, 3, 2], arpRate: 1, arpWave: 'square',
     lead: '4---3---2-1-0---5---4---3-2-1---', leadWave: 'sawtooth',
     delay: 3, gain: 0.9,
@@ -84,7 +86,7 @@ export const TRACKS: Readonly<Record<Exclude<MusicTrack, 'off'>, TrackDef>> = {
   },
   /** The Cashier's Cage: hot electro swing with clap, walking bass and brass stabs. */
   casino: {
-    bpm: 124, swing: 0.28, root: 43, // G
+    bpm: 126, swing: 0.26, root: 43, drive: 2, // G
     chords: [min(0), min(5), dom(-5 + 12), min(0)],
     altChords: [maj(-4), maj(-2), dom(-5 + 12), min(0)],
     form: ['A', 'B', 'build', 'drop', 'A', 'drop'],
@@ -119,66 +121,66 @@ export const TRACKS: Readonly<Record<Exclude<MusicTrack, 'off'>, TrackDef>> = {
   // ------------------------------------------------------------- locations
   /** Canterlot Lobby: noir synthwave, dark and elegant. */
   lobby: {
-    bpm: 118, swing: 0, root: 38, // D minor
+    bpm: 128, swing: 0, root: 38, drive: 3.2, // D minor
     chords: [min(0), tri(-2, 4), tri(-9, 4), tri(-5, 4)], // Dm Bb F C
     altChords: [tri(-2, 4), tri(-5, 4), min(0), tri(-5, 4)],
     form: ['A', 'B', 'A', 'build', 'drop', 'drop', 'break', 'build', 'drop'],
     kick: FOUR, snare: '....X.......X...', hat: '..x...x...x...x.', open: '......x.......x.',
-    bass: 'xxoxxxoxxxoxxxox', bassWave: 'sawtooth', bassCut: 650,
+    bass: 'xxoxxxoxxxoxxo5o', bassWave: 'sawtooth', bassCut: 900,
     arp: [0, 2, 1, 3, 2, 1, 0, 3], arpRate: 1, arpWave: 'square',
     lead: '4---6---5-4-3---2---3---4---5---', leadWave: 'sawtooth',
     delay: 3,
   },
   /** Slot Hall: dark electro swing (G minor) with brass stabs. */
   slotHall: {
-    bpm: 126, swing: 0.22, root: 43, // G minor
+    bpm: 130, swing: 0.16, root: 43, drive: 2.8, // G minor
     chords: [min(0), min(5), tri(3, 4), dom(2)],
     altChords: [tri(-4, 4), tri(-2, 4), min(0), dom(2)],
     form: ['A', 'B', 'build', 'drop', 'A', 'B', 'break', 'build', 'drop'],
     kick: FOUR, snare: '....x.......x...', clap: '....x.......x..x', hat: 'xxx.xxx.xxx.xxx.', open: '..x...x...x...x.',
-    bass: 'x.5.o.5.x.5.o.3.', bassWave: 'square', bassCut: 900,
+    bass: 'xx5xoxx5xx5xoxx3', bassWave: 'sawtooth', bassCut: 1000,
     arp: [3, 1, 2, 0], arpRate: 1, arpWave: 'square',
     lead: '4.4.4-3-2-3-4---6-5-4-3-2-1-0---', leadWave: 'sawtooth',
     stab: '..x...x...x...x.', delay: 2,
   },
   /** Pinkie's Party Room: bouncy major-key electro pop. */
   party: {
-    bpm: 132, swing: 0, root: 41, // F major
+    bpm: 136, swing: 0, root: 41, drive: 2.2, // F major
     chords: [tri(0, 4), tri(-3, 3), tri(5, 4), tri(7, 4)], // F Dm Bb C
     form: ['A', 'B', 'build', 'drop', 'B', 'drop'],
     kick: FOUR, snare: '....x.......x...', clap: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.', open: '..x...x...x...x.',
-    bass: '..o...o...o...o.', bassWave: 'square', bassCut: 1400,
+    bass: 'x.o.x.o.x.oxx.o5', bassWave: 'sawtooth', bassCut: 1400,
     arp: [0, 2, 1, 3, 4, 3, 2, 1], arpRate: 1, arpWave: 'square',
     lead: '4-4-6-4-7---6---4-4-6-4-5---4---', leadWave: 'square',
     stab: '..x...x...x...x.', delay: 3,
   },
   /** Roulette Pit: tango / habanera rhythm in E minor. */
   roulette: {
-    bpm: 120, swing: 0, root: 40, // E minor
+    bpm: 126, swing: 0, root: 40, drive: 2.8, // E minor
     chords: [min(0), min(5), dom(-1 + 12), min(0)],
     altChords: [tri(-4, 4), min(5), dom(-1 + 12), min(0)],
     form: ['A', 'B', 'A', 'build', 'drop', 'break', 'drop'],
     kick: 'x..x..x.x..x..x.', snare: '....x.......x.x.', hat: 'x.x.x.x.x.x.x.x.', clap: '............x...',
-    bass: 'x..5.xo.x..5.xo.', bassWave: 'sawtooth', bassCut: 800,
+    bass: 'xx.5xxo.xx.5xxox', bassWave: 'sawtooth', bassCut: 950,
     arp: [2, 1, 0, 1, 3, 2, 1, 2], arpRate: 2, arpWave: 'triangle',
     lead: '4---3-2-3---1---5---4-3-4---2---', leadWave: 'sawtooth',
     stab: 'x..x..x.........', delay: 3,
   },
   /** Discord's Menagerie: jungle drums and a growling bass in C minor. */
   menagerie: {
-    bpm: 128, swing: 0.12, root: 36, // C minor
+    bpm: 134, swing: 0.08, root: 36, drive: 3.6, // C minor
     chords: [min(0), min(0), tri(8, 4), tri(7, 4)],
     altChords: [min(5), tri(3, 4), tri(8, 4), tri(7, 4)],
     form: ['A', 'B', 'build', 'drop', 'break', 'build', 'drop', 'drop'],
     kick: 'x..x..x...x..x..', snare: '....x.......x...', hat: 'x.xxx.xxx.xxx.xx', open: '......x.......x.',
-    bass: 'x.x.ox.xx.x.ox.5', bassWave: 'sawtooth', bassCut: 500,
+    bass: 'xxxoxxxoxxxoxx5o', bassWave: 'sawtooth', bassCut: 700,
     arp: [0, 3, 1, 3, 2, 3, 1, 3], arpRate: 1, arpWave: 'sawtooth',
     lead: '4-----3-2-----1-0---1---2---3---', leadWave: 'sawtooth',
     delay: 3,
   },
   /** Discord's Vault: fast and furious, phrygian E (E-F clash). */
   boss: {
-    bpm: 142, swing: 0, root: 40, // E phrygian
+    bpm: 150, swing: 0, root: 40, drive: 4, // E phrygian
     chords: [min(0), tri(1, 4), min(0), tri(-2, 4)],
     altChords: [tri(1, 4), tri(3, 4), min(5), tri(1, 4)],
     form: ['build', 'drop', 'drop', 'B', 'build', 'drop', 'break', 'drop'],

@@ -12,6 +12,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](ht
 - **The music follows the game**: the combo opens the filter and fades in layers, the boss fight gets hotter as Discord loses health, and alicorn mode adds a sparkle layer and +6 % tempo.
 - **Full-screen Cashier's Cage**: a slot cabinet with chasing marquee bulbs, long reel strips with motion blur that stop one after another and overshoot, screen shake, a big result banner, coin and confetti particles, a lever, cards dealt face-down that flip over, and a rolling bit counter.
 - Casino sounds are driven by the `casinoSpin`, `casinoReelStopped` and `casinoResult` events.
+- **Slow motion on cool kills** (`TimeScale`): multi-kills (3 within 0.35 s), big enemies (Ursa, Guard, Timberwolf), every 10th combo kill, brutal overkills and cleared wings slow time down (rate-limited). A `slowMotion` event darkens the screen edges, plays a falling whoosh and a heartbeat, and sinks the music under a low-pass filter.
+- **Harder-hitting sound effects**: effects go through a soft-clipping drive; every shot has a transient crack and a low thump, enemy hits are meaty thwacks (louder on crits), kills crunch with a bass punch, explosions have a sub drop and debris.
+
+### Changed
+- **More aggressive, Hotline Miami-style music**: distorted bass and lead buses (`drive` per track), a saturated kick, an 80s gated-reverb snare, faster combat themes (126-150 BPM) with 16th-note bass lines, a driving arpeggio that never stops in a fight, and a brighter filter floor.
+
+### Fixed
+- **The player's head no longer pokes into walls**: the long pony model is slid back along its heading by rays cast from the collision circle (snout/horn in front, tail behind), and the model is a little smaller. The collision circle itself is unchanged, so movement and the bot never get stuck.
 
 ## [0.6.1] - Cartoon look
 
