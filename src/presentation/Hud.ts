@@ -9,6 +9,7 @@ import type { RunSession } from '../application/RunSession';
 import { SYMBOLS, type Reels, type SpinKind, type SymbolId } from '../domain/rules/slotmath';
 import { h, hex, setText, show } from './dom';
 import { symbolSvg } from './symbols';
+import { CoinShower } from './CoinShower';
 
 /** Combo counts that get a banner (text: `combo.<n>`). */
 const COMBO_CALLS: ReadonlySet<number> = new Set([5, 10, 15, 20, 30, 40]);
@@ -29,6 +30,9 @@ export class Hud {
   private readonly dash: HTMLElement;
   private readonly buffs: HTMLElement;
   private readonly reelBox: HTMLElement;
+  private readonly lever: HTMLElement;
+  private readonly edgeFlash: HTMLElement;
+  private readonly coins: CoinShower;
   private readonly reelWindows: HTMLElement[] = [];
   private readonly reelCaption: HTMLElement;
   private readonly bossBar: HTMLElement;
@@ -83,7 +87,10 @@ export class Hud {
 
     const br = h('div', 'hud-br', '', root);
     this.buffs = h('div', 'buffs', '', br);
-    this.reelBox = h('div', 'lucky panel', '', br);
+    // LUCKY STREAK sits top centre under the score: the hook of the game should be in plain sight
+    this.reelBox = h('div', 'lucky panel', '', tc);
+    h('div', 'lucky-rays', '', this.reelBox);
+    this.lever = h('div', 'lucky-lever', '<i></i><b></b>', this.reelBox);
     // marquee bulbs chasing around the panel (faster while the combo is hot)
     const bulbs = h('div', 'lucky-bulbs', '', this.reelBox);
     // 9 on top (left to right) and 9 below (right to left) so the chase runs around
@@ -93,6 +100,8 @@ export class Hud {
     for (let i = 0; i < 3; i++) this.reelWindows.push(h('div', 'reel', symbolSvg(SYMBOLS[(i * 2) % 6]!), strip));
     this.reelCaption = tx.bind(h('div', 'lucky-caption', '', this.reelBox), () => t('hud.luckyCaption'));
 
+    this.edgeFlash = h('div', 'edge-flash', '', root);
+    this.coins = new CoinShower(root);
     this.banner = h('div', 'banner', '', root);
     this.clearCard = h('div', 'clear-card', '', root);
     this.popups = h('div', 'popups', '', root);
@@ -184,6 +193,9 @@ export class Hud {
     this.reelBox.classList.remove('pair', 'jackpot', 'alicorn', 'won');
     this.reelBox.classList.add('spinning');
     for (const w of this.reelWindows) w.classList.add('rolling');
+    this.lever.classList.remove('pull');
+    void this.lever.offsetWidth;
+    this.lever.classList.add('pull');
     const ticker = setInterval(() => {
       if (token !== this.spinToken) return clearInterval(ticker);
       this.reelWindows.forEach((w, i) => {
@@ -207,6 +219,7 @@ export class Hud {
             this.reelBox.classList.remove('won');
             void this.reelBox.offsetWidth;
             this.reelBox.classList.add(kind, 'won');
+            this.celebrate(kind);
           }
           setText(this.reelCaption, this.t(`reel.${kind}`));
         }
@@ -214,7 +227,21 @@ export class Hud {
     });
   }
 
+  /** Coins burst out of the reels, the screen edges flash; bigger wins, bigger party. */
+  private celebrate(kind: SpinKind): void {
+    const r = this.reelBox.getBoundingClientRect();
+    const base = this.root.getBoundingClientRect();
+    const at = { x: r.left + r.width / 2 - base.left, y: r.bottom - base.top - 20 };
+    const rainbow = kind === 'alicorn';
+    this.coins.burst(at, kind === 'pair' ? 26 : kind === 'jackpot' ? 70 : 120, rainbow);
+    if (kind !== 'pair') this.coins.shower(rainbow ? 1.6 : 0.8, rainbow);
+    this.edgeFlash.className = 'edge-flash';
+    void this.edgeFlash.offsetWidth;
+    this.edgeFlash.className = `edge-flash ${kind}`;
+  }
+
   update(session: RunSession, dt: number): void {
+    this.coins.update(dt);
     const world = session.world;
     if (!world) return;
     const p = world.player;
