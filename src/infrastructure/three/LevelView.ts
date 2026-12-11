@@ -123,16 +123,20 @@ export class LevelView {
     const walls = level.props.filter((p) => p.kind === 'wall');
     const wallGeos = walls.map((p) => boxGeometry(p.box, WALL_HEIGHT));
     const merged = mergeGeometries(wallGeos)!;
-    this.group.add(new Mesh(merged, new MeshLambertMaterial({ color: 0x241540, emissive: new Color(0x0d0620) })));
+    this.group.add(new Mesh(merged, new MeshLambertMaterial({ color: 0x3b2470, emissive: new Color(0x120a28) })));
 
     // glowing neon strip along the top of every wall
     const capGeos = walls.map((p) => {
       const b = p.box;
-      const g = new BoxGeometry(b.maxX - b.minX + 0.04, 0.16, b.maxZ - b.minZ + 0.04);
-      g.translate((b.minX + b.maxX) / 2, WALL_HEIGHT + 0.06, (b.minZ + b.maxZ) / 2);
+      const w = b.maxX - b.minX;
+      const d = b.maxZ - b.minZ;
+      const alongX = w >= d;
+      // a thin glowing line down the middle of the wall top, not a solid slab
+      const g = new BoxGeometry(alongX ? w : 0.2, 0.14, alongX ? 0.2 : d);
+      g.translate((b.minX + b.maxX) / 2, WALL_HEIGHT + 0.07, (b.minZ + b.maxZ) / 2);
       return g;
     });
-    this.group.add(new Mesh(mergeGeometries(capGeos)!, glowMaterial(theme.neonA, 1.5)));
+    this.group.add(new Mesh(mergeGeometries(capGeos)!, glowMaterial(theme.neonA, 1.25)));
     // thin edge lines at the foot make walls pop
     const edges = new LineSegments(new EdgesGeometry(merged, 30), new LineBasicMaterial({ color: new Color(theme.neonB).multiplyScalar(1.4), toneMapped: false }));
     this.group.add(edges);
@@ -161,8 +165,11 @@ export class LevelView {
     if (p.kind === 'machine') {
       const body = new Mesh(new BoxGeometry(w, 2.5, d), dark);
       body.position.y = 1.25;
-      const top = new Mesh(new BoxGeometry(w + 0.05, 0.18, d + 0.05), glowMaterial(accent, 1.6));
+      const top = new Mesh(new BoxGeometry(w + 0.05, 0.18, d + 0.05), new MeshLambertMaterial({ color: new Color(accent).multiplyScalar(0.35) }));
       top.position.y = 2.55;
+      const rim = new Mesh(new BoxGeometry(w * 0.7, 0.06, 0.16), glowMaterial(accent, 1.4));
+      rim.position.y = 2.68;
+      g.add(rim);
       g.add(body, top);
       // screens on both long faces
       const alongX = w >= d;

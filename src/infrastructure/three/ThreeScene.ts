@@ -13,8 +13,8 @@ import { LevelView } from './LevelView';
 import { Particles } from './particles';
 import { createPost, type PostFx } from './post';
 
-const CAMERA_HEIGHT = 30;
-const CAMERA_BACK = 6;
+const CAMERA_HEIGHT = 33;
+const CAMERA_BACK = 7;
 const AIM_PLANE_Y = 0.8;
 
 /**
@@ -52,9 +52,9 @@ export class ThreeScene implements ScenePort, FrameView {
     container.prepend(this.renderer.domElement);
 
     this.scene.background = new Color(0x0a0016);
-    this.ambient = new AmbientLight(0xb89cff, 1.1);
-    this.hemi = new HemisphereLight(0xff8ad8, 0x1b1050, 0.9);
-    this.light = new PointLight(0xffe2b0, 90, 34, 1.4);
+    this.ambient = new AmbientLight(0xb89cff, 0.55);
+    this.hemi = new HemisphereLight(0xff8ad8, 0x1b1050, 0.45);
+    this.light = new PointLight(0xffe2b0, 55, 30, 1.4);
     this.light.position.set(0, 6, 0);
     this.scene.add(this.ambient, this.hemi, this.light);
 

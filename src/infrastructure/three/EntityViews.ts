@@ -123,7 +123,7 @@ export class EntityViews {
     rig.root.visible = !blink;
     // dash = stretched, kick = lunge forward
     const stretch = p.dashTime > 0 ? 1.35 : 1;
-    rig.root.scale.set(1.05 * stretch, 1.05 / (stretch * 0.9 + 0.1), 1.05);
+    rig.root.scale.set(1.3 * stretch, 1.3 / (stretch * 0.9 + 0.1), 1.3);
     if (p.kickAnim > 0) rig.body.position.x = 0.5 * (p.kickAnim / 0.22);
     else rig.body.position.x = 0;
     animateRig(rig, t, speed, this.playerWalk, p.muzzle > 0 ? 0.25 : 0, 0, p.muzzle);
