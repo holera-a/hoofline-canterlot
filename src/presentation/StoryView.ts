@@ -2,6 +2,7 @@ import type { AudioPort } from '../application/ports';
 import type { RunSession } from '../application/RunSession';
 import type { Mood, Speaker, StoryScene } from '../domain/content/story';
 import { h } from './dom';
+import { PixelPortrait } from './PixelPortrait';
 import type { Texts } from './texts';
 import { GIFT_ICONS, TICKET_ICON, journeyLayers, ponyBust, type SceneLayers } from './storyArt';
 
@@ -51,6 +52,7 @@ export class StoryView {
   private readonly homePlace: HTMLElement;
   private readonly homeHint: HTMLElement;
   private readonly portraits: { lucky: HTMLElement; parcel: HTMLElement };
+  private readonly pixels: { lucky: PixelPortrait; parcel: PixelPortrait };
 
   constructor(parent: HTMLElement, private readonly session: RunSession, private readonly audio: AudioPort, private readonly tx: Texts) {
     this.homeHud = h('div', 'home-hud', '', parent);
@@ -74,11 +76,12 @@ export class StoryView {
     this.place = h('div', 'story-place', '', this.root);
     this.card = h('div', 'story-card', '', this.root);
     // Hotline-Miami style talking heads: a big cartoon close-up of whoever speaks
+    this.pixels = { lucky: new PixelPortrait('lucky', false), parcel: new PixelPortrait('parcel', true) };
     const portrait = (who: 'lucky' | 'parcel'): HTMLElement => {
       const el = h('div', `hm-portrait ${who}`, '', this.root);
-      h('div', 'hm-bg', '', el);
-      h('div', 'hm-face', ponyBust(who), el);
+      el.appendChild(this.pixels[who].canvas);
       h('div', 'hm-scan', '', el);
+      tx.bind(h('div', 'hm-name', '', el), () => tx.tr.t(`story.who.${who}`));
       return el;
     };
     this.portraits = { lucky: portrait('lucky'), parcel: portrait('parcel') };
@@ -192,7 +195,6 @@ export class StoryView {
     this.shown = scene;
     // the mail pony looks worse every time she comes
     this.parcel.innerHTML = ponyBust('parcel', scene.parcelWear);
-    this.portraits.parcel.querySelector('.hm-face')!.innerHTML = ponyBust('parcel', scene.parcelWear);
     this.portraits.parcel.classList.toggle('skeleton', scene.parcelWear >= 4);
     this.steps = scene.lines.map((_l, index) => ({ kind: 'line', index }) as Step);
     if (scene.gift) this.steps.push({ kind: 'gift' });
@@ -245,6 +247,7 @@ export class StoryView {
       const el = this.portraits[key];
       const on = who === key && this.placeNow === 'home';
       el.dataset.mood = key === 'lucky' ? this.lucky.dataset.mood : this.parcel.dataset.mood;
+      this.pixels[key].setLook(key === 'parcel' ? scene.parcelWear : 0, (el.dataset.mood ?? 'neutral') as Mood);
       if (on && !el.classList.contains('show')) {
         el.classList.remove('glitch');
         void el.offsetWidth;
@@ -315,7 +318,11 @@ export class StoryView {
     }
     this.lucky.classList.toggle('talking', talking && this.lucky.classList.contains('speaking'));
     this.parcel.classList.toggle('talking', talking && this.parcel.classList.contains('speaking'));
-    this.portraits.lucky.classList.toggle('talking', talking && this.lucky.classList.contains('speaking'));
-    this.portraits.parcel.classList.toggle('talking', talking && this.parcel.classList.contains('speaking'));
+    for (const key of ['lucky', 'parcel'] as const) {
+      const speaking = talking && (key === 'lucky' ? this.lucky : this.parcel).classList.contains('speaking');
+      this.portraits[key].classList.toggle('talking', speaking);
+      this.pixels[key].setTalking(speaking);
+      if (this.portraits[key].classList.contains('show')) this.pixels[key].update(realDt);
+    }
   }
 }

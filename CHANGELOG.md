@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](https://semver.org/).
 
+## [0.8.1] - Pixel-art talking heads
+
+### Changed
+- **Dialogue portraits are real pixel art** (`presentation/PixelPortrait.ts`): the bust is rendered at 64x64, crushed to five levels per channel with 4x4 ordered (Bayer) dithering, outlined with a one-pixel ink line and lit by a coloured rim light, then drawn over scrolling dithered stripes (palette per character and mood; red and black for the skeleton) and shown 4x bigger without smoothing. Frames (mood x mouth open/closed x blink) are cached; the head twitches by a pixel at 12 fps, harder while talking. A thick black frame, scanlines and a slanted name plate finish the Hotline Miami look. `ponyBust` can now render a single frozen frame (`BustFrame`).
+
 ## [0.8.0] - Home is playable, settings
 
 ### Added

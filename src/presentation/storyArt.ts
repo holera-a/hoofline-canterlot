@@ -1,4 +1,4 @@
-import type { TimeOfDay } from '../domain/content/story';
+import type { Mood, TimeOfDay } from '../domain/content/story';
 
 /** Hand-drawn SVG art for the story scenes: layered locations, two expressive character busts and a few props. */
 
@@ -251,7 +251,7 @@ const PARCEL: BustOptions = {
 };
 
 /** A chest-up pony facing right. Mirror it with CSS for the character on the right of the scene. */
-export function ponyBust(who: 'lucky' | 'parcel', wear = 0): string {
+export function ponyBust(who: 'lucky' | 'parcel', wear = 0, frame?: BustFrame): string {
   const skeleton = who === 'parcel' && wear >= 4;
   const o = who === 'lucky' ? LUCKY : skeleton ? BONES : PARCEL;
   const id = who === 'lucky' ? 'L' : 'P';
@@ -270,13 +270,13 @@ export function ponyBust(who: 'lucky' | 'parcel', wear = 0): string {
   <ellipse cx="250" cy="150" rx="94" ry="82" fill="url(#c${id})" ${OUT}/>
   <ellipse cx="338" cy="188" rx="58" ry="44" fill="${o.coat}" ${OUT}/>
   <ellipse cx="352" cy="176" rx="6" ry="9" fill="#1c0f06" opacity=".6"/>
-  ${MOUTHS}
+  ${frame ? (frame.open ? TALK_MOUTH.replace('class="talkmouth" ', '') : MOUTH_ART[frame.mood]) : MOUTHS}
   <path d="M176 86 L 196 22 L 238 78z" fill="${o.coat}" ${OUT}/><path d="M192 78 L 200 44 L 222 76z" fill="#e8a0b8" opacity=".7"/>
   ${o.horn ? '<path d="M238 70 L 290 -26 L 270 80z" fill="#f4efe2" stroke="#1c0f06" stroke-width="5" stroke-linejoin="round"/><path d="M252 52 l22 -10 M258 34 l20 -8 M266 16 l16 -6" stroke="#d0a8e0" stroke-width="4"/>' : ''}
   <ellipse cx="288" cy="138" rx="24" ry="30" fill="#fff" ${OUT}/>
   <ellipse cx="294" cy="142" rx="15" ry="20" fill="${o.eye}"/><ellipse cx="297" cy="144" rx="8" ry="12" fill="#1c0f06"/><circle cx="301" cy="134" r="5" fill="#fff"/>
-  <ellipse class="lid" cx="288" cy="138" rx="26" ry="32" fill="${o.coat}" ${OUT}/>
-  ${BROWS}
+  ${!frame ? `<ellipse class="lid" cx="288" cy="138" rx="26" ry="32" fill="${o.coat}" ${OUT}/>` : frame.blink ? `<ellipse cx="288" cy="138" rx="26" ry="32" fill="${o.coat}" ${OUT}/><path d="M264 140 q24 14 48 0" fill="none" stroke="#1c0f06" stroke-width="5"/>` : ''}
+  ${frame ? brow(frame.mood, '') : BROWS}
   <ellipse cx="270" cy="196" rx="20" ry="11" fill="#f08aa8" opacity=".4"/>
   ${o.hat ? '<path d="M150 112 C 160 40, 270 20, 316 92 C 270 80, 200 90, 150 112z" fill="#2a1d4a" stroke="#1c0f06" stroke-width="5" stroke-linejoin="round"/><path d="M168 98 C 220 72, 270 70, 306 88" fill="none" stroke="#c9a24a" stroke-width="6"/>' : ''}
   ${o.cap ? '<path d="M164 112 C 170 42, 270 28, 318 98 L 346 104 C 348 112 332 118 316 112 C 270 100 210 104 164 112z" fill="#2f5aa8" stroke="#1c0f06" stroke-width="5" stroke-linejoin="round"/><circle cx="246" cy="62" r="13" fill="#e3b341" stroke="#1c0f06" stroke-width="4"/><path d="M246 54 v16 M238 62 h16" stroke="#1c0f06" stroke-width="3"/>' : ''}
@@ -317,21 +317,31 @@ function parcelWounds(wear: number): string {
 }
 
 /** Brows and mouths for every mood; CSS shows the ones matching the bust's data-mood. */
-const BROWS = [
-  ['neutral', 'M262 108 q24 -14 44 4'], ['happy', 'M262 100 q24 -20 44 -2'], ['angry', 'M258 96 q26 8 50 22'],
-  ['surprised', 'M262 92 q24 -22 44 -6'], ['sad', 'M262 116 q24 -4 44 -20'], ['smirk', 'M262 112 q24 -8 44 -6'],
-].map(([m, d]) => `<path class="brow m-${m}" d="${d}" fill="none" stroke="#1c0f06" stroke-width="7" stroke-linecap="round"/>`).join('');
+const BROW_PATHS: Record<Mood, string> = {
+  neutral: 'M262 108 q24 -14 44 4', happy: 'M262 100 q24 -20 44 -2', angry: 'M258 96 q26 8 50 22',
+  surprised: 'M262 92 q24 -22 44 -6', sad: 'M262 116 q24 -4 44 -20', smirk: 'M262 112 q24 -8 44 -6',
+};
+const MOUTH_ART: Record<Mood, string> = {
+  neutral: '<path d="M322 214 q22 12 44 -2" fill="none" stroke="#1c0f06" stroke-width="4" stroke-linecap="round"/>',
+  happy: '<path d="M316 206 q28 30 54 -2 q-26 12 -54 2z" fill="#7a1a2a" stroke="#1c0f06" stroke-width="4" stroke-linejoin="round"/>',
+  angry: '<path d="M322 222 q22 -10 44 0" fill="none" stroke="#1c0f06" stroke-width="5" stroke-linecap="round"/>',
+  surprised: '<ellipse cx="344" cy="218" rx="10" ry="13" fill="#7a1a2a" stroke="#1c0f06" stroke-width="4"/>',
+  sad: '<path d="M324 224 q20 -12 42 2" fill="none" stroke="#1c0f06" stroke-width="4" stroke-linecap="round"/>',
+  smirk: '<path d="M322 216 q18 4 44 -10" fill="none" stroke="#1c0f06" stroke-width="4" stroke-linecap="round"/>',
+};
+const TALK_MOUTH = '<ellipse class="talkmouth" cx="344" cy="216" rx="15" ry="9" fill="#5a1020" stroke="#1c0f06" stroke-width="4"/>';
+const MOODS = Object.keys(BROW_PATHS) as Mood[];
+const brow = (m: Mood, cls: string): string => `<path class="${cls}" d="${BROW_PATHS[m]}" fill="none" stroke="#1c0f06" stroke-width="7" stroke-linecap="round"/>`;
+const BROWS = MOODS.map((m) => brow(m, `brow m-${m}`)).join('');
+// the talking mouth opens and closes while the typewriter runs
+const MOUTHS = MOODS.map((m) => `<g class="mouth m-${m}">${MOUTH_ART[m]}</g>`).join('') + TALK_MOUTH;
 
-const MOUTHS = [
-  ['neutral', '<path d="M322 214 q22 12 44 -2" fill="none" stroke="#1c0f06" stroke-width="4" stroke-linecap="round"/>'],
-  ['happy', '<path d="M316 206 q28 30 54 -2 q-26 12 -54 2z" fill="#7a1a2a" stroke="#1c0f06" stroke-width="4" stroke-linejoin="round"/>'],
-  ['angry', '<path d="M322 222 q22 -10 44 0" fill="none" stroke="#1c0f06" stroke-width="5" stroke-linecap="round"/>'],
-  ['surprised', '<ellipse cx="344" cy="218" rx="10" ry="13" fill="#7a1a2a" stroke="#1c0f06" stroke-width="4"/>'],
-  ['sad', '<path d="M324 224 q20 -12 42 2" fill="none" stroke="#1c0f06" stroke-width="4" stroke-linecap="round"/>'],
-  ['smirk', '<path d="M322 216 q18 4 44 -10" fill="none" stroke="#1c0f06" stroke-width="4" stroke-linecap="round"/>'],
-].map(([m, art]) => `<g class="mouth m-${m}">${art}</g>`).join('') +
-  // the talking mouth: opens and closes while the typewriter runs
-  '<ellipse class="talkmouth" cx="344" cy="216" rx="15" ry="9" fill="#5a1020" stroke="#1c0f06" stroke-width="4"/>';
+/** One frozen frame of a bust (for the pixel-art portraits, which cannot use CSS). */
+export interface BustFrame {
+  readonly mood: Mood;
+  readonly open: boolean;
+  readonly blink: boolean;
+}
 
 export const GIFT_ICONS = {
   blueprint: `<svg viewBox="0 0 160 110" aria-hidden="true">
