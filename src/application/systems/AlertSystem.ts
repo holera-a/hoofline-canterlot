@@ -5,6 +5,8 @@ import type { GameWorld } from '../GameWorld';
 
 const SIGHT_RANGE = 15;
 const SHOT_NOISE = 15;
+/** An alerted enemy shouts: allies this close (and in sight) are alerted too. */
+const SHOUT_RANGE = 7;
 
 /**
  * Hotline-Miami style awareness. Guards become ALERTED when
@@ -22,6 +24,7 @@ export class AlertSystem {
     this.unsubscribe.push(
       bus.on('shot', (e) => this.noise(e.x, e.z, SHOT_NOISE)),
       bus.on('kick', (e) => this.noise(e.x, e.z, 9)),
+      bus.on('doorSlam', (e) => this.noise(e.x, e.z, 14)),
       bus.on('explosion', (e) => this.noise(e.x, e.z, 20)),
       bus.on('enemyKilled', (e) => this.noise(e.x, e.z, 8)),
     );
@@ -58,9 +61,18 @@ export class AlertSystem {
     }
   }
 
-  private alert(e: Enemy): void {
+  private alert(e: Enemy, spread = true): void {
     e.alert = 'alerted';
     e.timer = this.world.rng.range(0.25, 0.6); // short reaction time before the first action
     this.bus.emit({ type: 'enemyAlerted', x: e.pos.x, z: e.pos.z });
+    if (!spread) return;
+    // a shout: friends who can see the alerted enemy join in a moment later
+    for (const o of this.world.enemies) {
+      if (!o.alive || o.alert === 'alerted' || o === e) continue;
+      if (dist(o.pos.x, o.pos.z, e.pos.x, e.pos.z) > SHOUT_RANGE) continue;
+      if (!this.world.level.hasLineOfSight(o.pos.x, o.pos.z, e.pos.x, e.pos.z)) continue;
+      this.alert(o, false);
+      o.timer += 0.35;
+    }
   }
 }

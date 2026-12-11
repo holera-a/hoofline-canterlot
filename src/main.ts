@@ -43,6 +43,7 @@ const unlock = (): void => audio.unlock();
 window.addEventListener('pointerdown', unlock);
 window.addEventListener('keydown', unlock);
 
+session.storyEnabled = !params.has('nostory');
 session.startAttract(); // the title screen shows the autopilot bot playing
 const loop = (now: number): void => {
   app.frame(now);

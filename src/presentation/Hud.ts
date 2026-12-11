@@ -1,5 +1,7 @@
 import { BUFFS, type BuffId } from '../domain/content/buffs';
-import { WEAPONS } from '../domain/content/weapons';
+import { WEAPONS, WEAPON_ORDER, type WeaponId } from '../domain/content/weapons';
+import { Minimap } from './Minimap';
+import { LOCK_ICON, WEAPON_TAGS, weaponIcon } from './weaponIcons';
 import type { EventBus } from '../application/EventBus';
 import type { ScenePort } from '../application/ports';
 import type { RunSession } from '../application/RunSession';
@@ -39,6 +41,8 @@ export class Hud {
   private spinToken = 0;
   private lastHeartKey = '';
   private lastWeaponKey = '';
+  private readonly weaponCard: HTMLElement;
+  private readonly minimap: Minimap;
   private lastBuffKey = '';
   private hintTimer = 9;
 
@@ -59,11 +63,14 @@ export class Hud {
     this.objective = h('div', 'objective', '', tr);
     this.objectiveBar = h('div', 'obj-bar', '<i></i>', tr);
 
+    this.minimap = new Minimap(root);
+
     this.bossBar = h('div', 'boss-bar', '', root);
     this.bossName = h('div', 'boss-name', '', this.bossBar);
     this.bossFill = h('div', 'boss-fill', '<i></i>', this.bossBar);
 
     const bl = h('div', 'hud-bl', '', root);
+    this.weaponCard = h('div', 'weapon-card', '', bl);
     this.weapons = h('div', 'weapons', '', bl);
     this.dash = h('div', 'dash panel', '<span>DASH</span><div class="bar"><i></i></div>', bl);
 
@@ -89,6 +96,7 @@ export class Hud {
 
   private listen(bus: EventBus): void {
     bus.on('reelsSpun', (e) => this.spinReels(e.reels, e.kind));
+    bus.on('weaponChanged', (e) => this.showWeaponCard(e.weapon));
     bus.on('streakEffect', (e) => this.showBanner(e.name, e.text, hex(e.color)));
     bus.on('wingCleared', () => this.showBanner('WING CLEARED', 'Checkpoint saved - VIP door unlocked', '#e3b341'));
     bus.on('roundStarted', (e) => this.showBanner(e.label, `Round ${e.round} / ${e.total}`, '#e9a3b5'));
@@ -115,6 +123,22 @@ export class Hud {
         `<div class="cc-hint">Return to the golden elevator</div>`;
       this.cardTimer = 4.5;
     });
+  }
+
+  /** A card above the weapon bar that names the weapon, describes it and rates its handling. */
+  private showWeaponCard(id: WeaponId): void {
+    const w = WEAPONS[id];
+    const pips = (v: number): string => '<i class="on"></i>'.repeat(v) + '<i></i>'.repeat(5 - v);
+    const rate = Math.min(5, Math.max(1, Math.round(w.rate / 2.8)));
+    const power = Math.min(5, Math.max(1, Math.round((w.damage * w.pellets * 0.55) + (w.explode ? 1 : 0))));
+    const reach = Math.min(5, Math.max(1, Math.round((w.speed * w.life) / 8)));
+    this.weaponCard.style.setProperty('--c', hex(w.color));
+    this.weaponCard.innerHTML =
+      `<div class="wc-icon">${weaponIcon(id)}</div><div class="wc-body"><div class="wc-name">${w.name}</div><div class="wc-lore">${w.lore}</div>` +
+      `<div class="wc-stats"><span>RATE ${pips(rate)}</span><span>POWER ${pips(power)}</span><span>REACH ${pips(reach)}</span></div></div>`;
+    this.weaponCard.classList.remove('pop');
+    void this.weaponCard.offsetWidth;
+    this.weaponCard.classList.add('pop');
   }
 
   private popupAt(x: number, z: number, text: string, color: string, big: boolean): void {
@@ -213,17 +237,21 @@ export class Hud {
       (this.bossFill.firstElementChild as HTMLElement).style.transform = `scaleX(${Math.max(0, boss.hp / boss.maxHp)})`;
     }
 
+    this.minimap.update(session, dt);
+
     // weapons
     const owned = p.ownedWeapons();
     const wKey = `${owned.join()}|${p.current}|${owned.map((w) => p.weaponLevel(w)).join()}`;
     if (wKey !== this.lastWeaponKey) {
       this.lastWeaponKey = wKey;
-      this.weapons.innerHTML = owned
-        .map((id, i) => {
-          const w = WEAPONS[id];
-          return `<div class="weapon${id === p.current ? ' active' : ''}" style="--c:${hex(w.color)}"><b>${i + 1}</b><span>${w.name}</span><em>LV${p.weaponLevel(id)}</em></div>`;
-        })
-        .join('');
+      // All five slots are always visible, in a fixed order, so the number keys never move around.
+      this.weapons.innerHTML = WEAPON_ORDER.map((id, i) => {
+        const w = WEAPONS[id];
+        if (!owned.includes(id)) {
+          return `<div class="weapon locked" title="Find this weapon in the Cashier's Cage (star cards)"><b>${i + 1}</b><div class="w-icon">${LOCK_ICON}</div><span>LOCKED</span><em>CASINO &#9733;</em></div>`;
+        }
+        return `<div class="weapon${id === p.current ? ' active' : ''}" style="--c:${hex(w.color)}"><b>${i + 1}</b><div class="w-icon">${weaponIcon(id)}</div><span>${w.name}</span><em>${WEAPON_TAGS[id]} &middot; LV${p.weaponLevel(id)}</em></div>`;
+      }).join('');
     }
     const dashFill = p.dashCooldown <= 0 ? 1 : 1 - Math.min(1, p.dashCooldown / 1.2);
     ((this.dash.querySelector('i')) as HTMLElement).style.transform = `scaleX(${dashFill})`;

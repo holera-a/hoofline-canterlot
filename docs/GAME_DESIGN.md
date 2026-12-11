@@ -36,7 +36,7 @@ flowchart LR
 | 1 | **Canterlot Lobby** | Clear | ~10 rooms, 3 wings. Drones and a few mages. Teaches doorways, noise and the kick. | ~3 min |
 | 2 | **Slot Hall** | Clear | ~12 rooms, 3 wings. Mages, first timberwolves, lots of cover (slot cabinets). | ~4 min |
 | 3 | *Random per run:* **Pinkie's Party Room** *or* **Roulette Pit** | Activity | see §4 | ~3-4 min |
-| 4 | **High Rollers' Lounge** | Clear | ~14 rooms, 4 wings. Wolves and mages in crossfires. | ~5 min |
+| 4 | **Discord's Menagerie** | Clear | ~14 rooms, 4 wings. Wolves and mages in crossfires. | ~5 min |
 | 5 | **Discord's Vault** | Boss | 3 phases, 360 HP. Killing him wins the run. | ~4-5 min |
 
 After level 5 the **victory** screen offers **endless mode**: levels repeat with more enemy health and bigger budgets.
@@ -93,6 +93,8 @@ Each is a `LevelMode` strategy (`application/modes/`), so a new activity is one 
 | `Space` / `Shift` | **Dash** (0.18 s, brief invulnerability, rainbow trail) |
 | Right mouse button / `E` | **Kick** — 120° cone, knock-back, reflects enemy bolts |
 | `1`–`5` / wheel / `Q` | Weapon slots / cycle / swap to previous |
+| `Tab` | Toggle the **Blueprint** (minimap + enemy arrows) |
+| `B` (casino) | Second prize |
 | `R` | Restart the run · `P`/`Esc` pause · `M` mute · `Enter` confirm menus |
 
 ## 6. Weapons
@@ -119,11 +121,24 @@ Weapons 2-5 are unlocked in the casino (⭐ cards).
 | **Parasprite Bomber** | 1 | Sprints at you; within ~3 units it lights a 0.95 s fuse and explodes (radius 3.4). Killing it first defuses it |
 | **Corrupted Royal Guard** | 6 | Shield held forward: ranged damage from the front is cut to 15 %. Kick, dash, explosions or a flank get full damage |
 | **Ursa Minor** | 14 | Lumbers after you; within ~3.6 units it rears up (blast ring, 0.95 s), slams, then is winded for 1.3 s. A kill during the windup cancels the slam |
+| **Changeling Sniper** | 2 | Keeps 10-19 units away, aims with a red laser, locks for the last 0.35 s and fires a fast bolt (kick reflects it) |
+| **Windigo** | 3 | Fast; winds up for 0.45 s, then blinks next to you |
+| **Changeling Medic** | 3 | Flees from you and heals the most wounded ally; kill it first |
 | **Party Piñata / Golden Piñata** | 1 / 2 | Harmless; wander and bounce; bits + a lever pull when popped |
 | **Discord** | 360 | Boss, see §4 |
 
 All enemies have an **awareness state**: *idle* (stands guard), *patrol* (walks a route) or *alerted* (hunts you).
 Sight range is 15 units; noise radii: shot 15, kick 9, explosion 20, nearby death 8 (walls halve it).
+
+Most enemies start on a **patrol route** (chance depends on the type); when one is alerted it **shouts** and allies within 7 units with line of sight join in.
+
+**Kill doors:** a kick at a swing door slams it open; enemies behind it take 5 x damage multiplier, are knocked back and stunned for 1.6 s, and the noise alerts the neighbourhood.
+
+**Blueprint (passive, given on floor 1):** a minimap in the HUD and floor arrows for enemies you cannot see.
+
+**Story:** between floors the player is at home; Postmare Parcel delivers a letter from Mr. A. Quill with the next destination ticket. An epilogue plays before the victory screen.
+
+**Second prize:** once per casino visit, after picking a card, pay `20 + 6 x floor` bits for one more roll.
 
 Stage 3 of Discord opens with a **chaos shift**: the pillars of the vault fly to new positions, so the cover you were using disappears.
 

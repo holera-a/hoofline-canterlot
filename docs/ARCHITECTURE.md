@@ -155,3 +155,11 @@ zero console errors) rather than by unit tests.
 * `LevelView` builds floors, merged walls, furniture, doors and instanced light pools from `Level` + theme.
 * `Effects` is the only subscriber that turns events into particles, blood decals and `Gore.dismember(...)` calls.
 * Shadows: one `DirectionalLight` (2048 map) that follows the player; materials are `MeshStandardMaterial` with ACES tone mapping.
+
+## Notes for v0.6
+
+* **New AI strategies**: `SnipeBehavior`, `BlinkBehavior`, `MedicBehavior`, registered in `EnemySystem` by `def.ai.kind`. `Enemy.stun` pauses the AI (used by door slams).
+* **Door slam**: `PlayerSystem.slamDoor()` (called from `kick()`) is pure simulation and emits `doorSlam`; `LevelView` animates the swing-door leaves, `Effects`/audio react to the event.
+* **Themes as data**: `FloorTheme.furniture` (`wall | open | post` sets) and `rug` flag select props; `LevelView` maps prop kinds to meshes.
+* **Story**: `domain/content/story.ts` (data) -> `RunSession` phase `story` -> `presentation/StoryView.ts`. `storyEnabled` defaults to false so headless tests skip it.
+* **Blueprint**: `Player.hasBlueprint` (domain), `presentation/Minimap.ts` and floor arrows in `EntityViews` (infrastructure) both read the same `Level`; nothing flows back.

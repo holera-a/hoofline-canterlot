@@ -1,0 +1,140 @@
+/**
+ * The story told between floors, as plain data. Before every floor Lucky Streak is at home in
+ * her cottage and the mail pony Postmare Parcel arrives with news from Mr. Quill, the retired
+ * architect of Canterlot Casino, saying where she goes next. The presentation layer only renders it.
+ */
+import { RUN_LENGTH, specForLevel, type RunMode } from './levels';
+
+export type Speaker = 'narrator' | 'lucky' | 'parcel';
+export type TimeOfDay = 'dawn' | 'day' | 'dusk' | 'night';
+
+export interface StoryLine {
+  readonly who: Speaker;
+  readonly text: string;
+}
+
+/** An item handed over in a scene (shown as a card). */
+export interface StoryGift {
+  readonly name: string;
+  readonly text: string;
+}
+
+export interface StoryScene {
+  readonly id: string;
+  readonly time: TimeOfDay;
+  /** Small caption in the corner, e.g. "Ponyville, 6:12 a.m." */
+  readonly place: string;
+  readonly lines: readonly StoryLine[];
+  readonly gift?: StoryGift;
+  /** The ticket shown at the end: where Lucky goes next (null in the epilogue). */
+  readonly destination: { readonly floor: string; readonly name: string; readonly tagline: string } | null;
+}
+
+const N = (text: string): StoryLine => ({ who: 'narrator', text });
+const L = (text: string): StoryLine => ({ who: 'lucky', text });
+const P = (text: string): StoryLine => ({ who: 'parcel', text });
+
+type Activity = 'gallery' | 'roulette';
+
+const SCENES: Record<string, Omit<StoryScene, 'destination' | 'id'>> = {
+  floor1: {
+    time: 'dawn', place: 'Ponyville, 6:12 a.m.',
+    lines: [
+      N('Lucky Streak\'s cottage. On the shelf stands a jar with a cutie mark painted on it. It has been empty for eleven days.'),
+      P('Special delivery for Miss Streak! Registered, sealed, and smelling faintly of cheese.'),
+      L('Cheese? I have not ordered any cheese.'),
+      P('It is from a Mr. A. Quill, retired architect of Canterlot Casino. He writes: "Dear Miss Streak. The casino pays out too well. Something under it feeds on the happiness of every gambler. Your sister\'s jar is in the vault, if it is still anything at all. I enclose my plans."'),
+      N('Inside the envelope: the original blueprints of the casino. Every wall. Every door. Even the doors that open the wrong way.'),
+      L('Then I am going back. This time with a horn, a plan, and a very bad attitude.'),
+    ],
+    gift: { name: 'Blueprint', text: 'Shows enemies through the walls, with the way they are heading. Press TAB to switch it on and off.' },
+  },
+  floor2: {
+    time: 'night', place: 'Ponyville, 2:40 a.m.',
+    lines: [
+      N('The lobby is quiet again. Lucky is home, apples on the table, hooves in a bucket of ice.'),
+      P('Telegram! Mr. Quill says: "The lobby was only the shop front. The Slot Hall is where they take the love. Every machine has a changeling at the lever."'),
+      L('So I pull the lever on the changelings.'),
+      P('He adds: "Watch for medics. If you leave one alive it patches the rest. And there is a sniper on the gallery. Mind the red line."'),
+    ],
+  },
+  floor3_gallery: {
+    time: 'day', place: 'Ponyville, noon',
+    lines: [
+      N('A pink envelope bursts open on the doorstep and a shower of confetti falls out.'),
+      P('Pinkie Pie says there is a secret party room under the casino. Everypony is invited. Nopony was told. Your job: pop everything that moves.'),
+      L('Even the guests?'),
+      P('Especially not the guests. Aim at the piñatas. The golden ones pay double, and some of them bite.'),
+    ],
+  },
+  floor3_roulette: {
+    time: 'dusk', place: 'Ponyville, dusk',
+    lines: [
+      N('A black card slides under the door. No stamp. No sender. It smells of cigars and bad decisions.'),
+      P('"The house invites Miss Streak to the Roulette Pit." Twelve spins. Three pads on the floor: red, black, green. The ball decides who stays on their hooves.'),
+      L('And the pads that lose?'),
+      P('They explode. Quill underlined that part twice.'),
+    ],
+  },
+  floor4: {
+    time: 'dusk', place: 'Ponyville, 7:55 p.m.',
+    lines: [
+      N('The cottage smells of smoke and apple pie. Lucky is bandaging a hoof when the mail pony lands on the roof.'),
+      P('Quill again. Discord has been importing guests for his private menagerie. Timberwolves, a lonely Ursa Minor who followed the lights and never left, windigos from the north. And the Royal Guard.'),
+      L('The Guard is on his side?'),
+      P('They went in as visitors and came out corrupted. Shields up and eyes empty. Do not shoot them from the front.'),
+      L('Tell me not everything in there is hungry.'),
+      P('Define hungry.'),
+    ],
+  },
+  floor5: {
+    time: 'night', place: 'Ponyville, midnight',
+    lines: [
+      N('One last letter. The paper is wet, as if somepony was crying on it, or running through chocolate rain.'),
+      P('"The vault. The jar is there. So is he. I cannot draw you a plan of Discord. He keeps moving the walls. Bring spare apples. Quill."'),
+      L('I always do.'),
+      N('Lucky packs the jar-shaped hole in her heart, a thermos, and every weapon she owns.'),
+    ],
+  },
+  epilogue: {
+    time: 'dawn', place: 'Ponyville, sunrise',
+    lines: [
+      N('The jar is back on the shelf. Full of bits. Nopony asks where the cheese came from.'),
+      P('Good news! Discord has been sentenced to community service: he is the casino\'s new chocolate-rain mop.'),
+      L('Then the house loses.'),
+      P('For now. Mr. Quill says the Spirit of Chaos has a very long memory and a very short temper.'),
+      N('Lucky Streak puts on her hat, sharpens her horn and looks at the door. The letterbox rattles. There is another envelope.'),
+    ],
+  },
+};
+
+function lapScene(slot: number, activity: Activity): string {
+  if (slot === 1) return 'floor1';
+  if (slot === 2) return 'floor2';
+  if (slot === 3) return activity === 'gallery' ? 'floor3_gallery' : 'floor3_roulette';
+  if (slot === 4) return 'floor4';
+  return 'floor5';
+}
+
+/** The scene shown at home before floor `levelIndex` (1-based; endless laps repeat the five scenes). */
+export function storyBefore(levelIndex: number, mode: RunMode, activity: Activity): StoryScene {
+  const slot = ((levelIndex - 1) % RUN_LENGTH) + 1;
+  const key = lapScene(slot, activity);
+  const base = SCENES[key]!;
+  const spec = specForLevel(levelIndex, mode, activity);
+  const lap = Math.floor((levelIndex - 1) / RUN_LENGTH);
+  const lines = lap > 0 && slot === 1 ? [N('Another lap. The casino has rebuilt itself, and it is angrier.'), ...base.lines.slice(1)] : base.lines;
+  return {
+    id: key,
+    ...base,
+    lines,
+    // the blueprint is a one-time gift
+    gift: levelIndex === 1 ? base.gift : undefined,
+    destination: { floor: `Floor ${levelIndex}`, name: spec.name, tagline: spec.tagline },
+  };
+}
+
+/** The ending, shown after the boss and before the victory screen. */
+export function epilogue(): StoryScene {
+  return { id: 'epilogue', ...SCENES.epilogue!, destination: null };
+}

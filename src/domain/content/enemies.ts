@@ -2,13 +2,16 @@
  * Enemy definitions (data only). The `ai` field selects which behaviour
  * strategy (src/application/ai) controls the enemy.
  */
-export type EnemyId = 'drone' | 'mage' | 'wolf' | 'bomber' | 'guard' | 'ursa' | 'pinata' | 'goldPinata' | 'discord';
+export type EnemyId = 'drone' | 'mage' | 'wolf' | 'bomber' | 'guard' | 'ursa' | 'sniper' | 'windigo' | 'medic' | 'pinata' | 'goldPinata' | 'discord';
 
 export type EnemyAiConfig =
   | { kind: 'rush' }
   | { kind: 'shoot'; keepMin: number; keepMax: number; fireEvery: number; burst: number; bulletSpeed: number }
   | { kind: 'charge'; chargeSpeed: number; windup: number; chargeTime: number; rest: number }
   | { kind: 'guard'; /** Fraction of ranged damage that gets through the shield from the front. */ block: number }
+  | { kind: 'snipe'; keepMin: number; keepMax: number; aim: number; cooldown: number; bulletSpeed: number }
+  | { kind: 'blink'; every: number; range: number }
+  | { kind: 'medic'; keep: number; every: number; range: number; heal: number }
   | { kind: 'slam'; trigger: number; windup: number; radius: number; rest: number }
   | { kind: 'bomb'; trigger: number; fuse: number; radius: number }
   | { kind: 'boss' }
@@ -48,6 +51,18 @@ export const ENEMIES: Readonly<Record<EnemyId, EnemyDef>> = {
     id: 'guard', name: 'Corrupted Royal Guard', hp: 6, speed: 4.3, radius: 0.8, cost: 4,
     bits: [4, 7], score: 400, touchDamage: 1, ai: { kind: 'guard', block: 0.15 },
   },
+  sniper: {
+    id: 'sniper', name: 'Changeling Sniper', hp: 2, speed: 3.8, radius: 0.62, cost: 4, bits: [3, 5], score: 300, touchDamage: 1,
+    ai: { kind: 'snipe', keepMin: 10, keepMax: 19, aim: 1.25, cooldown: 3.4, bulletSpeed: 42 },
+  },
+  windigo: {
+    id: 'windigo', name: 'Windigo', hp: 3, speed: 6.2, radius: 0.7, cost: 4, bits: [3, 6], score: 400, touchDamage: 1,
+    ai: { kind: 'blink', every: 3.4, range: 4.6 },
+  },
+  medic: {
+    id: 'medic', name: 'Changeling Medic', hp: 3, speed: 4.6, radius: 0.66, cost: 3, bits: [2, 4], score: 250, touchDamage: 1,
+    ai: { kind: 'medic', keep: 9, every: 2.4, range: 8, heal: 2 },
+  },
   ursa: {
     id: 'ursa', name: 'Ursa Minor', hp: 14, speed: 3.3, radius: 1.15, cost: 7,
     bits: [9, 14], score: 750, touchDamage: 1, ai: { kind: 'slam', trigger: 3.6, windup: 0.95, radius: 3.8, rest: 1.3 },
@@ -68,4 +83,13 @@ export const ENEMIES: Readonly<Record<EnemyId, EnemyDef>> = {
     id: 'discord', name: 'Discord, Spirit of Chaos', hp: 360, speed: 3.5, radius: 1.5, cost: 0,
     bits: [40, 40], score: 5000, touchDamage: 1, ai: { kind: 'boss' },
   },
+};
+
+/** Enemies that appear in ordinary rooms, in the order the generator tries them. */
+export const REGULAR_ENEMIES = ['drone', 'mage', 'wolf', 'bomber', 'guard', 'ursa', 'sniper', 'windigo', 'medic'] as const;
+export type RegularEnemyId = (typeof REGULAR_ENEMIES)[number];
+
+/** Share of a kind that starts on a patrol route instead of standing guard. Mages and snipers hold their posts. */
+export const PATROL_CHANCE: Readonly<Record<RegularEnemyId, number>> = {
+  drone: 0.8, mage: 0.4, wolf: 0.7, bomber: 0.7, guard: 0.85, ursa: 0.5, sniper: 0.15, windigo: 0.8, medic: 0.5,
 };

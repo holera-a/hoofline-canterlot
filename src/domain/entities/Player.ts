@@ -41,6 +41,9 @@ export class Player {
   maxHp = 3;
   shield = 0;
   bits = 0;
+  /** Passive item: the Blueprint shows enemies behind walls (as blips and on the minimap). */
+  hasBlueprint = false;
+  blueprintOn = true;
   readonly mods: PlayerMods = createDefaultMods();
 
   // --- timers (seconds) ---

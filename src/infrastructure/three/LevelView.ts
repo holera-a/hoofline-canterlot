@@ -1,6 +1,6 @@
 import {
   AdditiveBlending, BoxGeometry, BufferGeometry, CanvasTexture, Color, CylinderGeometry, DoubleSide, Group, InstancedMesh, Matrix4,
-  Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, SRGBColorSpace, TorusGeometry,
+  Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, SphereGeometry, SRGBColorSpace, TorusGeometry,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -9,7 +9,7 @@ import type { FloorTheme } from '../../domain/content/floors';
 import type { Box } from '../../domain/math/geometry';
 import type { Door, Level, Prop } from '../../domain/world/Level';
 import { glowMaterial, std } from './models';
-import { FLOOR_SURFACE, TILE, floorTexture, glowTexture, labelTexture, wallTexture } from './textures';
+import { FLOOR_SURFACE, TILE, floorTexture, glowTexture, labelTexture, wallTexture, barkTexture } from './textures';
 
 const WALL_HEIGHT = 3.4;
 const wood = (): MeshStandardMaterial => std(0x2c1a10, 0.5, 0.05);
@@ -76,6 +76,7 @@ function slotScreens(): CanvasTexture[] {
 export class LevelView {
   readonly group = new Group();
   private readonly doors = new Map<number, { leaves: Group[]; openedAt: number | null }>();
+  private readonly swings = new Map<number, { pivot: Group; rest: number }>();
   private readonly elevatorRing: Mesh;
   private readonly elevatorLamp: MeshBasicMaterial;
   private readonly elevatorBeam: Mesh;
@@ -162,7 +163,7 @@ export class LevelView {
     for (const room of rooms) {
       const w = room.rect.maxX - room.rect.minX;
       const h = room.rect.maxZ - room.rect.minZ;
-      if (w < 14 || h < 11 || level.spec.kind !== 'clear') continue;
+      if (!theme.rug || w < 14 || h < 11 || level.spec.kind !== 'clear') continue;
       const rug = new Mesh(new PlaneGeometry(w * 0.55, h * 0.5), this.rugMaterial());
       rug.rotation.x = -Math.PI / 2;
       rug.position.set((room.rect.minX + room.rect.maxX) / 2, 0.012, (room.rect.minZ + room.rect.maxZ) / 2);
@@ -251,7 +252,7 @@ export class LevelView {
     for (const p of this.level.props) {
       if (p.kind === 'wall') continue;
       n++;
-      const g = p.kind === 'machine' ? this.slotMachine(p, n) : p.kind === 'table' ? this.cardTable(p, n) : this.pillar(p);
+      const g = this.propMesh(p, n);
       g.traverse((o: Object3D) => {
         if (o instanceof Mesh) { o.castShadow = true; o.receiveShadow = true; }
       });
@@ -262,6 +263,177 @@ export class LevelView {
         this.movers.push({ prop: p, group: g, fx: x, fz: z, tx: x, tz: z, start: -10 });
       }
     }
+  }
+
+  private propMesh(p: Prop, n: number): Group {
+    switch (p.kind) {
+      case 'machine': return this.slotMachine(p, n);
+      case 'table': return this.cardTable(p, n);
+      case 'sofa': return this.sofa(p, n);
+      case 'planter': return this.planter(p);
+      case 'cage': return this.cage(p);
+      case 'hay': return this.hay(p);
+      case 'tree': return this.tree(p, n);
+      default: return this.pillar(p);
+    }
+  }
+
+  /** Palace lounge sofa: two seats back to back around a tall centre rest, so it reads from any side. */
+  private sofa(p: Prop, n: number): Group {
+    const b = p.box;
+    const w = b.maxX - b.minX;
+    const d = b.maxZ - b.minZ;
+    const L = Math.max(w, d);
+    const D = Math.min(w, d);
+    const g = new Group();
+    g.position.set((b.minX + b.maxX) / 2, 0, (b.minZ + b.maxZ) / 2);
+    const inner = new Group();
+    const cloth = std(n % 2 ? 0x7a1a26 : 0x1f5a50, 0.85);
+    const seatMat = std(n % 2 ? 0x8f2434 : 0x2a7266, 0.85);
+    const base = new Mesh(new RoundedBoxGeometry(L, 0.45, D * 0.95, 3, 0.08), cloth);
+    base.position.y = 0.42;
+    inner.add(base);
+    const rest = new Mesh(new RoundedBoxGeometry(L, 1.25, D * 0.22, 3, 0.1), cloth);
+    rest.position.y = 0.95;
+    inner.add(rest);
+    for (const s of [1, -1]) {
+      const cushions = Math.max(2, Math.round(L / 1.4));
+      for (let i = 0; i < cushions; i++) {
+        const c = new Mesh(new RoundedBoxGeometry(L / cushions - 0.08, 0.22, D * 0.36, 2, 0.08), seatMat);
+        c.position.set(-L / 2 + (i + 0.5) * (L / cushions), 0.74, s * D * 0.28);
+        inner.add(c);
+      }
+      for (const e of [-1, 1]) {
+        const arm = new Mesh(new RoundedBoxGeometry(0.28, 0.75, D * 0.9, 2, 0.08), cloth);
+        arm.position.set(e * (L / 2 - 0.14), 0.62, 0);
+        inner.add(arm);
+        const foot = new Mesh(new CylinderGeometry(0.08, 0.06, 0.12, 8), brass());
+        foot.position.set(e * (L / 2 - 0.3), 0.06, s * (D / 2 - 0.2));
+        inner.add(foot);
+      }
+    }
+    inner.rotation.y = w >= d ? 0 : Math.PI / 2;
+    g.add(inner);
+    return g;
+  }
+
+  /** Big brass-banded planter with a leafy palm. */
+  private planter(p: Prop): Group {
+    const b = p.box;
+    const r = (b.maxX - b.minX) / 2;
+    const g = new Group();
+    g.position.set((b.minX + b.maxX) / 2, 0, (b.minZ + b.maxZ) / 2);
+    const pot = new Mesh(new CylinderGeometry(r * 0.62, r * 0.48, 1.3, 24), std(0xe8e0cc, 0.45, 0.05));
+    pot.position.y = 0.65;
+    const band = new Mesh(new TorusGeometry(r * 0.6, 0.07, 8, 32), brass());
+    band.rotation.x = Math.PI / 2;
+    band.position.y = 1.15;
+    const soil = new Mesh(new CylinderGeometry(r * 0.56, r * 0.56, 0.06, 24), std(0x2a1a10, 1));
+    soil.position.y = 1.3;
+    g.add(pot, band, soil);
+    const leaf = std(0x2f7a3a, 0.7);
+    const leafDark = std(0x225a2c, 0.7);
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2;
+      const frond = new Mesh(new SphereGeometry(0.5, 10, 8), i % 2 ? leaf : leafDark);
+      frond.scale.set(1.5, 0.12, 0.42);
+      frond.position.set(Math.cos(a) * r * 0.6, 1.9 + (i % 3) * 0.18, Math.sin(a) * r * 0.6);
+      frond.rotation.set(0, -a, 0.45);
+      g.add(frond);
+    }
+    const heart = new Mesh(new SphereGeometry(r * 0.38, 12, 10), leaf);
+    heart.position.y = 1.7;
+    g.add(heart);
+    return g;
+  }
+
+  /** An iron-barred beast cage with a mound of hay inside and a warning sign. */
+  private cage(p: Prop): Group {
+    const b = p.box;
+    const w = b.maxX - b.minX;
+    const d = b.maxZ - b.minZ;
+    const g = new Group();
+    g.position.set((b.minX + b.maxX) / 2, 0, (b.minZ + b.maxZ) / 2);
+    const iron = std(0x23262b, 0.5, 0.7);
+    const H = 2.3;
+    const geos: BufferGeometry[] = [];
+    const bar = (x: number, z: number): void => {
+      const geo = new CylinderGeometry(0.045, 0.045, H, 6);
+      geo.translate(x, H / 2, z);
+      geos.push(geo);
+    };
+    const rail = (x: number, y: number, z: number, sx: number, sz: number): void => {
+      const geo = new BoxGeometry(sx, 0.1, sz);
+      geo.translate(x, y, z);
+      geos.push(geo);
+    };
+    for (let x = -w / 2; x <= w / 2 + 0.01; x += 0.32) { bar(x, -d / 2); bar(x, d / 2); }
+    for (let z = -d / 2 + 0.32; z < d / 2 - 0.01; z += 0.32) { bar(-w / 2, z); bar(w / 2, z); }
+    for (const y of [0.2, H]) {
+      rail(0, y, -d / 2, w, 0.1); rail(0, y, d / 2, w, 0.1); rail(-w / 2, y, 0, 0.1, d); rail(w / 2, y, 0, 0.1, d);
+    }
+    const bars = new Mesh(mergeGeometries(geos)!, iron);
+    bars.castShadow = true;
+    g.add(bars);
+    const floor = new Mesh(new BoxGeometry(w - 0.2, 0.12, d - 0.2), std(0x3a2e22, 1));
+    floor.position.y = 0.06;
+    g.add(floor);
+    const hayMat = std(0xd8b04a, 1);
+    for (let i = 0; i < 6; i++) {
+      const tuft = new Mesh(new SphereGeometry(0.5, 8, 6), hayMat);
+      tuft.scale.set(1.1, 0.35, 0.8);
+      tuft.position.set((i % 3 - 1) * w * 0.25, 0.25, (i < 3 ? -1 : 1) * d * 0.2);
+      tuft.rotation.y = i;
+      g.add(tuft);
+    }
+    const sign = new Mesh(new PlaneGeometry(0.9, 0.45), new MeshBasicMaterial({ map: labelTexture('DO NOT FEED', '#2a0f0a', '#e8c872'), toneMapped: false }));
+    sign.position.set(0, 1.6, d / 2 + 0.07);
+    g.add(sign);
+    return g;
+  }
+
+  /** Stacked round hay bales. */
+  private hay(p: Prop): Group {
+    const b = p.box;
+    const r = (b.maxX - b.minX) / 2;
+    const g = new Group();
+    g.position.set((b.minX + b.maxX) / 2, 0, (b.minZ + b.maxZ) / 2);
+    const hayMat = std(0xcaa23e, 1);
+    const twine = std(0x6a4a1a, 1);
+    const bale = (x: number, y: number, z: number, rot: number): void => {
+      const m = new Mesh(new CylinderGeometry(r * 0.46, r * 0.46, r * 0.8, 20), hayMat);
+      m.rotation.set(Math.PI / 2, 0, rot);
+      m.position.set(x, y, z);
+      for (const o of [-0.22, 0.22]) {
+        const ring = new Mesh(new TorusGeometry(r * 0.465, 0.03, 6, 24), twine);
+        ring.position.set(0, o * r, 0);
+        ring.rotation.x = Math.PI / 2;
+        m.add(ring);
+      }
+      g.add(m);
+    };
+    bale(-r * 0.45, r * 0.46, 0, 0);
+    bale(r * 0.45, r * 0.46, r * 0.15, 0.4);
+    bale(0, r * 1.3, r * 0.05, 1.2);
+    return g;
+  }
+
+  /** A dense little menagerie tree; the canopy is kept small so it never hides the player. */
+  private tree(p: Prop, n: number): Group {
+    const b = p.box;
+    const g = new Group();
+    g.position.set((b.minX + b.maxX) / 2, 0, (b.minZ + b.maxZ) / 2);
+    const bark = new MeshStandardMaterial({ map: barkTexture(), roughness: 1 });
+    const trunk = new Mesh(new CylinderGeometry(0.28, 0.46, 2.8, 10), bark);
+    trunk.position.y = 1.4;
+    g.add(trunk);
+    for (let i = 0; i < 4; i++) {
+      const a = i * 1.7 + n;
+      const blob = new Mesh(new SphereGeometry(0.95 - i * 0.08, 12, 10), std(i % 2 ? 0x2e6e30 : 0x245a28, 0.85));
+      blob.position.set(Math.cos(a) * 0.45, 3.1 + i * 0.28, Math.sin(a) * 0.45);
+      g.add(blob);
+    }
+    return g;
   }
 
   private slotMachine(p: Prop, n: number): Group {
@@ -399,6 +571,7 @@ export class LevelView {
           post(b.minX, (b.minZ + b.maxZ) / 2, 0.22, tt);
           post(b.maxX, (b.minZ + b.maxZ) / 2, 0.22, tt);
         }
+        this.swingDoor(door);
         continue;
       }
       this.vipDoor(door);
@@ -408,6 +581,28 @@ export class LevelView {
       m.castShadow = m.receiveShadow = true;
       this.group.add(m);
     }
+  }
+
+  /** A plain doorway also gets a swing door resting ajar; kicking it throws it open (see PlayerSystem.slamDoor). */
+  private swingDoor(door: Door): void {
+    const b = door.box;
+    const L = door.wallAlongZ ? b.maxZ - b.minZ : b.maxX - b.minX;
+    const root = new Group();
+    root.position.set((b.minX + b.maxX) / 2, 0, (b.minZ + b.maxZ) / 2);
+    root.rotation.y = door.wallAlongZ ? 0 : Math.PI / 2;
+    const pivot = new Group();
+    pivot.position.z = -L / 2;
+    const leaf = new Mesh(new RoundedBoxGeometry(0.14, WALL_HEIGHT - 0.35, L - 0.1, 2, 0.03), std(0x5a3018, 0.45, 0.08));
+    leaf.position.set(0, (WALL_HEIGHT - 0.35) / 2, L / 2);
+    leaf.castShadow = leaf.receiveShadow = true;
+    const knob = new Mesh(new SphereGeometry(0.07, 10, 8), brass());
+    knob.position.set(0.1, 1.25, L - 0.35);
+    pivot.add(leaf, knob);
+    root.add(pivot);
+    const rest = (door.id % 2 === 0 ? 1 : -1) * 1.3;
+    pivot.rotation.y = rest;
+    this.group.add(root);
+    this.swings.set(door.id, { pivot, rest });
   }
 
   private vipDoor(door: Door): void {
@@ -513,6 +708,13 @@ export class LevelView {
       });
     }
 
+    for (const door of this.level.doors) {
+      const s = this.swings.get(door.id);
+      if (!s) continue;
+      // thrown wide open by the kick, then it settles back to its resting angle
+      const k = door.slam > 0 ? Math.sin((door.slam / 0.5) * Math.PI) : 0;
+      s.pivot.rotation.y = s.rest + Math.sign(s.rest) * k * 0.85;
+    }
     if (this.coverSeen !== this.level.coverVersion) {
       this.coverSeen = this.level.coverVersion;
       for (const m of this.movers) {

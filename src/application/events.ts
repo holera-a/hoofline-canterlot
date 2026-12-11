@@ -11,7 +11,7 @@ import type { WeaponId } from '../domain/content/weapons';
 import type { Grade } from '../domain/rules/scoring';
 import type { Reels, SpinKind, SpinResult } from '../domain/rules/slotmath';
 
-export type RunPhase = 'menu' | 'level' | 'casino' | 'gameOver' | 'victory';
+export type RunPhase = 'menu' | 'story' | 'level' | 'casino' | 'gameOver' | 'victory';
 
 export type PadColor = 'red' | 'black' | 'green';
 
@@ -28,15 +28,18 @@ export type GameEvent =
       heavy: boolean;
       points: number; combo: number; multiplier: number;
     }
+  | { type: 'enemyHealed'; x: number; z: number; tx: number; tz: number }
+  | { type: 'blinked'; fromX: number; fromZ: number; toX: number; toZ: number }
   | { type: 'enemySpawned'; enemy: EnemyId; x: number; z: number }
   | { type: 'enemyAlerted'; x: number; z: number }
-  | { type: 'telegraph'; kind: 'charge' | 'aim' | 'summon' | 'rain' | 'spiral' | 'fuse' | 'shift' | 'slam'; x: number; z: number }
+  | { type: 'telegraph'; kind: 'charge' | 'aim' | 'summon' | 'rain' | 'spiral' | 'fuse' | 'shift' | 'slam' | 'blink' | 'snipe'; x: number; z: number }
   | { type: 'playerHurt'; x: number; z: number; hp: number }
   | { type: 'shieldBlocked'; x: number; z: number }
   | { type: 'playerDied'; x: number; z: number }
   | { type: 'playerRespawned'; x: number; z: number }
   | { type: 'dash'; x: number; z: number; angle: number }
   | { type: 'kick'; x: number; z: number; angle: number; hits: number }
+  | { type: 'doorSlam'; id: number; x: number; z: number; hits: number }
   | { type: 'reflect'; x: number; z: number }
   | { type: 'bitCollected'; x: number; z: number; value: number }
   | { type: 'weaponChanged'; weapon: WeaponId }

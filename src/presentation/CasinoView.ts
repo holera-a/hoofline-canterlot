@@ -22,6 +22,7 @@ export class CasinoView {
   private readonly result: HTMLElement;
   private readonly cards: HTMLElement;
   private readonly cont: HTMLButtonElement;
+  private readonly bonusBtn: HTMLButtonElement;
   private readonly machine: HTMLElement;
   private spinTime = -1;
   private stopped = 0;
@@ -47,6 +48,8 @@ export class CasinoView {
     this.title = h('div', 'casino-title', '', this.root);
     this.result = h('div', 'casino-result', '', this.root);
     this.cards = h('div', 'cards', '', this.root);
+    this.bonusBtn = h('button', 'btn gold bonus', '', this.root);
+    this.bonusBtn.addEventListener('click', () => this.bonus());
     this.cont = h('button', 'btn go', 'TAKE THE ELEVATOR  [ENTER]', this.root);
     this.cont.addEventListener('click', () => this.leave());
     window.addEventListener('keydown', (e) => this.onKey(e));
@@ -65,6 +68,8 @@ export class CasinoView {
     } else if (e.code === 'Enter') {
       if (c.phase === 'done') this.leave();
       else if (c.phase === 'ready') this.pull();
+    } else if (e.code === 'KeyB') {
+      this.bonus();
     } else if (e.code === 'KeyQ' || e.code === 'KeyW' || e.code === 'KeyE') {
       this.hold(e.code === 'KeyQ' ? 0 : e.code === 'KeyW' ? 1 : 2);
     } else if (/^(Digit|Numpad)[1-3]$/.test(e.code)) {
@@ -75,6 +80,18 @@ export class CasinoView {
   private pull(): void {
     const c = this.session.casino;
     if (!c || !c.spin()) return;
+    this.spinTime = 0;
+    this.stopped = 0;
+    this.cards.innerHTML = '';
+    this.result.className = 'casino-result';
+    setText(this.result, '');
+    this.audio.play('uiClick');
+  }
+
+  /** Pays for the second prize: the reels spin again, the first upgrade is kept. */
+  private bonus(): void {
+    const c = this.session.casino;
+    if (!c || !c.buyBonus()) return;
     this.spinTime = 0;
     this.stopped = 0;
     this.cards.innerHTML = '';
@@ -173,7 +190,7 @@ export class CasinoView {
       const price = c.totalSpinCost;
       this.lever.textContent = c.canSpin ? `RE-SPIN  -  ${price} BITS` : `RE-SPIN  -  ${price} BITS (not enough)`;
     } else if (c.phase === 'done') {
-      setText(this.title, `Upgrade acquired: ${c.picked?.title ?? ''}`);
+      setText(this.title, `Upgrade acquired: ${c.prizes.map((p) => p.title).join('  +  ')}`);
       this.lever.textContent = '-';
     } else {
       setText(this.title, '...');
@@ -189,6 +206,9 @@ export class CasinoView {
     this.lever.hidden = c.phase === 'done';
     this.lever.disabled = !c.canSpin;
     this.cont.hidden = c.phase !== 'done';
+    this.bonusBtn.hidden = c.phase !== 'done' || c.bonusTaken;
+    this.bonusBtn.disabled = !c.canBonus;
+    this.bonusBtn.textContent = c.canBonus ? `SECOND PRIZE  -  ${c.bonusCost} BITS  [B]` : `SECOND PRIZE  -  ${c.bonusCost} BITS (not enough)`;
     this.root.dataset.symbol = c.result ? SYMBOL_NAMES[c.reels![0]!] : '';
   }
 }

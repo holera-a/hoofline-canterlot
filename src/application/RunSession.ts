@@ -1,3 +1,4 @@
+import { epilogue, storyBefore, type StoryScene } from '../domain/content/story';
 import { type RunMode, type LevelSpec, pickActivity, specForLevel, RUN_LENGTH } from '../domain/content/levels';
 import { Player } from '../domain/entities/Player';
 import { createRng, type Rng } from '../domain/math/rng';
@@ -34,6 +35,10 @@ export class RunSession {
   levelIndex = 0;
   sim: LevelSimulation | null = null;
   casino: CasinoSession | null = null;
+  /** The home scene currently shown (phase 'story'). */
+  story: StoryScene | null = null;
+  /** Story scenes between floors can be switched off (tests, ?nostory). */
+  storyEnabled = false;
   player = new Player();
   combo = new ComboTracker();
   buyIns = 0;
@@ -104,6 +109,7 @@ export class RunSession {
     this.rng = createRng(seed ^ 0x9e3779b9);
     this.activity = pickActivity(this.rng);
     this.player = new Player();
+    this.player.hasBlueprint = true; // a gift from the story: see the intro scene
     this.combo = new ComboTracker();
     this.buyIns = 0;
     this.elapsed = 0;
@@ -114,7 +120,7 @@ export class RunSession {
     this.deathTimer = 0;
     if (startLevel > 1 && this.demoEnabled) this.unlockAllWeapons();
     this.levelIndex = startLevel;
-    this.beginLevel();
+    this.enterStoryOrLevel();
   }
 
   /** The bot-driven background of the title screen. */
@@ -126,6 +132,7 @@ export class RunSession {
     this.rng = createRng(7);
     this.activity = 'gallery';
     this.player = new Player();
+    this.player.hasBlueprint = true;
     this.unlockAllWeapons();
     this.combo = new ComboTracker();
     this.levelIndex = 1;
@@ -189,7 +196,16 @@ export class RunSession {
     if (this.phase !== 'casino') return;
     this.casino = null;
     this.levelIndex += 1;
-    this.beginLevel();
+    this.enterStoryOrLevel();
+  }
+
+  /** The player has read the scene: go on to the floor (or, after the epilogue, to the victory screen). */
+  finishStory(): void {
+    if (this.phase !== 'story') return;
+    const wasEpilogue = this.story?.id === 'epilogue';
+    this.story = null;
+    if (wasEpilogue) this.setPhase('victory');
+    else this.beginLevel();
   }
 
   togglePause(): void {
@@ -249,12 +265,27 @@ export class RunSession {
     else this.phase = 'level';
   }
 
+  private enterStoryOrLevel(): void {
+    if (!this.storyEnabled || this.attract) {
+      this.beginLevel();
+      return;
+    }
+    this.endSim();
+    this.story = storyBefore(this.levelIndex, this.mode, this.activity);
+    this.setPhase('story');
+  }
+
   private onLevelExited(): void {
     const spec = this.spec;
     if (spec && spec.kind === 'boss' && !this.endless && this.levelIndex % RUN_LENGTH === 0) {
       this.finish(true);
       this.endSim();
-      this.setPhase('victory');
+      if (this.storyEnabled) {
+        this.story = epilogue();
+        this.setPhase('story');
+      } else {
+        this.setPhase('victory');
+      }
       return;
     }
     this.enterCasino();
@@ -262,7 +293,7 @@ export class RunSession {
 
   private enterCasino(): void {
     this.endSim();
-    this.casino = new CasinoSession(this.player, createRng(this.seed * 17 + this.levelIndex), this.bus, this.levelIndex === 1);
+    this.casino = new CasinoSession(this.player, createRng(this.seed * 17 + this.levelIndex), this.bus, this.levelIndex === 1, this.levelIndex);
     this.setPhase('casino');
   }
 

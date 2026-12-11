@@ -51,6 +51,7 @@ export class GameApp {
     const { session, audio } = this.deps;
     if (s.mute) session.rememberMuted(audio.toggleMute());
     if (s.pause) session.togglePause();
+    if (s.map && session.player.hasBlueprint) session.player.blueprintOn = !session.player.blueprintOn;
     if (s.restart && !session.attract && (session.phase === 'level' || session.phase === 'gameOver' || session.phase === 'victory')) {
       session.startRun(session.mode);
     }
@@ -79,6 +80,7 @@ export class GameApp {
     const { session, audio } = this.deps;
     switch (session.phase) {
       case 'menu':
+      case 'story':
         audio.setMusic('menu', 0.2);
         break;
       case 'level': {

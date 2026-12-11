@@ -9,7 +9,8 @@
  * (subtrees of the BSP tree) separated by VIP doors that open when the
  * previous wing is cleared.
  */
-import { ENEMIES, type EnemyId } from '../content/enemies';
+import { ENEMIES, PATROL_CHANCE, REGULAR_ENEMIES, type EnemyId, type RegularEnemyId } from '../content/enemies';
+import { THEMES, type FurnitureSet } from '../content/floors';
 import type { LevelSpec } from '../content/levels';
 import { type Box, type Vec2, dist, makeBox } from '../math/geometry';
 import type { Rng } from '../math/rng';
@@ -229,7 +230,7 @@ function tryBuilding(spec: LevelSpec, rng: Rng, withFurniture: boolean): { bluep
     const far = near === wa ? wb : wa;
     return {
       id, box: s.doorBox, wallAlongZ: s.axis === 'x', rooms: [d.a, d.b] as const, vip: s.vip,
-      unlockWing: s.vip ? near : null, leadsToWing: s.vip ? far : null, open: !s.vip,
+      unlockWing: s.vip ? near : null, leadsToWing: s.vip ? far : null, open: !s.vip, slam: 0, slamDir: 1,
     };
   });
 
@@ -246,7 +247,7 @@ function tryBuilding(spec: LevelSpec, rng: Rng, withFurniture: boolean): { bluep
   const doorCenters = doors.map((d) => ({ x: (d.box.minX + d.box.maxX) / 2, z: (d.box.minZ + d.box.maxZ) / 2 }));
 
   if (withFurniture) {
-    for (const room of rooms) props.push(...furnishRoom(room.rect, room.id === entranceRoom.id, doorCenters, rng));
+    for (const room of rooms) props.push(...furnishRoom(room.rect, room.id === entranceRoom.id, doorCenters, rng, THEMES[spec.theme].furniture));
   }
 
   // ---- 8. enemies ----
@@ -308,7 +309,7 @@ function wallPieces(s: Split, rect: Rect): Prop[] {
 }
 
 /** Slot cabinets along walls, tables and pillars in the open. Keeps doorways clear. */
-function furnishRoom(rect: Rect, entrance: boolean, doorCenters: Vec2[], rng: Rng): Prop[] {
+function furnishRoom(rect: Rect, entrance: boolean, doorCenters: Vec2[], rng: Rng, set: FurnitureSet): Prop[] {
   const out: Prop[] = [];
   const area = rectArea(rect);
   const wanted = Math.max(1, Math.min(7, Math.round(area / 85))) - (entrance ? 1 : 0);
@@ -321,7 +322,7 @@ function furnishRoom(rect: Rect, entrance: boolean, doorCenters: Vec2[], rng: Rn
     let kind: Prop['kind'];
     if (roll < 0.5) {
       // slot machine cabinet snapped to a wall
-      kind = 'machine';
+      kind = set.wall;
       const long = rng.range(2.6, 4.4);
       const deep = 1.5;
       const side = rng.int(0, 3);
@@ -335,10 +336,10 @@ function furnishRoom(rect: Rect, entrance: boolean, doorCenters: Vec2[], rng: Rn
         box = makeBox(x, z, deep, long);
       }
     } else if (roll < 0.8) {
-      kind = 'table';
+      kind = set.open;
       box = makeBox(rng.range(rect.x0 + 3.5, rect.x1 - 3.5), rng.range(rect.z0 + 3.5, rect.z1 - 3.5), 3.2, 3.2);
     } else {
-      kind = 'pillar';
+      kind = set.post;
       box = makeBox(rng.range(rect.x0 + 3, rect.x1 - 3), rng.range(rect.z0 + 3, rect.z1 - 3), 1.8, 1.8);
     }
     const bc = { x: (box.minX + box.maxX) / 2, z: (box.minZ + box.maxZ) / 2 };
@@ -374,7 +375,7 @@ function placeEnemies(
   };
   const totalWeight = rooms.reduce((sum, r) => sum + weightOf(r), 0) || 1;
   const placements: EnemyPlacement[] = [];
-  const kinds: Array<'drone' | 'mage' | 'wolf' | 'bomber' | 'guard' | 'ursa'> = ['drone', 'mage', 'wolf', 'bomber', 'guard', 'ursa'];
+  const kinds = REGULAR_ENEMIES;
 
   for (const room of rooms) {
     let budget = Math.round((spec.budget * weightOf(room)) / totalWeight);
@@ -388,8 +389,9 @@ function placeEnemies(
       if (!spot) continue;
       taken.push(spot);
       const patrol: Vec2[] = [];
-      if (id !== 'mage' && id !== 'bomber' && id !== 'ursa' && rng.chance(0.35)) {
-        for (let i = 0; i < 2; i++) {
+      const patrolChance = id in PATROL_CHANCE ? PATROL_CHANCE[id as RegularEnemyId] : 0;
+      if (rng.chance(patrolChance)) {
+        for (let i = 0; i < 3; i++) {
           const p = findFreeSpot(room.rect, props, doorCenters, [], rng);
           if (p) patrol.push(p);
         }

@@ -653,11 +653,81 @@ function buildGuard(): CreatureRig {
   return rig;
 }
 
+/** Changeling sniper: a dark, lean changeling carrying a long crystal rifle with a red lens. */
+function buildSniper(): CreatureRig {
+  const rig = buildPony({
+    coat: 0x1f2a30, coatRough: 0.4, coatMetal: 0.3, mane: [0x7a1c26, 0x4a1018], maneStyle: 'spiky', eyes: 0xff3a2a, glowEyes: true,
+    horn: 0x120c0c, jaggedHorn: true, wings: { color: 0x6a8a90, opacity: 0.4 }, scale: 1.08, hover: 0.22, slim: true, holes: true, fangs: true,
+    hoof: 0x14181c, blood: 0xb3131f,
+  });
+  (rig.bodyMaterials[0] as MeshStandardMaterial).emissive.setHex(0x1a0808);
+  // visor and rifle
+  const lens = glowMaterial(0xff2a1a, 2.6);
+  rig.head!.add(mesh(BOX, lens, 0.12, 0.1, 0.62, 0.42, 0.14, 0));
+  const rifle = new Group();
+  rifle.add(mesh(CYL, std(0x1a1d22, 0.3, 0.8), 0.1, 2.3, 0.1).rotateZ(Math.PI / 2));
+  rifle.add(mesh(BOX, std(0x2a2118, 0.6), 0.7, 0.18, 0.16, -0.7, -0.05, 0));
+  rifle.add(ell(lens, 0.17, 0.17, 0.17, 1.2, 0, 0));
+  rifle.position.set(1.1, 1.55, 0.42);
+  rig.body.add(rifle);
+  rig.gibs.push({ obj: rifle, kind: 'limb' });
+  return rig;
+}
+
+/** Windigo: a pale, frosty pony spirit with an icicle crown and glowing white eyes. */
+function buildWindigo(): CreatureRig {
+  const rig = buildPony({
+    coat: 0xcfeaf7, coatRough: 0.3, coatMetal: 0.1, mane: [0xf2fdff, 0xa9dcf5, 0x6fb8e8], maneStyle: 'spiky', eyes: 0xf0fcff, glowEyes: true,
+    scale: 1.1, hover: 0.3, slim: true, fangs: true, hoof: 0x8fc4dc, blood: 0x9fd8ff,
+  });
+  (rig.bodyMaterials[0] as MeshStandardMaterial).emissive.setHex(0x1c3a52);
+  const ice = new MeshStandardMaterial({ color: 0xdff6ff, roughness: 0.1, metalness: 0.1, emissive: new Color(0x4aa8e0), emissiveIntensity: 0.5 });
+  for (let i = 0; i < 5; i++) {
+    const spike = mesh(CONE, ice, 0.13, 0.55 + (i % 2) * 0.3, 0.13, -0.1 + i * 0.1, 0.62, (i - 2) * 0.17);
+    spike.rotation.z = (i - 2) * 0.14;
+    rig.head!.add(spike);
+  }
+  const mist = new Group();
+  for (let i = 0; i < 4; i++) mist.add(ell(std(0xdff6ff, 1), 0.7 - i * 0.12, 0.25, 0.5, -1.1 - i * 0.55, 0.55 - i * 0.05, 0));
+  rig.body.add(mist);
+  rig.gibs.push({ obj: mist, kind: 'tail' });
+  return rig;
+}
+
+/** Changeling medic: pale and pink with a white satchel and red crosses on its flanks. */
+function buildMedic(): CreatureRig {
+  const rig = buildPony({
+    coat: 0xc7d6d2, coatRough: 0.45, coatMetal: 0.15, mane: [0xf29aa8, 0xd96d83], maneStyle: 'spiky', eyes: 0x7dff9a, glowEyes: true,
+    horn: 0x2a3a30, jaggedHorn: true, wings: { color: 0xbff5e0, opacity: 0.5 }, scale: 1.05, hover: 0.26, slim: true, holes: true, fangs: false,
+    hoof: 0x2a3030, blood: 0xb3131f,
+  });
+  const red = std(0xd4202c, 0.5);
+  const white = std(0xf4f0e6, 0.6);
+  const cross = (x: number, y: number, z: number, s: number): Group => {
+    const g = new Group();
+    g.add(mesh(BOX, red, 0.5 * s, 0.14 * s, 0.03), mesh(BOX, red, 0.14 * s, 0.5 * s, 0.03));
+    g.position.set(x, y, z);
+    return g;
+  };
+  const bag = new Group();
+  bag.add(outlined(mesh(BOX, white, 0.7, 0.55, 0.9, 0, 0, 0)));
+  bag.add(cross(0, 0, 0.46, 1), cross(0, 0, -0.46, 1));
+  bag.position.set(0, 1.78, 0);
+  rig.body.add(bag);
+  rig.gibs.push({ obj: bag, kind: 'torso' });
+  const heal = glowMaterial(0x7dff9a, 1.8);
+  rig.head!.add(ell(heal, 0.12, 0.12, 0.12, 0.2, 0.75, 0));
+  return rig;
+}
+
 export function buildEnemy(id: EnemyId): CreatureRig {
   switch (id) {
     case 'guard': return buildGuard();
     case 'bomber': return buildBomber();
     case 'ursa': return buildUrsa();
+    case 'sniper': return buildSniper();
+    case 'windigo': return buildWindigo();
+    case 'medic': return buildMedic();
     case 'drone': return buildChangeling(false);
     case 'mage': return buildChangeling(true);
     case 'wolf': return buildWolf();

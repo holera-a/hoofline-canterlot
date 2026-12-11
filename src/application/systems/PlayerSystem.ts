@@ -9,6 +9,9 @@ const BASE_SPEED = 9.5;
 const DASH_SPEED = 38;
 const DASH_TIME = 0.18;
 const KICK_RANGE = 2.9;
+/** A door can be kicked from this far, and crushes enemies this deep on its far side. */
+const DOOR_REACH = 2.6;
+const DOOR_CRUSH_DEPTH = 3.4;
 const KICK_HALF_ARC = 1.05; // 60 degrees each side = 120 degree cone
 
 /** Moves the player, fires weapons, dashes and kicks according to the intent. */
@@ -43,6 +46,7 @@ export class PlayerSystem {
     p.kickCooldown = Math.max(0, p.kickCooldown - dt);
     p.kickAnim = Math.max(0, p.kickAnim - dt);
     p.muzzle = Math.max(0, p.muzzle - dt);
+    for (const d of this.world.level.doors) d.slam = Math.max(0, d.slam - dt);
     for (const id of Object.keys(p.buffs) as Array<keyof typeof p.buffs>) {
       const left = (p.buffs[id] ?? 0) - dt;
       if (left <= 0) delete p.buffs[id];
@@ -144,6 +148,44 @@ export class PlayerSystem {
     this.bus.emit({ type: 'shot', weapon: w.id, x: p.pos.x, z: p.pos.z, angle: p.aim });
   }
 
+  /**
+   * Kicking a doorway slams its door open: everything within reach on the far side is crushed
+   * and stunned (Hotline Miami style). Returns the number of enemies hit.
+   */
+  private slamDoor(): number {
+    const { world } = this;
+    const p = world.player;
+    for (const door of world.level.doors) {
+      if (!door.open) continue; // VIP doors are solid until their wing is cleared
+      const b = door.box;
+      const cx = (b.minX + b.maxX) / 2;
+      const cz = (b.minZ + b.maxZ) / 2;
+      const d = dist(p.pos.x, p.pos.z, cx, cz);
+      if (d > DOOR_REACH || Math.abs(angleDiff(p.aim, Math.atan2(cz - p.pos.z, cx - p.pos.x))) > 1.15) continue;
+      // normal across the wall, pointing away from the player
+      const nx = door.wallAlongZ ? Math.sign(cx - p.pos.x) || 1 : 0;
+      const nz = door.wallAlongZ ? 0 : Math.sign(cz - p.pos.z) || 1;
+      const half = (door.wallAlongZ ? b.maxZ - b.minZ : b.maxX - b.minX) / 2;
+      door.slam = 0.5;
+      door.slamDir = door.wallAlongZ ? nx : nz;
+      let hits = 0;
+      for (const e of world.enemies) {
+        if (!e.alive) continue;
+        const rx = e.pos.x - cx;
+        const rz = e.pos.z - cz;
+        const across = rx * nx + rz * nz;
+        const along = door.wallAlongZ ? Math.abs(rz) : Math.abs(rx);
+        if (across < -0.4 || across > DOOR_CRUSH_DEPTH + e.radius || along > half + 1.4 + e.radius) continue;
+        hits++;
+        e.stun = Math.max(e.stun, 1.6);
+        this.combat.damageEnemy(e, 5 * p.damageMultiplier, { dirX: nx, dirZ: nz, knock: 24 });
+      }
+      this.bus.emit({ type: 'doorSlam', id: door.id, x: cx, z: cz, hits });
+      return hits;
+    }
+    return 0;
+  }
+
   /** "Buck": a melee kick that damages enemies and reflects hostile bolts. */
   private kick(): void {
     const { world } = this;
@@ -162,6 +204,8 @@ export class PlayerSystem {
       hits++;
       this.combat.damageEnemy(e, 3 * p.damageMultiplier, { dirX: dx / (d || 1), dirZ: dz / (d || 1), knock: 18 });
     }
+
+    hits += this.slamDoor();
 
     for (const b of world.projectiles) {
       if (b.owner !== 'enemy' || b.dead) continue;

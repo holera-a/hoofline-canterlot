@@ -31,6 +31,8 @@ export class CasinoSession {
     private readonly rng: Rng,
     private readonly bus: EventBus,
     private readonly firstVisit: boolean,
+    /** Level the player just finished (1-based); scales the price of the second prize. */
+    private readonly floor = 1,
   ) {}
 
   get nextSpinCost(): number {
@@ -58,12 +60,46 @@ export class CasinoSession {
     return true;
   }
 
+  /** Upgrades taken during this visit (the first pick plus the optional second prize). */
+  prizes: UpgradeCard[] = [];
+  /** True once the paid second prize has been bought. */
+  bonusTaken = false;
+
+  /** Price of the second prize: grows with the floor so it stays a real decision. */
+  get bonusCost(): number {
+    return 20 + this.floor * 6;
+  }
+
+  get canBonus(): boolean {
+    return this.phase === 'done' && !this.bonusTaken && this.player.bits >= this.bonusCost;
+  }
+
+  /**
+   * After picking an upgrade you may pay for a SECOND PRIZE: a whole new spin and a new pick,
+   * while the first upgrade stays yours.
+   */
+  buyBonus(): boolean {
+    if (!this.canBonus) return false;
+    const cost = this.bonusCost;
+    this.player.bits -= cost;
+    this.bonusTaken = true;
+    this.picked = null;
+    this.held = [false, false, false];
+    this.lastHeld = [false, false, false];
+    this.roll(cost, null);
+    return true;
+  }
+
   /** Pulls the lever. Returns false if the player cannot afford it or it is not allowed now. */
   spin(): boolean {
     if (!this.canSpin) return false;
     const cost = this.totalSpinCost;
     this.player.bits -= cost;
-    const keep = this.phase === 'choosing' ? this.reels : null;
+    return this.roll(cost, this.phase === 'choosing' ? this.reels : null);
+  }
+
+  private roll(cost: number, keepFrom: Reels | null): boolean {
+    const keep = keepFrom;
     this.lastHeld = [...this.held];
     // On the very first visit stars are 3x more likely so the player gets a second weapon early.
     const weights: SymbolWeights = this.firstVisit ? { ...DEFAULT_WEIGHTS, star: DEFAULT_WEIGHTS.star * 3 } : DEFAULT_WEIGHTS;
@@ -89,6 +125,7 @@ export class CasinoSession {
     if (!card) return false;
     applyCard(card, this.player, this.rng);
     this.picked = card;
+    this.prizes.push(card);
     this.phase = 'done';
     this.bus.emit({ type: 'cardPicked', title: card.title, tier: card.tier });
     return true;

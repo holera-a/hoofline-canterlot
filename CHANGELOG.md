@@ -3,6 +3,23 @@
 All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](https://semver.org/).
 
+## [0.6.0] - Weapon slots, story, themed locations, new enemies
+
+### Added
+- **Weapon slots with icons**: all five slots are always visible at the bottom of the HUD, each with an SVG icon, name, role tag and level; locked slots are dashed with a lock and "CASINO". A **weapon card** pops up on every switch (name, lore line, RATE / POWER / REACH pips).
+- **Three new enemies**: *Changeling Sniper* (red laser aim, locks the target for the last 0.35 s, fast bolt), *Windigo* (winds up, then blinks next to you), *Changeling Medic* (flees and heals the most wounded ally with a visible beam).
+- **Patrol by default and shouting**: most enemies now start on a patrol route (per-type chance); an alerted enemy shouts and alerts allies within 7 units that have line of sight.
+- **Blueprint passive** (granted on floor 1, toggle with `Tab`): a minimap panel plus floor arrows that show enemies in other rooms with their state (patrol / idle / alerted).
+- **Kill doors**: kick a swing door and it slams open, crushing enemies on the far side (damage, knock-back, 1.6 s stun) and making noise. Doorways now have visible swinging leaves.
+- **Second prize**: after taking a card in the Cashier's Cage you may pay bits (`20 + 6 * floor`, once) for another roll (`B`).
+- **Themed locations**: marble lobby with sofas and planters, slot hall, and **Discord's Menagerie** (moss floor, hedge walls, cages, hay, trees) replacing the High Rollers' Lounge. Each theme owns its furniture set.
+- **Story between floors**: a home scene where Postmare Parcel delivers letters from Mr. A. Quill with the destination ticket; floor 1 gives the Blueprint as a gift; an epilogue plays before victory. Skip with `Esc`; disable with `?nostory`.
+- Tests: `tests/features.test.ts` (sniper, windigo, medic, door slam, stun, patrol ratio, shout chain, second prize, story flow).
+
+### Changed
+- Level 4 is now "Discord's Menagerie".
+- Casino screen scrolls and compacts on short screens so buttons never clip.
+
 ## [0.5.0] - Reel holds, chaos shift, Ursa Minor
 
 ### Added

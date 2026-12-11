@@ -14,7 +14,7 @@ const PLAYER_BLOOD = 0xc4161f;
 
 /** Blood colour of each creature (null = does not bleed: wood and candy). */
 const BLOOD: Record<EnemyId, number | null> = {
-  drone: 0xb3131f, mage: 0xb3131f, bomber: 0xb3131f, guard: 0xb3131f, ursa: 0x8a1018, wolf: null, pinata: null, goldPinata: null, discord: 0x6b3a1e,
+  drone: 0xb3131f, mage: 0xb3131f, bomber: 0xb3131f, guard: 0xb3131f, ursa: 0x8a1018, sniper: 0xb3131f, medic: 0xb3131f, windigo: 0x9fd8ff, wolf: null, pinata: null, goldPinata: null, discord: 0x6b3a1e,
 };
 
 /**
@@ -174,10 +174,30 @@ export class Effects {
     });
     bus.on('enemyAlerted', (e) => p.ring(e.x, e.z, 1.4, 0xff5a3a, 0.35));
     bus.on('telegraph', (e) => {
-      if (e.kind === 'slam') { p.ring(e.x, e.z, 3.8, 0xffa43a, 0.95); sprites.flash('round', e.x, 0.4, e.z, 0, 0.9, 3.2, 0xffa43a, 0.4, 1.4); }
+      if (e.kind === 'blink') { p.ring(e.x, e.z, 2.4, 0x9fd8ff, 0.45); p.burst(e.x, 1, e.z, 14, 0xdff6ff, 5, 0.14, 0.5, 2); }
+      else if (e.kind === 'snipe') sprites.flash('round', e.x, 1.6, e.z, 0, 0.5, 1.4, 0xff3a2a, 0.2, 1.4);
+      else if (e.kind === 'slam') { p.ring(e.x, e.z, 3.8, 0xffa43a, 0.95); sprites.flash('round', e.x, 0.4, e.z, 0, 0.9, 3.2, 0xffa43a, 0.4, 1.4); }
       else if (e.kind === 'shift') { p.ring(e.x, e.z, 6, 0xb26cff, 0.7); this.shake = Math.max(this.shake, 0.5); }
       else if (e.kind === 'fuse') sprites.flash('round', e.x, 1.5, e.z, 0, 0.8, 2.2, 0xff8a2a, 0.3, 1.6);
       else p.ring(e.x, e.z, e.kind === 'rain' ? 3 : 2.2, 0xffa43a, 0.4);
+    });
+    bus.on('doorSlam', (e) => {
+      p.burst(e.x, 1.2, e.z, 18, 0xd9c8a8, 6, 0.16, 0.5, 3);
+      p.ring(e.x, e.z, 3.2, 0xffe3a0, 0.3);
+      this.shake = Math.max(this.shake, e.hits > 0 ? 0.9 : 0.4);
+      if (e.hits > 0) this.kick(0.8, 0.012);
+    });
+    bus.on('blinked', (e) => {
+      p.burst(e.toX, 1, e.toZ, 14, 0xdff6ff, 6, 0.14, 0.5, 2);
+      p.ring(e.toX, e.toZ, 2, 0x9fd8ff, 0.4);
+    });
+    bus.on('enemyHealed', (e) => {
+      const steps = 8;
+      for (let i = 0; i <= steps; i++) {
+        const f = i / steps;
+        p.burst(e.x + (e.tx - e.x) * f, 1.6, e.z + (e.tz - e.z) * f, 1, 0x7dff9a, 1.5, 0.1, 0.5, 0);
+      }
+      p.ring(e.tx, e.tz, 1.8, 0x7dff9a, 0.45);
     });
     bus.on('coverShifted', (e) => {
       for (const s of e.spots) {

@@ -46,7 +46,7 @@ fight level by level to the vault and take back what belongs to ponies.
 | 2 | **Slot Hall** | Clear | Dim carpeted floor, rows of lit cabinets | Applejack's cider machines, Pinkie's party slot |
 | 3a | **Pinkie's Party Room** | Shooting gallery | Bright wooden dance floor, pastel walls | Pinkie Pie, party cannons, piñatas |
 | 3b | **Roulette Pit** | Survival bet | Parquet floor, green felt, red/black pads | Trixie the showmare, games of chance |
-| 4 | **High Rollers' Lounge** | Clear | Emerald wallpaper, dark wood, quiet and menacing | Rarity's gem lounge, Zap Apple Jam |
+| 4 | **Discord's Menagerie** | Clear | Moss floors, hedges, cages and trees; every beast in Equestria is a guest | Discord's collection of chaos creatures |
 | 5 | **Discord's Vault** | Boss | Cold steel and concrete vault, orange emergency light | Chocolate rain, cotton-candy clouds, a statue that is not a statue |
 | 6+ | Endless mode | — | The levels repeat, wilder every time | — |
 

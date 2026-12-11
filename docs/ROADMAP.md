@@ -11,7 +11,8 @@ Legend: ✅ done · 🚧 in progress · ⬜ planned
 - ✅ BSP building generator with wings, VIP doors and checkpoints
 - ✅ Hotline-Miami awareness: idle / patrol / alerted, sight and noise
 - ✅ Application layer: systems, AI strategies, level-mode strategies, run state machine, buy-in
-- ✅ Levels: Lobby, Slot Hall, Pinkie's Party Room (gallery), Roulette Pit, High Rollers' Lounge, Discord boss
+- ✅ Levels: Lobby, Slot Hall, Pinkie's Party Room (gallery), Roulette Pit, Discord's Menagerie, Discord boss
+- ✅ v0.6: weapon slots with icons, themed locations, story scenes, Sniper / Windigo / Medic, patrol and shouts, Blueprint minimap, kill doors, casino second prize
 - ✅ **Lucky Streak** live reels + casino between levels
 - ✅ three.js renderer: levels, creatures, bloom + custom shader, pooled particles, line-of-sight hiding
 - ✅ Procedural audio, DOM HUD and screens, attract-mode bot, demo cheat keys, `?seed` / `?level`

@@ -95,6 +95,17 @@ Goal: *make the game as complete as possible.* Three roadmap items:
   knows about animation.
 * **Ursa Minor.** New `SlamBehavior` that reuses the owned-hazard mechanism from the bomber, so the tank needed no new combat code.
 
+## Day 8 — Clarity, variety, story (v0.6)
+
+Playtest feedback: *weapon choice is unclear, locations look alike, no story, too few enemies, doors could kill.*
+
+* **Weapon HUD.** Icons live in `presentation/weaponIcons.ts`; the HUD renders fixed slots so the player always sees what is locked.
+* **Enemies.** Three more `EnemyBehavior` strategies (`Snipe`, `Blink`, `Medic`) registered by `def.ai.kind`; no change to the enemy system itself except a `stun` check. Patrol is a per-type chance in `PATROL_CHANCE`.
+* **Blueprint.** Pure presentation: `Minimap` draws the `Level`; the renderer draws arrows for enemies that are not currently visible.
+* **Doors.** `PlayerSystem.slamDoor` runs from `kick()`; the domain stores only `slam` counters, the view animates the leaf.
+* **Themes.** `FloorTheme.furniture` is a data set (`wall / open / post`), so a new location needs no generator change.
+* **Story.** `domain/content/story.ts` is plain data; `StoryView` is a typewriter dialogue UI. `RunSession` gained a `story` phase (disabled in tests by default).
+
 ## Technology decisions
 
 | Decision | Reason |

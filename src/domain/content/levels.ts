@@ -6,7 +6,7 @@
  * can be shown in a few minutes - the code path is exactly the same.
  */
 import type { Rng } from '../math/rng';
-import type { EnemyId } from './enemies';
+import type { EnemyId, RegularEnemyId } from './enemies';
 import type { ThemeId } from './floors';
 
 export type LevelKind = 'clear' | 'gallery' | 'roulette' | 'boss';
@@ -31,12 +31,16 @@ export interface LevelSpec {
   /** Clear levels: total enemy "cost points" spread over the rooms. */
   readonly budget: number;
   /** Clear levels: relative frequency of each regular enemy. */
-  readonly mix: Readonly<Record<'drone' | 'mage' | 'wolf' | 'bomber' | 'guard' | 'ursa', number>>;
+  readonly mix: Readonly<Record<RegularEnemyId, number>>;
   /** Gallery: number of rounds; roulette: number of spins. */
   readonly rounds: number;
   /** Multiplier for enemy health in this level (endless mode makes it grow). */
   readonly difficulty: number;
 }
+
+const mix = (partial: Partial<Record<RegularEnemyId, number>>): Record<RegularEnemyId, number> => ({
+  drone: 0, mage: 0, wolf: 0, bomber: 0, guard: 0, ursa: 0, sniper: 0, windigo: 0, medic: 0, ...partial,
+});
 
 const BASE: ReadonlyArray<Omit<LevelSpec, 'index' | 'difficulty' | 'kind' | 'theme' | 'name' | 'tagline'> & {
   kind: LevelKind; theme: ThemeId; name: string; tagline: string;
@@ -44,34 +48,34 @@ const BASE: ReadonlyArray<Omit<LevelSpec, 'index' | 'difficulty' | 'kind' | 'the
   {
     kind: 'clear', theme: 'lobby', name: 'Canterlot Lobby',
     tagline: 'Welcome, high roller. Please check your hooves at the door.',
-    width: 64, height: 40, rooms: 10, wings: 3, budget: 40, mix: { drone: 6, mage: 2, wolf: 0, bomber: 0, guard: 0, ursa: 0 }, rounds: 0,
+    width: 64, height: 40, rooms: 10, wings: 3, budget: 40, mix: mix({ drone: 6, mage: 2, medic: 1 }), rounds: 0,
   },
   {
     kind: 'clear', theme: 'slotHall', name: 'Slot Hall',
     tagline: 'A thousand machines, one lucky horseshoe.',
-    width: 72, height: 44, rooms: 12, wings: 3, budget: 72, mix: { drone: 4, mage: 3, wolf: 1, bomber: 2, guard: 1, ursa: 0 }, rounds: 0,
+    width: 72, height: 44, rooms: 12, wings: 3, budget: 72, mix: mix({ drone: 4, mage: 3, wolf: 1, bomber: 2, guard: 1, sniper: 2, medic: 1 }), rounds: 0,
   },
   {
     kind: 'gallery', theme: 'party', name: "Pinkie's Party Room",
     tagline: 'Pop everything that moves! (Not the guests.)',
-    width: 58, height: 38, rooms: 1, wings: 1, budget: 0, mix: { drone: 0, mage: 0, wolf: 0, bomber: 0, guard: 0, ursa: 0 }, rounds: 3,
+    width: 58, height: 38, rooms: 1, wings: 1, budget: 0, mix: mix({}), rounds: 3,
   },
   {
-    kind: 'clear', theme: 'lounge', name: "High Rollers' Lounge",
-    tagline: 'The Zap Apple Jam is on the house.',
-    width: 80, height: 48, rooms: 14, wings: 4, budget: 120, mix: { drone: 3, mage: 3, wolf: 2, bomber: 3, guard: 2, ursa: 1 }, rounds: 0,
+    kind: 'clear', theme: 'menagerie', name: "Discord's Menagerie",
+    tagline: 'Every beast in Equestria is a guest. None of them paid.',
+    width: 80, height: 48, rooms: 14, wings: 4, budget: 120, mix: mix({ drone: 3, mage: 3, wolf: 2, bomber: 3, guard: 2, ursa: 1, sniper: 2, windigo: 3, medic: 2 }), rounds: 0,
   },
   {
     kind: 'boss', theme: 'vault', name: "Discord's Vault",
     tagline: 'Chaos. Cheese. Chocolate rain. Place your bets.',
-    width: 60, height: 44, rooms: 1, wings: 1, budget: 0, mix: { drone: 0, mage: 0, wolf: 0, bomber: 0, guard: 0, ursa: 0 }, rounds: 3,
+    width: 60, height: 44, rooms: 1, wings: 1, budget: 0, mix: mix({}), rounds: 3,
   },
 ];
 
 const ROULETTE: (typeof BASE)[number] = {
   kind: 'roulette', theme: 'roulette', name: 'Roulette Pit',
   tagline: 'Red, black or green? The ball decides.',
-  width: 46, height: 46, rooms: 1, wings: 1, budget: 0, mix: { drone: 0, mage: 0, wolf: 0, bomber: 0, guard: 0, ursa: 0 }, rounds: 12,
+  width: 46, height: 46, rooms: 1, wings: 1, budget: 0, mix: mix({}), rounds: 12,
 };
 
 const scaleInt = (value: number, mode: RunMode, min: number): number =>

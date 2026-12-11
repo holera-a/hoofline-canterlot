@@ -39,7 +39,7 @@ interesting before you press anything.
 ## The game in one minute
 
 * A **run is 5 levels**: *Canterlot Lobby* → *Slot Hall* → a **random activity level** (*Pinkie's Party Room*
-  shooting gallery or *Roulette Pit*) → *High Rollers' Lounge* → boss **Discord's Vault**.
+  shooting gallery or *Roulette Pit*) → *Discord's Menagerie* → boss **Discord's Vault**.
 * **Clear levels** are procedurally generated buildings (BSP floor plans). Enemies guard rooms and patrol.
   They notice you by **sight or by noise** — a gunshot wakes the neighbours. Clear a **wing** to unlock the
   next VIP door and set a **checkpoint**.

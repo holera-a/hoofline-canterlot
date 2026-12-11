@@ -84,6 +84,7 @@ export class BrowserInput implements InputPort {
       restart: this.tap('KeyR'),
       pause: this.tap('KeyP', 'Escape'),
       mute: this.tap('KeyM'),
+      map: this.tap('Tab'),
       confirm: this.tap('Enter'),
       cheat,
     };

@@ -153,10 +153,14 @@ export class WebAudioEngine implements AudioPort {
       this.noise(0.12, 0.2, 3500, 500);
       if (e.enemy === 'discord') this.tone(120, 1.4, 'sawtooth', 0.5, 30);
     });
+    bus.on('doorSlam', (e) => { this.noise(0.25, 0.5, 500, 80); this.tone(110, 0.3, 'square', 0.4, 50); if (e.hits > 0) this.tone(70, 0.4, 'sawtooth', 0.35, 30); });
+    bus.on('enemyHealed', () => this.arpeggio([523, 659, 784], 0.07, 'sine', 0.14));
     bus.on('coverShifted', () => { this.noise(0.6, 0.45, 600, 60); this.tone(70, 0.5, 'square', 0.35, 30); });
     bus.on('enemyAlerted', () => this.throttle('alert', 0.25) && this.tone(880, 0.09, 'square', 0.09, 1175));
     bus.on('telegraph', (e) => {
       if (e.kind === 'charge') this.tone(110, 0.5, 'sawtooth', 0.22, 260);
+      else if (e.kind === 'blink') this.tone(1400, 0.3, 'sine', 0.16, 500);
+      else if (e.kind === 'snipe') this.tone(900, 1.2, 'sine', 0.1, 1700);
       else if (e.kind === 'slam') this.tone(80, 0.95, 'sawtooth', 0.3, 200);
       else if (e.kind === 'shift') { this.tone(90, 1.2, 'sawtooth', 0.3, 400); this.noise(0.8, 0.15, 800, 100); }
       else if (e.kind === 'fuse') this.tone(500, 0.9, 'square', 0.12, 1800);

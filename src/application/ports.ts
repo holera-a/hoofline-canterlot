@@ -29,6 +29,8 @@ export interface InputState {
   restart: boolean;
   pause: boolean;
   mute: boolean;
+  /** Tab: toggle the blueprint (map) overlay. */
+  map: boolean;
   /** Enter / Space on menus. */
   confirm: boolean;
   /** Demo-mode cheat key pressed this frame ('god', 'weapons', 'skip', 'bits') or null. */

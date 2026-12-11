@@ -6,7 +6,7 @@ import {
 } from '../math/geometry';
 import type { Rng } from '../math/rng';
 
-export type PropKind = 'wall' | 'machine' | 'table' | 'pillar';
+export type PropKind = 'wall' | 'machine' | 'table' | 'pillar' | 'sofa' | 'planter' | 'cage' | 'hay' | 'tree';
 
 /** A solid object (also the data the renderer needs to build its mesh). */
 export interface Prop {
@@ -35,6 +35,10 @@ export interface Door {
   /** The wing this door leads to. */
   readonly leadsToWing: number | null;
   open: boolean;
+  /** Seconds left of the swing animation after the door was kicked (also read by the renderer). */
+  slam: number;
+  /** +1 / -1: which way the door was thrown (away from whoever kicked it). */
+  slamDir: number;
 }
 
 export interface Wing {

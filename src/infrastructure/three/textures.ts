@@ -254,6 +254,42 @@ function paintParty(g: CanvasRenderingContext2D, r: () => number): void {
   }
 }
 
+/** Mossy flagstones: grey slabs with green growing in the joints. */
+function paintMoss(g: CanvasRenderingContext2D, r: () => number): void {
+  g.fillStyle = '#35422c';
+  g.fillRect(0, 0, SIZE, SIZE);
+  const n = 4;
+  const s = SIZE / n;
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    const x = i * s + 5 + (j % 2) * 8;
+    const y = j * s + 5;
+    g.fillStyle = `rgb(${88 + r() * 24},${96 + r() * 22},${80 + r() * 20})`;
+    g.fillRect(x, y, s - 10, s - 10);
+    for (let k = 0; k < 18; k++) {
+      g.fillStyle = `rgba(${40 + r() * 30},${90 + r() * 50},${34 + r() * 20},${0.25 + r() * 0.35})`;
+      g.beginPath(); g.ellipse(x + r() * (s - 10), y + r() * (s - 10), 4 + r() * 12, 3 + r() * 8, r() * 3, 0, 7); g.fill();
+    }
+  }
+}
+
+/** Dark cobbles, wet and uneven. */
+function paintCobble(g: CanvasRenderingContext2D, r: () => number): void {
+  g.fillStyle = '#1e211c';
+  g.fillRect(0, 0, SIZE, SIZE);
+  for (let k = 0; k < 120; k++) {
+    const x = r() * SIZE;
+    const y = r() * SIZE;
+    const rad = 14 + r() * 14;
+    const v = 56 + r() * 36;
+    wrapped(SIZE, (dx, dy) => {
+      g.fillStyle = `rgb(${v},${v + 4},${v - 4})`;
+      g.beginPath(); g.ellipse(x + dx, y + dy, rad, rad * 0.85, r() * 3, 0, 7); g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.06)';
+      g.beginPath(); g.ellipse(x + dx - 3, y + dy - 3, rad * 0.5, rad * 0.35, 0, 0, 7); g.fill();
+    });
+  }
+}
+
 const FLOOR_PAINTERS: Record<FloorKind, (g: CanvasRenderingContext2D, r: () => number) => void> = {
   marble: paintMarble,
   parquet: (g, r) => paintParquet(g, r),
@@ -264,12 +300,14 @@ const FLOOR_PAINTERS: Record<FloorKind, (g: CanvasRenderingContext2D, r: () => n
   felt: paintFelt,
   steel: paintSteel,
   partyWood: paintParty,
+  moss: paintMoss,
+  cobble: paintCobble,
 };
 
 /** Rough look of each floor: [roughness, metalness]. */
 export const FLOOR_SURFACE: Record<FloorKind, [number, number]> = {
   marble: [0.28, 0.05], parquet: [0.42, 0], carpetBurgundy: [0.95, 0], carpetTeal: [0.95, 0], carpetGreen: [0.95, 0],
-  concrete: [0.9, 0], felt: [1, 0], steel: [0.45, 0.6], partyWood: [0.4, 0],
+  concrete: [0.9, 0], felt: [1, 0], steel: [0.45, 0.6], partyWood: [0.4, 0], moss: [0.92, 0], cobble: [0.7, 0],
 };
 
 const floorCache = new Map<FloorKind, CanvasTexture>();
@@ -290,7 +328,7 @@ export function floorTexture(kind: FloorKind): CanvasTexture {
 /** Fraction of a wall texture (from the bottom) occupied by the wainscot panelling. */
 export const WAINSCOT = 0.3;
 
-interface WallStyle { paper: string; pattern: string; panel: string; rail: string; kind: 'damask' | 'stripe' | 'dots' | 'plain' | 'panels' }
+interface WallStyle { paper: string; pattern: string; panel: string; rail: string; kind: 'damask' | 'stripe' | 'dots' | 'plain' | 'panels' | 'leaves' }
 const WALL_STYLES: Record<WallKind, WallStyle> = {
   ivory: { paper: '#d9ccb0', pattern: '#c4b48f', panel: '#4a2e1a', rail: '#c9a24a', kind: 'damask' },
   wood: { paper: '#4a2c18', pattern: '#3a2112', panel: '#2e1a0e', rail: '#b8903c', kind: 'panels' },
@@ -298,6 +336,7 @@ const WALL_STYLES: Record<WallKind, WallStyle> = {
   emerald: { paper: '#1f5a40', pattern: '#2a7552', panel: '#2a1a10', rail: '#c9a24a', kind: 'damask' },
   burgundy: { paper: '#6a1a26', pattern: '#852636', panel: '#24120c', rail: '#c9a24a', kind: 'stripe' },
   concrete: { paper: '#76736c', pattern: '#5d5a54', panel: '#4b4a46', rail: '#e8a020', kind: 'plain' },
+  hedge: { paper: '#1f4a24', pattern: '#2f6a32', panel: '#5a5448', rail: '#8a8070', kind: 'leaves' },
 };
 
 const wallCache = new Map<WallKind, CanvasTexture>();
@@ -326,6 +365,12 @@ export function wallTexture(kind: WallKind): CanvasTexture {
     for (let i = 0; i < 16; i++) g.fillRect(i * (SIZE / 16) + SIZE / 32, 0, 2, top);
   } else if (st.kind === 'dots') {
     for (let i = 0; i < 12; i++) for (let j = 0; j < 8; j++) { g.beginPath(); g.arc(i * 44 + (j % 2) * 22, j * 40 + 14, 6, 0, 7); g.fill(); }
+  } else if (st.kind === 'leaves') {
+    for (let i = 0; i < 520; i++) {
+      const hue = 95 + r() * 40;
+      g.fillStyle = `hsl(${hue},${40 + r() * 25}%,${14 + r() * 22}%)`;
+      g.beginPath(); g.ellipse(r() * SIZE, r() * top, 6 + r() * 10, 3 + r() * 5, r() * 3, 0, 7); g.fill();
+    }
   } else if (st.kind === 'panels') {
     g.fillStyle = 'rgba(0,0,0,0.35)';
     for (let i = 0; i < 8; i++) g.fillRect(i * step, 0, 3, top);

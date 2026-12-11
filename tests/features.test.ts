@@ -1,0 +1,211 @@
+import { describe, expect, it } from 'vitest';
+import { ENEMIES, type EnemyId } from '../src/domain/content/enemies';
+import { specForLevel } from '../src/domain/content/levels';
+import { epilogue, storyBefore } from '../src/domain/content/story';
+import { Enemy } from '../src/domain/entities/Enemy';
+import { createRng } from '../src/domain/math/rng';
+import { generateLevel } from '../src/domain/world/LevelGenerator';
+import { createHeadless } from './helpers';
+
+const idle = { moveX: 0, moveZ: 0, aimX: 0, aimZ: 0, fire: false, dash: false, kick: false, weaponSlot: null, weaponCycle: 0, swapWeapon: false };
+
+/** A quiet arena: no enemies, player in the open; the caller adds what it wants to test. */
+function arena() {
+  const h = createHeadless();
+  h.session.startRun('quick', 5);
+  const w = h.session.world!;
+  w.phase = 'fighting';
+  w.godMode = true; // keep the player alive while behaviours are observed
+  w.enemies.length = 0;
+  w.pendingSpawns.length = 0;
+  w.level.colliders = []; // open field: line of sight and movement are unobstructed
+  const add = (id: EnemyId, dx: number, dz: number, hpScale = 1): Enemy => {
+    const e = new Enemy(w.newId(), ENEMIES[id], w.player.pos.x + dx, w.player.pos.z + dz, hpScale);
+    e.alert = 'alerted';
+    w.enemies.push(e);
+    return e;
+  };
+  const step = (seconds: number, intent = idle): void => {
+    for (let i = 0; i < seconds * 60; i++) h.session.update(1 / 60, intent);
+  };
+  return { h, w, add, step };
+}
+
+describe('new enemies', () => {
+  it('sniper: shows a laser, locks the aim, then fires one very fast bolt', () => {
+    const { h, w, add, step } = arena();
+    const s = add('sniper', 11, 0);
+    s.timer = 0;
+    step(0.1);
+    expect(s.phase).toBe('aim');
+    // while aiming the shot has not left yet
+    step(0.5);
+    expect(h.count('enemyShot')).toBe(0);
+    let speed = 0;
+    for (let i = 0; i < 120 && speed === 0; i++) {
+      step(1 / 60);
+      const bolt = w.projectiles.find((p) => p.owner === 'enemy');
+      if (bolt) speed = Math.hypot(bolt.vel.x, bolt.vel.z);
+    }
+    expect(speed).toBeGreaterThan(38);
+    expect(h.count('enemyShot')).toBe(1);
+    expect(s.phase).toBe('move');
+  });
+
+  it('windigo: vanishes in frost and reappears close to the player', () => {
+    const { h, w, add, step } = arena();
+    const wd = add('windigo', 14, 0);
+    wd.timer = 0;
+    step(0.2);
+    expect(wd.phase).toBe('windup');
+    step(0.6);
+    expect(h.count('blinked')).toBe(1);
+    const d = Math.hypot(wd.pos.x - w.player.pos.x, wd.pos.z - w.player.pos.z);
+    expect(d).toBeLessThan(8);
+  });
+
+  it('medic: patches up the most wounded ally in sight', () => {
+    const { h, add, step } = arena();
+    const drone = add('drone', 8, 3, 3); // 3 hp
+    drone.hp = 1;
+    const medic = add('medic', 10, 3);
+    medic.timer = 0;
+    step(0.5);
+    expect(h.count('enemyHealed')).toBeGreaterThan(0);
+    expect(drone.hp).toBeGreaterThan(1);
+    expect(medic.hp).toBe(medic.maxHp);
+  });
+});
+
+describe('doors', () => {
+  it('kicking a doorway slams its door and crushes enemies on the far side', () => {
+    const { h, w, add, step } = arena();
+    const door = w.level.doors.find((d) => d.open)!;
+    const cx = (door.box.minX + door.box.maxX) / 2;
+    const cz = (door.box.minZ + door.box.maxZ) / 2;
+    // stand 2 units in front of the door and put a drone right behind it
+    const nx = door.wallAlongZ ? 1 : 0;
+    const nz = door.wallAlongZ ? 0 : 1;
+    w.player.pos.x = cx - nx * 2;
+    w.player.pos.z = cz - nz * 2;
+    const drone = new Enemy(w.newId(), ENEMIES.drone, cx + nx * 1.6, cz + nz * 1.6, 1);
+    drone.alert = 'alerted';
+    w.enemies.push(drone);
+    void add;
+    step(0.02, { ...idle, aimX: cx, aimZ: cz, kick: true });
+    expect(h.count('doorSlam')).toBe(1);
+    expect(drone.alive).toBe(false);
+    expect(door.slam).toBeGreaterThan(0);
+  });
+
+  it('a stunned enemy neither moves nor acts', () => {
+    const { w, add, step } = arena();
+    const e = add('drone', 6, 0);
+    e.stun = 1;
+    const x = e.pos.x;
+    step(0.5);
+    expect(Math.abs(e.pos.x - x)).toBeLessThan(0.05);
+    expect(w.player.hp).toBe(w.player.maxHp);
+  });
+});
+
+describe('awareness', () => {
+  it('most regular enemies start on a patrol route', () => {
+    let patrols = 0;
+    let total = 0;
+    for (let seed = 1; seed <= 6; seed++) {
+      const level = generateLevel(specForLevel(2, 'full', 'gallery'), createRng(seed));
+      for (const p of level.placements) {
+        if (p.enemy !== 'drone' && p.enemy !== 'guard') continue;
+        total++;
+        if (p.patrol.length > 0) patrols++;
+      }
+    }
+    expect(patrols / total).toBeGreaterThan(0.55);
+  });
+
+  it('an alerted enemy shouts: friends who can see it are alerted as well', () => {
+    const { h, w, add } = arena();
+    const a = add('drone', 5, 0);
+    const b = add('drone', 7, 1);
+    a.alert = 'idle';
+    b.alert = 'idle';
+    h.bus.emit({ type: 'shot', weapon: 'horn', x: a.pos.x, z: a.pos.z, angle: 0 });
+    for (let i = 0; i < 3; i++) h.session.update(1 / 60, idle);
+    expect(a.alert).toBe('alerted');
+    expect(b.alert).toBe('alerted');
+    void w;
+  });
+});
+
+describe('casino second prize', () => {
+  it('can be bought once after picking, keeps the first upgrade and costs bits', () => {
+    const h = createHeadless();
+    h.session.startRun('quick', 5);
+    h.run(300, () => h.session.phase === 'casino');
+    const c = h.session.casino!;
+    expect(c.canBonus).toBe(false); // nothing picked yet
+    c.spin();
+    c.finishSpin();
+    c.pick(0);
+    expect(c.phase).toBe('done');
+    h.session.player.bits = 500;
+    const first = c.prizes[0]!;
+    expect(c.canBonus).toBe(true);
+    expect(c.buyBonus()).toBe(true);
+    expect(h.session.player.bits).toBe(500 - (20 + 6));
+    expect(c.phase).toBe('spinning');
+    c.finishSpin();
+    c.pick(1);
+    expect(c.phase).toBe('done');
+    expect(c.prizes).toHaveLength(2);
+    expect(c.prizes[0]).toBe(first);
+    expect(c.canBonus).toBe(false); // only one second prize per visit
+  });
+});
+
+describe('story between floors', () => {
+  it('every floor has a scene with a matching destination ticket; floor 1 hands over the blueprint', () => {
+    for (const activity of ['gallery', 'roulette'] as const) {
+      for (let i = 1; i <= 5; i++) {
+        const scene = storyBefore(i, 'full', activity);
+        expect(scene.lines.length).toBeGreaterThan(2);
+        expect(scene.destination?.name).toBe(specForLevel(i, 'full', activity).name);
+        expect(Boolean(scene.gift)).toBe(i === 1);
+      }
+    }
+    expect(epilogue().destination).toBeNull();
+  });
+
+  it('the run goes story -> level -> casino -> story ... and the epilogue comes before the victory screen', () => {
+    const h = createHeadless();
+    h.session.storyEnabled = true;
+    h.session.startRun('quick', 5);
+    expect(h.session.phase).toBe('story');
+    expect(h.session.story?.id).toBe('floor1');
+    expect(h.session.player.hasBlueprint).toBe(true);
+    h.session.finishStory();
+    expect(h.session.phase).toBe('level');
+    h.run(300, () => h.session.phase === 'casino');
+    h.session.casino!.spin();
+    h.session.casino!.finishSpin();
+    h.session.casino!.pick(0);
+    h.session.leaveCasino();
+    expect(h.session.phase).toBe('story');
+    expect(h.session.story?.id).toBe('floor2');
+  });
+
+  it('after the boss: epilogue first, then the victory screen', () => {
+    const h = createHeadless();
+    h.session.storyEnabled = true;
+    h.session.startRun('quick', 9, 5);
+    h.session.finishStory();
+    h.session.cheat('god');
+    h.run(300, () => h.session.world?.phase === 'cleared');
+    h.run(60, () => h.session.phase !== 'level');
+    expect(h.session.phase).toBe('story');
+    expect(h.session.story?.id).toBe('epilogue');
+    h.session.finishStory();
+    expect(h.session.phase).toBe('victory');
+  });
+});

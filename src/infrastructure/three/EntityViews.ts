@@ -1,5 +1,5 @@
 import {
-  AdditiveBlending, BoxGeometry, Color, DoubleSide, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D,
+  AdditiveBlending, BoxGeometry, Color, ConeGeometry, DoubleSide, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D,
   RingGeometry, Scene, TorusGeometry, CylinderGeometry, PlaneGeometry,
 } from 'three';
 import type { Texture } from 'three';
@@ -13,6 +13,8 @@ import { animateRig, buildEnemy, buildPlayer, buildWeaponModel, glowMaterial, ty
 const MAX_PROJECTILES = 600;
 const MAX_PICKUPS = 400;
 const WHITE = new Color(1, 1, 1);
+/** How far (world units) the Blueprint reveals unseen enemies. */
+const BLUEPRINT_RANGE = 26;
 
 interface EnemyView {
   rig: CreatureRig;
@@ -24,6 +26,10 @@ interface EnemyView {
   bar: Mesh;
   barBack: Mesh;
   alertMark: Mesh;
+  /** Sniper laser sight (created lazily). */
+  laser?: Mesh;
+  /** Blueprint blip: a floor arrow showing where an unseen enemy is heading. */
+  blip?: Mesh;
 }
 
 /** Draws every moving thing of the current world: player, enemies, bolts, coins, spawn/hazard rings. */
@@ -208,6 +214,8 @@ export class EntityViews {
         v.bar.position.set(e.pos.x - (1 - f) * 0.8, 3.22, e.pos.z - 1);
         v.bar.scale.x = f;
       }
+      if (e.def.id === 'sniper') this.updateLaser(world, e, v, t);
+      this.updateBlip(world, e, v);
       const alerted = e.alert === 'alerted' && e.age < 0.9 && e.room >= 0;
       v.alertMark.visible = alerted && v.shown > 0.5;
       if (v.alertMark.visible) v.alertMark.position.set(e.pos.x, 3.4 + Math.sin(t * 20) * 0.1, e.pos.z);
@@ -218,8 +226,63 @@ export class EntityViews {
       v.bar.removeFromParent();
       v.barBack.removeFromParent();
       v.alertMark.removeFromParent();
+      v.laser?.removeFromParent();
+      v.blip?.removeFromParent();
       this.enemies.delete(id);
     }
+  }
+
+  /**
+   * The Blueprint passive: enemies that are out of sight but nearby are drawn as arrows on the floor
+   * (through walls), amber when patrolling or standing guard, red once alerted, so you can read the next room.
+   */
+  private updateBlip(world: GameWorld, e: Enemy, v: EnemyView): void {
+    const p = world.player;
+    const harmless = e.def.id === 'pinata' || e.def.id === 'goldPinata';
+    const near = Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) < BLUEPRINT_RANGE;
+    const show = p.hasBlueprint && p.blueprintOn && p.alive && near && v.shown < 0.35 && !harmless && e.alive;
+    if (!show) {
+      if (v.blip) v.blip.visible = false;
+      return;
+    }
+    if (!v.blip) {
+      const geo = new ConeGeometry(0.5, 1.5, 3);
+      geo.rotateZ(-Math.PI / 2);
+      const mat = new MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.85, depthTest: false, depthWrite: false, toneMapped: false });
+      v.blip = new Mesh(geo, mat);
+      v.blip.renderOrder = 999;
+      this.group.add(v.blip);
+    }
+    const alerted = e.alert === 'alerted';
+    (v.blip.material as MeshBasicMaterial).color.setHex(alerted ? 0xff3a2a : e.alert === 'patrol' ? 0xffb347 : 0xe8d8a0);
+    const k = 0.7 + Math.min(1, e.radius) * 0.7;
+    v.blip.visible = true;
+    v.blip.scale.setScalar(k);
+    v.blip.position.set(e.pos.x, 0.2, e.pos.z);
+    v.blip.rotation.y = -Math.atan2(e.facing.z, e.facing.x);
+  }
+
+  /** The sniper's red laser sight: visible while it aims, thicker and brighter once the aim is locked. */
+  private updateLaser(world: GameWorld, e: Enemy, v: EnemyView, t: number): void {
+    if (!v.laser) {
+      v.laser = new Mesh(new BoxGeometry(1, 1, 1), new MeshBasicMaterial({ color: 0xff2a1a, transparent: true, opacity: 0.8, blending: AdditiveBlending, depthWrite: false, toneMapped: false }));
+      v.laser.visible = false;
+      this.group.add(v.laser);
+    }
+    const aiming = e.phase === 'aim' && v.shown > 0.5;
+    v.laser.visible = aiming;
+    if (!aiming) return;
+    const ax = e.pos.x + e.facing.x * 0.9;
+    const az = e.pos.z + e.facing.z * 0.9;
+    const reach = 45;
+    const hit = world.level.raycast(ax, az, ax + e.facing.x * reach, az + e.facing.z * reach);
+    const len = Math.max(0.5, (hit ? hit.t : 1) * reach);
+    const locked = e.phaseTime < 0.35;
+    const w = locked ? 0.16 : 0.07;
+    v.laser.position.set(ax + e.facing.x * len / 2, 1.5, az + e.facing.z * len / 2);
+    v.laser.rotation.set(0, -Math.atan2(e.facing.z, e.facing.x), 0);
+    v.laser.scale.set(len, w, w);
+    (v.laser.material as MeshBasicMaterial).opacity = locked ? 1 : 0.45 + Math.sin(t * 30) * 0.15;
   }
 
   // ----------------------------------------------------------- projectiles

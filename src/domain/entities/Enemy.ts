@@ -22,6 +22,8 @@ export class Enemy {
   /** Seconds since spawn, used for the pop-in animation. */
   age = 0;
   touchCooldown = 0;
+  /** Seconds the enemy is stunned (door slam): it neither moves nor acts. */
+  stun = 0;
   /** True when the last move bumped into a wall (used by the wolf charge). */
   blocked = false;
   /** Direction locked at the start of a charge. */

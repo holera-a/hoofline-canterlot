@@ -1,5 +1,8 @@
 import { Enemy } from '../../domain/entities/Enemy';
 import { damp, dist } from '../../domain/math/geometry';
+import { BlinkBehavior } from '../ai/BlinkBehavior';
+import { MedicBehavior } from '../ai/MedicBehavior';
+import { SnipeBehavior } from '../ai/SnipeBehavior';
 import { SlamBehavior } from '../ai/SlamBehavior';
 import { BombBehavior } from '../ai/BombBehavior';
 import { BossBehavior } from '../ai/BossBehavior';
@@ -23,7 +26,10 @@ export class EnemySystem implements EnemyContext {
     boss: new BossBehavior(),
     wander: new WanderBehavior(),
     bomb: new BombBehavior(),
-      slam: new SlamBehavior(),
+    slam: new SlamBehavior(),
+    snipe: new SnipeBehavior(),
+    blink: new BlinkBehavior(),
+    medic: new MedicBehavior(),
     guard: new RushBehavior(),
   };
   private flowTimer = 0;
@@ -88,6 +94,13 @@ export class EnemySystem implements EnemyContext {
       e.age += dt;
       e.flash = Math.max(0, e.flash - dt);
       e.touchCooldown = Math.max(0, e.touchCooldown - dt);
+      if (e.stun > 0) {
+        e.stun -= dt;
+        this.steer(e, 0, 0, 0, dt);
+        this.integrate(e, dt);
+        this.separate(e);
+        continue;
+      }
 
       if (e.alert === 'alerted') this.behaviors[e.def.ai.kind]!.update(e, this, dt);
       else this.guard(e, dt);
