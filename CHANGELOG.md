@@ -3,6 +3,15 @@
 All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](https://semver.org/).
 
+## [0.11.0] - A dirtier home before every floor
+
+- Lucky's cottage (the live top-down home scene between floors) now gets filthier with every floor. Four stages from `clutterLevel(homeIndex)` in `domain/content/story.ts`: tidy-ish (floor 1), messy (floors 2-3), filthy (floor 4), wrecked (floor 5 and the epilogue). Each home keeps everything from the one before and adds more.
+- The items are fixed data in `domain/content/homeClutter.ts` (hand-placed pieces plus scatter groups seeded from the item number, so the room is identical on every load): bottles and cans, pizza boxes and takeaway cartons, overflowing ashtrays, crumpled paper and receipts, poker chips and playing cards, spent shell casings, bloody towels and boots, a dish pile with mould, black bin bags, overturned chairs, cobwebs, and floor stains (spilled drinks, dirt, blood, a scorch mark). Planters die from stage 2.
+- Rendered by `infrastructure/three/HomeClutter.ts` from a few shared geometries and materials. Flies circle the garbage (from home 3), cockroaches dash along the walls (from home 4), and the lamp starts to stutter (from home 4).
+- Mood: the light gets dimmer and sickly yellow-green, the vignette closes in, and the post shader has a new film grain and tint (`uGrain`, `uTint`) that only the home scenes use.
+- Story: a few extra narration and dialogue lines that comment on the mess (English and Ukrainian).
+- Tests: `tests/homeClutter.test.ts` (stages, accumulation, determinism, nothing inside the furniture).
+
 ## [0.10.0] - Licensed tracks option
 
 - Settings: new toggle "Licensed tracks" (on by default). When on, recorded music plays instead of the built-in synth soundtrack: HOUSE at home before floors 1-3, HOUSELate at home after the third mission (and in the epilogue), a random FIGHT1-8 on every fight level (picked when the level starts, never the same as on the previous level), BOSS1 on boss floors, ENDING on the victory screen. Menu, casino and game over keep the synth music.
