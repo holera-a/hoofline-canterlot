@@ -84,13 +84,13 @@ export function evaluateSpin(symbols: Reels, rng: Rng): SpinResult {
   return { kind: 'mixed', tier: 1, categories: [a, b, c], matched: [false, false, false] };
 }
 
-/** Price of a casino spin: the first is free, every later one costs the same flat price for the floor. */
+/** Price of the next casino spin: the first is free, then the price grows with every spin bought in the same visit. */
 export function spinCost(spinsDone: number, floor = 1): number {
-  return spinsDone <= 0 ? 0 : spinPrice(floor);
+  return spinsDone <= 0 ? 0 : spinPrice(floor, spinsDone - 1);
 }
 
 /** Extra price per held reel on a re-spin. */
-export const HOLD_FEE = 10;
+export const HOLD_FEE = 15;
 /** At most this many reels may be held (holding all three would make a spin pointless). */
 export const MAX_HELD = 2;
 

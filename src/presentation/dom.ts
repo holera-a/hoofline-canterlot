@@ -18,4 +18,17 @@ export function setText(node: HTMLElement, text: string): void {
   if (node.textContent !== text) node.textContent = text;
 }
 
+const lastHtml = new WeakMap<HTMLElement, string>();
+
+/**
+ * Sets innerHTML only when it really changed. Per-frame `innerHTML = same string` rebuilds the children,
+ * and a button whose child was pressed (mousedown) and then replaced before mouseup never gets its `click`:
+ * that was the "buttons sometimes do not react to the mouse" bug.
+ */
+export function setHtml(node: HTMLElement, html: string): void {
+  if (lastHtml.get(node) === html) return;
+  lastHtml.set(node, html);
+  node.innerHTML = html;
+}
+
 export const hex = (n: number): string => `#${n.toString(16).padStart(6, '0')}`;

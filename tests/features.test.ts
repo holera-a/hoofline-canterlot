@@ -142,7 +142,7 @@ describe('awareness', () => {
 });
 
 describe('casino: unlimited prizes', () => {
-  it('can be bought again and again while you can pay, keeps every upgrade and costs a flat price', () => {
+  it('can be bought again and again while you can pay, keeps every upgrade, and each one costs more', () => {
     const h = createHeadless();
     h.session.startRun('quick', 5);
     h.session.cheat('god');
@@ -156,10 +156,14 @@ describe('casino: unlimited prizes', () => {
     h.session.player.bits = 500;
     const first = c.prizes[0]!;
     expect(c.canBuyAnother).toBe(true);
+    let lastPrice = 0;
     for (let i = 0; i < 3; i++) {
       const before = h.session.player.bits;
+      const price = c.anotherCost;
+      expect(price).toBeGreaterThan(lastPrice);
+      lastPrice = price;
       expect(c.buyAnother()).toBe(true);
-      expect(h.session.player.bits).toBe(before - c.anotherCost);
+      expect(h.session.player.bits).toBe(before - price);
       expect(c.phase).toBe('spinning');
       c.finishSpin();
       c.pick(1);

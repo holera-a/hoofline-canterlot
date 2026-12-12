@@ -5,7 +5,7 @@ import type { RunSession } from '../application/RunSession';
 import type { CasinoSession } from '../application/CasinoSession';
 import { CoinShower } from './CoinShower';
 import type { ElevatorTransition } from './ElevatorTransition';
-import { h, setText } from './dom';
+import { h, setHtml, setText } from './dom';
 import { symbolSvg } from './symbols';
 
 /** When each reel comes to rest (seconds after the lever is pulled). */
@@ -471,11 +471,11 @@ export class CasinoView {
     this.cabinet.classList.toggle('idle', c.phase === 'ready');
     if (c.phase === 'ready') {
       setText(this.title, this.t('casino.ready'));
-      this.spinBtn.innerHTML = `<span class="n">&#9733;</span><span>${this.t('casino.pull')}</span><span class="k">SPACE</span><small>${this.t('casino.free')}</small>`;
+      setHtml(this.spinBtn, `<span class="n">&#9733;</span><span>${this.t('casino.pull')}</span><span class="k">SPACE</span><small>${this.t('casino.free')}</small>`);
     } else if (c.phase === 'choosing') {
       setText(this.title, this.t('casino.choose'));
       const price = c.totalSpinCost;
-      this.spinBtn.innerHTML = `<span class="n">&#8635;</span><span>${this.t('casino.respin')}</span><span class="k">SPACE</span><small>${this.t(c.canSpin ? 'casino.respinHint' : 'casino.respinPoor', { price })}</small>`;
+      setHtml(this.spinBtn, `<span class="n">&#8635;</span><span>${this.t('casino.respin')}</span><span class="k">SPACE</span><small>${this.t(c.canSpin ? 'casino.respinHint' : 'casino.respinPoor', { price })}</small>`);
     } else if (c.phase === 'done') {
       setText(this.title, this.t('casino.taken', { prizes: c.prizes.map((p) => this.tx.tr.m(p.titleMsg)).join('  +  ') }));
     } else {
@@ -483,12 +483,12 @@ export class CasinoView {
     }
     const choosing = c.phase === 'choosing';
     this.holdHint.hidden = !choosing;
-    if (choosing) this.holdHint.innerHTML = this.t('casino.holdHint');
+    if (choosing) setHtml(this.holdHint, this.t('casino.holdHint'));
     for (let i = 0; i < 3; i++) {
       const hb = this.holds[i]!;
       hb.classList.toggle('visible', choosing);
       hb.classList.toggle('on', c.held[i]!);
-      hb.textContent = this.t(c.held[i] ? 'casino.held' : 'casino.hold', { key: 'QWE'[i]! });
+      setText(hb, this.t(c.held[i] ? 'casino.held' : 'casino.hold', { key: 'QWE'[i]! }));
       hb.disabled = !choosing || (!c.held[i] && c.heldCount >= 2);
       this.reels[i]!.window.classList.toggle('held', c.held[i]!);
     }
@@ -498,6 +498,6 @@ export class CasinoView {
     this.cont.hidden = c.phase !== 'done';
     this.bonusBtn.hidden = c.phase !== 'done';
     this.bonusBtn.disabled = !c.canBuyAnother;
-    this.bonusBtn.innerHTML = `<span class="n">&#9733;</span><span>${this.t('casino.bonus')}</span><span class="k">B</span><small>${this.t(c.canBuyAnother ? 'casino.bonusHint' : 'casino.bonusPoor', { price: c.anotherCost })}</small>`;
+    setHtml(this.bonusBtn, `<span class="n">&#9733;</span><span>${this.t('casino.bonus')}</span><span class="k">B</span><small>${this.t(c.canBuyAnother ? 'casino.bonusHint' : 'casino.bonusPoor', { price: c.anotherCost })}</small>`);
   }
 }

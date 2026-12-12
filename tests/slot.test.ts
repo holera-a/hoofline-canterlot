@@ -34,10 +34,12 @@ describe('evaluateSpin', () => {
 });
 
 describe('economy', () => {
-  it('first casino spin is free, then every spin has the same flat price that grows with the floor', () => {
+  it('first casino spin is free, then every spin in the same visit is dearer than the last', () => {
     expect(spinCost(0)).toBe(0);
-    expect(spinCost(1)).toBe(10);
-    expect(spinCost(9)).toBe(spinCost(1));
+    expect(spinCost(1)).toBe(28);
+    expect(spinCost(2)).toBe(36);
+    expect(spinCost(3)).toBeGreaterThan(spinCost(2));
+    expect(spinCost(9)).toBeGreaterThan(spinCost(5));
     expect(spinCost(1, 4)).toBeGreaterThan(spinCost(1, 1));
   });
   it('payouts are scaled down but never vanish for non-zero amounts on average', () => {

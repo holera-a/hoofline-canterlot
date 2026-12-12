@@ -4,7 +4,6 @@ import type { Rng } from '../domain/math/rng';
 import {
   DEFAULT_WEIGHTS, HOLD_FEE, MAX_HELD, type Reels, type SpinResult, type SymbolWeights, evaluateSpin, spinCost, spinReels,
 } from '../domain/rules/slotmath';
-import { spinPrice } from '../domain/rules/economy';
 import type { EventBus } from './EventBus';
 
 export type CasinoPhase = 'ready' | 'spinning' | 'choosing' | 'done';
@@ -65,9 +64,9 @@ export class CasinoSession {
   /** Upgrades taken during this visit (one per prize you paid for; there is no limit except your wallet). */
   prizes: UpgradeCard[] = [];
 
-  /** Price of one more prize: the same flat price as every other spin on this floor. */
+  /** Price of one more prize: the same escalating price as any other spin in this visit. */
   get anotherCost(): number {
-    return spinPrice(this.floor);
+    return spinCost(this.spinsDone, this.floor);
   }
 
   get canBuyAnother(): boolean {

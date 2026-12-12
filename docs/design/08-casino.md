@@ -9,7 +9,7 @@
 3. Optionally **re-spin** to gamble for a better tier. The current cards are lost.
 4. **Spin as long as you can pay.** After picking a card you may buy *another prize* (`B`): a new spin and a new pick, and everything you took stays yours. There is no limit except your wallet.
 
-**Prices (flat):** the first spin is free; every later spin, re-spin or extra prize costs `8 + 2 × floor` bits (10 on floor 1 … 18 on floor 5). Holding a reel adds 10 bits per held reel.
+**Prices (rising):** the first spin is free; every later spin, re-spin or extra prize in the same visit costs `(20 + 8 × floor) × 1.3^(paid spins already bought)` bits (28, 36, 47, 61, 79 … on floor 1). The price resets on the next visit. Holding a reel adds 15 bits per held reel.
 
 **Money is scarce on purpose:** coins dropped by enemies, bosses, roulette and the Lucky Streak storm are halved (`ECONOMY_SCALE = 0.5` in `domain/rules/economy.ts`, with random rounding so single-bit drops still happen), *Instant Payout* gives 20 / 45 / 100 bits, and a buy-in after death starts at 35 bits. A typical floor pays 30-60 bits, i.e. about 3-5 spins, so "all-in at the cage" competes with saving for a buy-in.
 

@@ -33,7 +33,7 @@ Most enemies start on a **patrol route** (chance depends on the type); when one 
 
 Stage 3 of Discord opens with a **chaos shift**: the pillars of the vault fly to new positions, so the cover you were using disappears.
 
-Casino re-spin: while choosing cards you may **HOLD** up to two reels (`Q`/`W`/`E`) for +10 bits each; held reels keep their symbols and only the rest are re-rolled.
+Casino re-spin: while choosing cards you may **HOLD** up to two reels (`Q`/`W`/`E`) for +15 bits each; held reels keep their symbols and only the rest are re-rolled.
 
 Boss mercy: each time Discord changes stage the player is healed by one apple and gets 2.4 s without attacks.
 

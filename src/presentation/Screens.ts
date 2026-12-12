@@ -2,7 +2,7 @@ import type { AudioPort } from '../application/ports';
 import type { RunSession } from '../application/RunSession';
 import type { EventBus } from '../application/EventBus';
 import { LANG_NAMES, LANGS } from '../domain/i18n/format';
-import { h, setText } from './dom';
+import { h, setHtml, setText } from './dom';
 import type { Texts } from './texts';
 import type { SettingsView } from './SettingsView';
 
@@ -173,17 +173,17 @@ export class Screens {
     }
     const record = s.newHighScore ? `<span class="gold">** ${t('stats.newRecord')} **</span>` : '';
     if (!this.over.hidden) {
-      this.overStats.innerHTML =
+      setHtml(this.overStats,
         `<span>${t('stats.score')}<b>${num(s.score)}</b></span><span>${t('stats.floorReached')}<b>${s.levelIndex}</b></span>` +
-        `<span>${t('stats.houseRecord')}<b>${num(s.save.highScore)}</b></span>` + record;
+        `<span>${t('stats.houseRecord')}<b>${num(s.save.highScore)}</b></span>` + record);
       this.buyBtn.hidden = false;
       this.buyBtn.disabled = !s.canBuyIn;
-      this.buyBtn.innerHTML = `<span class="n">I</span><span>${t('over.buyIn')}</span><span class="k">ENTER</span><small>${t('over.buyInHint', { price: s.buyInPrice, bits: Math.floor(s.player.bits) })}</small>`;
+      setHtml(this.buyBtn, `<span class="n">&#10148;</span><span>${t('over.buyIn')}</span><span class="k">ENTER</span><small>${t('over.buyInHint', { price: s.buyInPrice, bits: Math.floor(s.player.bits) })}</small>`);
     }
     if (!this.victory.hidden) {
-      this.victoryStats.innerHTML =
+      setHtml(this.victoryStats,
         `<span>${t('stats.score')}<b>${num(s.score)}</b></span><span>${t('stats.bestCombo')}<b>${s.combo.bestCount}</b></span>` +
-        `<span>${t('stats.buyIns')}<b>${s.buyIns}</b></span>` + record;
+        `<span>${t('stats.buyIns')}<b>${s.buyIns}</b></span>` + record);
     }
   }
 }

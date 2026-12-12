@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](https://semver.org/).
 
+## [0.9.2] - Buttons that always click, pricier slots
+
+- Fix: buttons sometimes ignored mouse clicks. The casino and game-over screens rewrote the buttons' inner HTML every frame, so a pressed child element could be replaced before the mouse was released and the browser dropped the click. A new `setHtml` helper only writes when the text really changed.
+- Casino: a paid spin now starts at `20 + 8 x floor` bits (28 on floor 1) and every further spin in the same visit costs 30% more than the last (28, 36, 47, 61, 79 ...). Holding a reel costs 15 bits.
+
 ## [0.9.1] - A less polished, more human title screen
 
 - Title screen: tilted ticket-style buttons, a handwritten marker note under the logo (Caveat font, Cyrillic included), a sticky-note high score, paper grain on the panel, plainer wording for the hints in English and Ukrainian.

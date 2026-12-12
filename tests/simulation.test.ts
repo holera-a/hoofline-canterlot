@@ -59,11 +59,11 @@ describe('headless simulation (bot plays the game)', () => {
     const casino = h.session.casino!;
     casino.spin();
     casino.finishSpin();
-    h.session.player.bits = 9;
-    expect(casino.canSpin).toBe(false); // costs 10 on floor 1
+    h.session.player.bits = 27;
+    expect(casino.canSpin).toBe(false); // costs 28 on floor 1
     h.session.player.bits = 100;
     expect(casino.spin()).toBe(true);
-    expect(h.session.player.bits).toBe(90);
+    expect(h.session.player.bits).toBe(72);
     expect(casino.spinsDone).toBe(2);
   });
 
@@ -81,9 +81,9 @@ describe('headless simulation (bot plays the game)', () => {
     expect(casino.toggleHold(0)).toBe(true);
     expect(casino.toggleHold(2)).toBe(true);
     expect(casino.toggleHold(1)).toBe(false); // max two
-    expect(casino.totalSpinCost).toBe(10 + 20);
+    expect(casino.totalSpinCost).toBe(28 + 2 * 15);
     expect(casino.spin()).toBe(true);
-    expect(h.session.player.bits).toBe(470);
+    expect(h.session.player.bits).toBe(500 - 58);
     expect(casino.reels![0]).toBe(first[0]);
     expect(casino.reels![2]).toBe(first[2]);
     expect(casino.held).toEqual([false, false, false]); // holds reset after a spin
