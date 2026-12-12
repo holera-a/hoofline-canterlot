@@ -38,7 +38,8 @@ app.whenReady().then(() => {
     const { pathname } = new URL(request.url);
     const file = path.normalize(path.join(ROOT, decodeURIComponent(pathname)));
     if (!file.startsWith(ROOT)) return new Response('Not found', { status: 404 });
-    return net.fetch(pathToFileURL(file).toString());
+    // pass the request headers on: the music streams with HTTP Range requests (seeking and looping)
+    return net.fetch(pathToFileURL(file).toString(), { headers: request.headers });
   });
   createWindow();
 });

@@ -112,6 +112,14 @@ The files are recognised by the label at the end of their names; which one plays
 | `BOSS1` | Boss floors |
 | `ENDING` | Victory screen |
 
+To get the music into the Windows `.exe`, install the files **before** building (the build copies `public/` into the app):
+
+```bash
+npm run licensed -- "/path/to/folder"
+npm run build
+npm run package:win   # -> release/Hoofline Canterlot-win32-x64/ (about 100 MB bigger with the music)
+```
+
 Menu, casino and game over always use the built-in music. Details: [public/licensed/README.md](public/licensed/README.md).
 
 ## Tech
