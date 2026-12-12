@@ -39,10 +39,11 @@ export class Screens {
     tx.bind(h('div', 'kicker', '', col), () => t('menu.kicker'));
     h('h1', 'logo', '<span class="l1">Hoofline</span><span class="l2">Canterlot</span>', col);
     h('div', 'logo-sub', 'Lucky Streak', col);
+    tx.bind(h('div', 'scribble', '', col), () => `<span>${t('menu.note')}</span>`);
     const buttons = h('div', 'menu-buttons', '', col);
-    const full = tx.bind(h('button', 'btn go', '', buttons), () => `<span class="n">I</span><span>${t('menu.full')}</span><span class="k">ENTER</span><small>${t('menu.fullHint')}</small>`);
-    const quick = tx.bind(h('button', 'btn gold', '', buttons), () => `<span class="n">II</span><span>${t('menu.quick')}</span><span class="k">Q</span><small>${t('menu.quickHint')}</small>`);
-    const lang = tx.bind(h('button', 'btn lang', '', buttons), () => `<span class="n">III</span><span>${t('menu.settings')} · ${LANG_NAMES[tx.tr.lang]}</span><span class="k">O</span>`);
+    const full = tx.bind(h('button', 'btn go', '', buttons), () => `<span class="n">&#10148;</span><span>${t('menu.full')}</span><span class="k">ENTER</span><small>${t('menu.fullHint')}</small>`);
+    const quick = tx.bind(h('button', 'btn gold', '', buttons), () => `<span class="n">&#10148;</span><span>${t('menu.quick')}</span><span class="k">Q</span><small>${t('menu.quickHint')}</small>`);
+    const lang = tx.bind(h('button', 'btn lang', '', buttons), () => `<span class="n">&#10148;</span><span>${t('menu.settings')} · ${LANG_NAMES[tx.tr.lang]}</span><span class="k">O</span>`);
     full.addEventListener('click', () => this.startRun('full'));
     quick.addEventListener('click', () => this.startRun('quick'));
     lang.addEventListener('click', () => this.settings.show());

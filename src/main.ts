@@ -4,6 +4,8 @@
  * the application layer through the ports (dependency injection by hand).
  */
 import '@fontsource/limelight';
+import '@fontsource/caveat/600.css';
+import '@fontsource/caveat/cyrillic-600.css';
 import '@fontsource/oswald/500.css';
 import '@fontsource/oswald/700.css';
 import '@fontsource/special-elite';

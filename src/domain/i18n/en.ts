@@ -25,13 +25,14 @@ export const EN_UI: Readonly<Record<string, string>> = {
   'menu.settings': "Settings",
   'menu.settingsHint': "Sound, language, screen shake",
   'menu.kicker': 'Canterlot Casino &amp; Resort &middot; Members only',
+  'menu.note': 'yes, ponies. yes, it gets bloody.',
   'menu.full': 'Full run',
-  'menu.fullHint': 'Five floors, three to five minutes each. The real thing.',
+  'menu.fullHint': 'Five floors, 3-5 minutes each. The whole thing.',
   'menu.quick': 'Quick run',
-  'menu.quickHint': 'Shortened floors, about seven minutes. Good for a demo.',
+  'menu.quickHint': 'About seven minutes. For when someone is watching over your shoulder.',
   'menu.language': 'Language',
-  'menu.record': 'House record {score} · best floor {floor} · wins {wins}',
-  'menu.noRecord': 'House record: empty. Be the first name on the board.',
+  'menu.record': 'Best: {score} pts · floor {floor} · wins {wins}',
+  'menu.noRecord': 'Nobody has beaten the house yet. Put your name up.',
   'menu.help':
     'Clear the building room by room. Every kill pulls the lever: a pair is a buff, three of a kind is a power-up, three crowns make you an alicorn.<br><br>' +
     '<b>WASD</b> move <b>MOUSE</b> aim, fire <b>SPACE</b> dash <b>RMB</b> kick <b>1-5</b> weapons <b>M</b> mute <b>L</b> language',

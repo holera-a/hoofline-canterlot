@@ -3,6 +3,10 @@
 All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](https://semver.org/).
 
+## [0.9.1] - A less polished, more human title screen
+
+- Title screen: tilted ticket-style buttons, a handwritten marker note under the logo (Caveat font, Cyrillic included), a sticky-note high score, paper grain on the panel, plainer wording for the hints in English and Ukrainian.
+
 ## [0.9.0] - Last words
 
 ### Added
