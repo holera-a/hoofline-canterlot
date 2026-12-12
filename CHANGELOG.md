@@ -3,6 +3,10 @@
 All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](https://semver.org/).
 
+## [0.12.1] - Hero back to her classic proportions
+
+- Lucky Streak is slim again (the first versions' body, head, ears and horn), keeping the new animations, glowing horn tip, cutie marks and alicorn wings. The chibi look stays for enemy ponies.
+
 ## [0.12.0] - Ponies that read as ponies
 
 - New chibi pony model: a fat barrel body, a head wider than the body with a muzzle, big shiny eyes with highlights and eyebrows, large pointed ears tilted outwards, stubby splayed legs with feathered fetlock tufts, a mane and tail made of overlapping locks, and cutie marks (golden horseshoe for Lucky Streak) on both flanks. The horn tip glows. From the high camera the hero and every pony enemy now read as ponies instead of long tubes.

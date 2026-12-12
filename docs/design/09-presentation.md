@@ -21,7 +21,7 @@ Every creature is built from code (`infrastructure/three/models.ts`), with no as
 
 | Creature | Look | Signature animation |
 |---|---|---|
-| Lucky Streak (player) | purple unicorn mare, rainbow mane and tail, big glowing horn tip, top hat, red waistcoat, golden horseshoe cutie mark | rear-up kick, horn spark on every shot, flinch when hurt, victory hop on a jackpot and on the clear screen, alicorn mode: feathered wings unfold, mane cycles through the rainbow, a rainbow bead trail follows her |
+| Lucky Streak (player) | slim purple unicorn mare (the classic proportions), rainbow mane and tail, big glowing horn tip, top hat, red waistcoat, golden horseshoe cutie mark | rear-up kick, horn spark on every shot, flinch when hurt, victory hop on a jackpot and on the clear screen, alicorn mode: feathered wings unfold, mane cycles through the rainbow, a rainbow bead trail follows her |
 | Changeling drone | black-teal pony with holes in the legs, big insect wings, spiky teal mane, cyan slit eyes, fangs | wings buzz faster when alerted, hover wobble |
 | Changeling mage | bigger, purple robe, green eyes and horn glow | two orbs orbit faster while casting |
 | Changeling sniper | lean dark changeling, red visor, long rifle | rifle trembles, the red beam flickers until the aim locks |
