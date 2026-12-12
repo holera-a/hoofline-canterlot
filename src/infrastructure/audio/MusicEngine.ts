@@ -52,6 +52,7 @@ export class MusicEngine {
   private readonly bassShaper: WaveShaperNode;
   private readonly leadShaper: WaveShaperNode;
   private dipUntil = 0;
+  private arpSide = 0.55;
   /** Music volume from the settings (0..1). */
   private volume = 0.7;
   private readonly fader: GainNode;
@@ -91,13 +92,27 @@ export class MusicEngine {
     tape.oversample = '2x';
     const warmth = ctx.createBiquadFilter();
     warmth.type = 'lowshelf';
-    warmth.frequency.value = 140;
+    warmth.frequency.value = 130;
     warmth.gain.value = 3;
+    // the soundtrack lives below ~4 kHz: two cascaded low-passes give a steep (24 dB/oct) roll-off
     const top = ctx.createBiquadFilter();
     top.type = 'lowpass';
-    top.frequency.value = 12500;
-    top.Q.value = 0.5;
-    this.out.connect(wow).connect(tape).connect(warmth).connect(top).connect(this.fader).connect(destination);
+    top.frequency.value = 4600;
+    top.Q.value = 0.6;
+    const top2 = ctx.createBiquadFilter();
+    top2.type = 'lowpass';
+    top2.frequency.value = 5200;
+    top2.Q.value = 0.5;
+    // bus compressor: the whole band glues together and every section sits at nearly the same loudness
+    const glue = ctx.createDynamicsCompressor();
+    glue.threshold.value = -22;
+    glue.knee.value = 10;
+    glue.ratio.value = 5;
+    glue.attack.value = 0.006;
+    glue.release.value = 0.16;
+    const makeup = ctx.createGain();
+    makeup.gain.value = 1.9;
+    this.out.connect(wow).connect(tape).connect(warmth).connect(top).connect(top2).connect(glue).connect(makeup).connect(this.fader).connect(destination);
     // tape hiss bed (only while a song plays)
     const hissSrc = ctx.createBufferSource();
     hissSrc.buffer = noise;
@@ -210,8 +225,8 @@ export class MusicEngine {
     }
     // the combo opens the filter: muffled while sneaking, full and bright in a fight
     const k = this.wanted.alicorn ? 1 : this.heat;
-    const floor = this.isCombat() ? 3200 : 1800;
-    let cutoff = this.def?.calm ? 9000 : floor + k * k * 16000;
+    const floor = this.isCombat() ? 2600 : 1800;
+    let cutoff = this.def?.calm ? 5000 : floor + k * k * 3200;
     if (ctx.currentTime < this.dipUntil) cutoff = 420;
     this.tone.frequency.setTargetAtTime(cutoff, ctx.currentTime, ctx.currentTime < this.dipUntil ? 0.05 : 0.25);
   }
@@ -302,7 +317,8 @@ export class MusicEngine {
 
     // ---- pads: one chord per bar, wide and soft
     if (s16 === 0) {
-      this.pad(when, tones.slice(0, 3).map(midi), stepLen * 16, section === 'break' || def.calm ? 0.11 : 0.06, def.padVoices ?? 2);
+      const gated = def.gate && section !== 'break' && section !== 'intro' ? def.gate : undefined;
+      this.pad(when, tones.slice(0, 3).map(midi), stepLen * 16, section === 'break' || def.calm ? 0.11 : gated ? 0.1 : 0.07, def.padVoices ?? 2, gated, stepLen);
     }
 
     // ---- offbeat stabs (electro swing)
@@ -317,7 +333,7 @@ export class MusicEngine {
       const idx = def.arp[(s16 / def.arpRate) % def.arp.length]!;
       if (idx >= 0) {
         const sweep = section === 'build' ? 900 + (barInSection * 16 + s16) * 120 : section === 'break' ? 1500 : 2200 + k * 5000;
-        const vol = (section === 'break' ? 0.07 : 0.045) * (0.5 + k * 0.7);
+        const vol = (section === 'break' ? 0.09 : 0.065) * (0.5 + k * 0.7);
         this.pluck(when, midi(toneAt(idx) + 12), stepLen * 0.9, def.arpWave, sweep, vol);
       }
     }
@@ -331,7 +347,7 @@ export class MusicEngine {
         let len = 1;
         while (def.lead[li + len] === '-') len++;
         const n = toneAt(Number(c)) + 12;
-        this.lead(when, midi(n), stepLen * len, def.leadWave, 0.075);
+        this.lead(when, midi(n), stepLen * len, def.leadWave, 0.1);
         if (this.wanted.alicorn) this.lead(when, midi(n + 12), stepLen * len, 'triangle', 0.04);
       }
     }
@@ -398,6 +414,14 @@ export class MusicEngine {
     return o;
   }
 
+  /** Puts `node` somewhere in the stereo field (-1 left .. 1 right) and returns the node to connect to. */
+  private panned(pan: number, into: AudioNode): AudioNode {
+    const p = this.ctx.createStereoPanner();
+    p.pan.value = pan;
+    p.connect(into);
+    return p;
+  }
+
   private noiseSrc(when: number, dur: number, into: AudioNode): void {
     const src = this.ctx.createBufferSource();
     src.buffer = this.noise;
@@ -407,9 +431,9 @@ export class MusicEngine {
   }
 
   private kick(when: number, vol: number): void {
-    const g = this.env(when, 0.002, vol, 0.36, this.kickBus);
-    const o = this.osc('sine', 170, when, 0.38, g);
-    o.frequency.exponentialRampToValueAtTime(44, when + 0.11);
+    const g = this.env(when, 0.002, vol, 0.42, this.kickBus);
+    const o = this.osc('sine', 165, when, 0.44, g);
+    o.frequency.exponentialRampToValueAtTime(54, when + 0.12);
     const click = this.env(when, 0.001, vol * 0.5, 0.025, this.kickBus);
     this.osc('square', 1400, when, 0.025, click);
     // side-chain: everything melodic ducks under the kick and swells back
@@ -456,8 +480,8 @@ export class MusicEngine {
   private hat(when: number, vol: number, open: boolean): void {
     const f = this.ctx.createBiquadFilter();
     f.type = 'highpass';
-    f.frequency.value = open ? 6500 : 8000;
-    f.connect(this.env(when, 0.001, vol, open ? 0.24 : 0.045, this.drums));
+    f.frequency.value = open ? 4200 : 5200;
+    f.connect(this.env(when, 0.001, vol * 0.7, open ? 0.24 : 0.045, this.drums));
     this.noiseSrc(when, open ? 0.26 : 0.06, f);
   }
 
@@ -500,10 +524,12 @@ export class MusicEngine {
     f.connect(g);
     this.osc(wave, freq, when, dur, f, -9);
     this.osc(wave, freq, when, dur, f, 9);
-    this.osc('sine', freq / 2, when, dur, this.env(when, 0.005, vol * 0.9, dur, this.duck)); // clean sub under the growl
+    this.osc('sine', freq, when, dur, this.env(when, 0.005, vol * 1.3, dur, this.duck)); // clean sub under the growl
+    this.osc('sine', freq / 2, when, dur, this.env(when, 0.005, vol * 0.3, dur, this.duck));
+    this.osc('triangle', freq * 2, when, dur, this.env(when, 0.005, vol * 0.5, dur, this.duck)); // body
   }
 
-  private pad(when: number, freqs: number[], dur: number, vol: number, voices: number): void {
+  private pad(when: number, freqs: number[], dur: number, vol: number, voices: number, gate?: string, stepLen = 0): void {
     const f = this.ctx.createBiquadFilter();
     f.type = 'lowpass';
     f.frequency.setValueAtTime(700, when);
@@ -513,17 +539,28 @@ export class MusicEngine {
     g.gain.linearRampToValueAtTime(vol, when + dur * 0.25);
     g.gain.linearRampToValueAtTime(vol * 0.7, when + dur * 0.8);
     g.gain.linearRampToValueAtTime(0.0001, when + dur * 1.05);
+    // rhythmic gate ("chopped" synth chords): the pad switches on and off in time with the groove
+    let out: AudioNode = g;
+    if (gate && stepLen > 0) {
+      const chop = this.ctx.createGain();
+      chop.gain.setValueAtTime(0.0001, when);
+      for (let i = 0; i < 16; i++) chop.gain.setTargetAtTime(gate[i] === 'x' ? 1 : 0.0001, when + i * stepLen, 0.006);
+      g.connect(chop);
+      out = chop;
+    }
     f.connect(g);
-    g.connect(this.duck);
-    g.connect(this.reverbSend);
+    out.connect(this.duck);
+    out.connect(this.reverbSend);
     // supersaw: voices spread evenly over +-18 cents (detuned voices add up like noise: sqrt level)
     const trim = this.ctx.createGain();
     trim.gain.value = Math.sqrt(2 / voices);
     trim.connect(f);
+    // the supersaw voices fan out across the stereo field (wide pads like the reference tracks)
+    const lanes = Array.from({ length: voices }, (_, v) => this.panned(voices === 1 ? 0 : -0.85 + (1.7 * v) / (voices - 1), trim));
     for (const fr of freqs) {
       for (let v = 0; v < voices; v++) {
         const det = voices === 1 ? 0 : -18 + (36 * v) / (voices - 1);
-        this.osc('sawtooth', fr, when, dur * 1.1, trim, det);
+        this.osc('sawtooth', fr, when, dur * 1.1, lanes[v]!, det);
       }
     }
   }
@@ -547,17 +584,18 @@ export class MusicEngine {
     f.frequency.exponentialRampToValueAtTime(Math.max(200, cutoff * 0.25), when + dur);
     const g = this.env(when, 0.003, vol, dur, this.duck);
     g.connect(this.delaySend);
-    f.connect(g);
+    f.connect(this.panned(this.arpSide = -this.arpSide, g));
     this.osc(wave, freq, when, dur, f);
   }
 
   private lead(when: number, freq: number, dur: number, wave: OscillatorType, vol: number): void {
     const f = this.ctx.createBiquadFilter();
     f.type = 'lowpass';
-    f.frequency.value = 3800;
+    f.frequency.setValueAtTime(1400, when);
+    f.frequency.exponentialRampToValueAtTime(3400, when + 0.18);
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(0.0001, when);
-    g.gain.exponentialRampToValueAtTime(vol, when + 0.02);
+    g.gain.exponentialRampToValueAtTime(vol, when + 0.03);
     g.gain.setValueAtTime(vol * 0.8, when + Math.max(0.03, dur - 0.05));
     g.gain.exponentialRampToValueAtTime(0.0001, when + dur + 0.08);
     f.connect(g);
@@ -571,7 +609,7 @@ export class MusicEngine {
     depth.gain.setValueAtTime(0, when);
     depth.gain.linearRampToValueAtTime(dur > 0.3 ? 14 : 0, when + dur);
     lfo.connect(depth);
-    for (const det of [-7, 7]) {
+    for (const det of [-11, 0, 11]) {
       const o = this.osc(wave, freq, when, dur + 0.1, f, det);
       depth.connect(o.detune);
     }
