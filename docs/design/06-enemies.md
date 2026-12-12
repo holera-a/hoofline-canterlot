@@ -62,6 +62,6 @@ Every special attack is announced by name in the HUD; three stages by health, ea
 
 ### Feel (v0.7)
 
-* **Slow motion on cool kills**: multi-kills (3 in 0.35 s), Ursa / Guard / Timberwolf kills, every 10th combo kill, brutal overkills and cleared wings.
+* **Slow motion is rare on purpose**: a cleared wing, the boss kill, a cleared level and your own death always; "cool kills" (4 kills within 0.45 s, an Ursa kill, every 20th combo kill) at most once per 8 s. Hit-stop only on heavy kills and when you are hurt, at most once per 0.6 s. Lucky Streak effects and ordinary kills never slow time. The setting "Slow motion on cool kills" turns the cool kills off.
 * **Your upgrades are visible on Lucky**: golden horseshoes (damage), horn rings (pierce), a spring (ricochet), Trixie's cape (crit), a rainbow scarf (fire rate), hoof wings (speed), goggles (dash), an orbiting magnet (magnet), a coin necklace (bits), a pocket watch (combo time), orbiting shields (shield charges), apple brooches (max health), a rolled blueprint, and rings around the floating weapon (weapon level).
 * **Party room economy**: piñatas drop 0-1 bits (golden 3-5); the party floor pays about twice a normal floor.

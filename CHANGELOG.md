@@ -3,6 +3,10 @@
 All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](https://semver.org/).
 
+## [0.11.1] - Far less slow motion
+
+- Slow motion and hit-stop were firing on almost every action. Now: ordinary kills, explosions and Lucky Streak effects never slow time; hit-stop only on heavy kills and when you are hurt (short, at most once per 0.6 s); "cool kill" slow motion only for a four-kill burst, an Ursa kill or every 20th combo kill, at most once per 8 s and a bit shorter and milder. Cleared wings (shorter), the boss kill, a cleared level and your death still get their slow motion.
+
 ## [0.11.0] - A dirtier home before every floor
 
 - Lucky's cottage (the live top-down home scene between floors) now gets filthier with every floor. Four stages from `clutterLevel(homeIndex)` in `domain/content/story.ts`: tidy-ish (floor 1), messy (floors 2-3), filthy (floor 4), wrecked (floor 5 and the epilogue). Each home keeps everything from the one before and adds more.
