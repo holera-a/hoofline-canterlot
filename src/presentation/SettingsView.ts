@@ -5,7 +5,7 @@ import { h } from './dom';
 import type { Texts } from './texts';
 
 type Slider = 'master' | 'music' | 'sfx' | 'shake';
-type Toggle = 'slowmo' | 'story';
+type Toggle = 'slowmo' | 'story' | 'licensed';
 
 /**
  * The settings screen (main menu and pause, key O): master / music / effects volume, mute,
@@ -105,6 +105,7 @@ export class SettingsView {
     slider(sound, 'master');
     slider(sound, 'music');
     slider(sound, 'sfx');
+    toggle(sound, t('settings.licensed'), s.licensed, () => this.session.updateSettings({ licensed: !this.settings.licensed }));
     toggle(sound, t('settings.mute'), this.audio.muted, () => this.session.rememberMuted(this.audio.toggleMute()));
 
     const game = section(t('settings.game'));

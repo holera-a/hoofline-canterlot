@@ -3,6 +3,12 @@
 All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](https://semver.org/).
 
+## [0.10.0] - Licensed tracks option
+
+- Settings: new toggle "Licensed tracks" (on by default). When on, recorded music plays instead of the built-in synth soundtrack: HOUSE at home before floors 1-3, HOUSELate at home after the third mission (and in the epilogue), FIGHT1-4 on floors 1-4, BOSS1 on boss floors, FIGHT5-8 on the non-boss floors of endless laps, ENDING on the victory screen. Menu, casino and game over keep the synth music.
+- The audio files are copyrighted and are not committed. `npm run licensed -- "<folder>"` copies them into the git-ignored `public/licensed/` (see its README). Without the files, or when a file fails to load, the synth music plays as before.
+- New pure rules `domain/rules/soundtrack.ts` (which cue for which moment), `LicensedPlayer` adapter (streamed `<audio>` elements, crossfade, loop), `AudioPort.setLicensed`, `MusicState.cue`.
+
 ## [0.9.2] - Buttons that always click, pricier slots
 
 - Fix: buttons sometimes ignored mouse clicks. The casino and game-over screens rewrote the buttons' inner HTML every frame, so a pressed child element could be replaced before the mouse was released and the browser dropped the click. A new `setHtml` helper only writes when the text really changed.

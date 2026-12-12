@@ -1,4 +1,5 @@
 import { clamp } from '../domain/math/geometry';
+import { ENDING_CUE, fightCue, homeCue } from '../domain/rules/soundtrack';
 import { Autopilot } from './Autopilot';
 import type { EventBus } from './EventBus';
 import { IDLE_INTENT, type PlayerIntent } from './PlayerIntent';
@@ -86,11 +87,12 @@ export class GameApp {
         audio.setMusic({ track: 'menu', intensity: 0.3, alicorn: false });
         break;
       case 'story':
-        audio.setMusic({ track: 'story', intensity: 0.2, alicorn: false });
+        audio.setMusic({ track: 'story', cue: homeCue(session.levelIndex, session.story?.id === 'epilogue'), intensity: 0.2, alicorn: false });
         break;
       case 'level': {
         const theme = session.world?.theme.id ?? 'lobby';
         const track: MusicTrack = theme === 'vault' ? 'boss' : theme === 'home' ? 'story' : theme;
+        const cue = theme === 'home' ? homeCue(session.levelIndex) : fightCue(session.levelIndex);
         const world = session.world;
         // calm while the floor is being explored, hot with the combo, full blast in alicorn mode
         const combo = clamp(session.combo.count / 18, 0, 1);
@@ -98,7 +100,7 @@ export class GameApp {
         // a fight never drops below a driving base level: the player should stay in the flow
         const intensity = world?.phase === 'cleared' ? 0.2 : Math.max(0.32 + combo * 0.68, boss * 0.9);
         const danger = !!world && world.phase === 'fighting' && session.player.hp <= 1 && session.player.maxHp > 1;
-        audio.setMusic({ track, intensity, alicorn, danger });
+        audio.setMusic({ track, cue, intensity, alicorn, danger });
         break;
       }
       case 'casino':
@@ -108,7 +110,7 @@ export class GameApp {
         audio.setMusic({ track: 'gameOver', intensity: 0, alicorn: false });
         break;
       case 'victory':
-        audio.setMusic({ track: 'victory', intensity: 1, alicorn: false });
+        audio.setMusic({ track: 'victory', cue: ENDING_CUE, intensity: 1, alicorn: false });
         break;
     }
   }

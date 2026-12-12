@@ -38,3 +38,8 @@ All music is synthesized live by `MusicEngine` from track charts in `tracks.ts` 
 | Boss | 128 | E phrygian | acid line, gated pads |
 | Casino / Victory | 117 | F major | dance floor |
 | Game over | 72 | C# minor | pads only |
+
+
+### Licensed tracks (optional)
+
+Settings -> "Licensed tracks" (default on) swaps the synth soundtrack for recorded tracks where one exists. The mapping is a pure rule (`domain/rules/soundtrack.ts`): HOUSE for home scenes before floor 4, HOUSELate afterwards and in the epilogue, FIGHT1-4 for floors 1-4 (FIGHT5-8 for the non-boss floors of later endless laps), BOSS1 for boss floors, ENDING for victory. The files are copyrighted, so they stay out of the repository: `npm run licensed -- "<folder>"` installs them into `public/licensed/` (git-ignored; see its README). The `LicensedPlayer` adapter streams them through `<audio>` elements into the engine's master gain; a missing or broken file is remembered and the synth music takes over.

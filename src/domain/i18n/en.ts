@@ -16,6 +16,7 @@ export const EN_UI: Readonly<Record<string, string>> = {
   'settings.master': "Master volume",
   'settings.music': "Music",
   'settings.sfx': "Effects",
+  'settings.licensed': "Licensed tracks",
   'settings.mute': "Mute everything",
   'settings.shake': "Screen shake",
   'settings.slowmo': "Slow motion on cool kills",

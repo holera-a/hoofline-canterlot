@@ -1,11 +1,12 @@
 import type { EventBus } from '../../application/EventBus';
 import type { AudioPort, MusicState, SoundCue } from '../../application/ports';
+import { LicensedPlayer } from './LicensedPlayer';
 import { MusicEngine } from './MusicEngine';
 
 type Wave = OscillatorType;
 
 /**
- * Adapter: 100% synthesized audio with the Web Audio API (no sound files).
+ * Adapter: synthesized audio with the Web Audio API; the optional recorded ("licensed") music files are played by LicensedPlayer.
  *  - sound effects are tiny oscillator / noise envelopes triggered by game events
  *  - the music is a synthesizer band (see MusicEngine and tracks.ts): one theme per
  *    location, layers that fade in with the combo, builds and drops
@@ -22,6 +23,8 @@ export class WebAudioEngine implements AudioPort {
   private readonly last = new Map<string, number>();
 
   private music: MusicEngine | null = null;
+  private licensedPlayer: LicensedPlayer | null = null;
+  private licensedOn = true;
   private musicState: MusicState = { track: 'off', intensity: 0, alicorn: false };
 
   constructor(bus: EventBus) {
@@ -61,7 +64,9 @@ export class WebAudioEngine implements AudioPort {
 
     this.music = new MusicEngine(this.ctx, this.master, this.noiseBuffer);
     this.music.setVolume(this.volumes.music);
-    this.music.set(this.musicState);
+    this.licensedPlayer = new LicensedPlayer(this.ctx, this.master, () => this.applyMusic());
+    this.licensedPlayer.setVolume(this.volumes.music);
+    this.applyMusic();
     window.setInterval(() => this.music?.schedule(this.mutedFlag || this.volumes.master === 0), 25);
   }
 
@@ -86,10 +91,29 @@ export class WebAudioEngine implements AudioPort {
     this.master.gain.setTargetAtTime(this.masterLevel, t, 0.03);
     this.sfxGain?.gain.setTargetAtTime(1.25 * sfx, t, 0.03);
     this.music?.setVolume(music);
+    this.licensedPlayer?.setVolume(music);
   }
 
   setMusic(state: MusicState): void {
     this.musicState = state;
+    this.applyMusic();
+  }
+
+  setLicensed(on: boolean): void {
+    if (this.licensedOn === on) return;
+    this.licensedOn = on;
+    this.applyMusic();
+  }
+
+  /** Recorded track when the option is on and the file exists, the synth band otherwise. */
+  private applyMusic(): void {
+    const state = this.musicState;
+    const cue = this.licensedOn ? state.cue : undefined;
+    if (cue && this.licensedPlayer?.play(cue)) {
+      this.music?.set({ ...state, track: 'off' });
+      return;
+    }
+    this.licensedPlayer?.stop();
     this.music?.set(state);
   }
 

@@ -210,7 +210,7 @@ export class MusicEngine {
     this.heat += (this.wanted.intensity - this.heat) * 0.06;
     while (this.nextTime < ctx.currentTime + 0.12) {
       // change songs on a bar line (or straight away when nothing is playing)
-      if (this.wanted.track !== this.playing && (this.step % 16 === 0 || this.playing === 'off')) this.switchTo(this.wanted.track);
+      if (this.wanted.track !== this.playing && (this.step % 16 === 0 || this.playing === 'off' || this.wanted.track === 'off')) this.switchTo(this.wanted.track);
       if (!this.def) {
         this.nextTime = ctx.currentTime + 0.05;
         return;

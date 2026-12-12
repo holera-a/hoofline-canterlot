@@ -6,3 +6,5 @@ dist/
 screenshots/
 desktop/web/
 release/
+public/licensed/*.mp3
+!public/licensed/README.md

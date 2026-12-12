@@ -68,6 +68,7 @@ window.addEventListener('keydown', unlock);
 const applySettings = (): void => {
   const s = session.save.settings;
   audio.setVolumes(s.master, s.music, s.sfx);
+  audio.setLicensed(s.licensed);
   scene.shakeScale = s.shake;
   timeScale.coolKillsEnabled = s.slowmo;
   session.storyEnabled = s.story && !params.has('nostory');

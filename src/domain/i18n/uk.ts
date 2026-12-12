@@ -14,6 +14,7 @@ export const UK: Readonly<Record<string, string>> = {
   'settings.master': "Загальна гучність",
   'settings.music': "Музика",
   'settings.sfx': "Ефекти",
+  'settings.licensed': "Ліцензійні треки",
   'settings.mute': "Вимкнути весь звук",
   'settings.shake': "Трясіння екрана",
   'settings.slowmo': "Сповільнення на крутих вбивствах",

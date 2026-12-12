@@ -1,10 +1,12 @@
 /**
  * PORTS: the interfaces the application layer needs from the outside world.
  * The infrastructure layer provides the implementations (adapters), and
- * main.ts plugs them in. The application layer never imports three.js, the
+ * main.ts plugs them in. The application layer never
+ * imports three.js, the
  * DOM, Web Audio or localStorage — it only knows these interfaces
  * (Dependency Inversion Principle).
  */
+import type { LicensedCue } from '../domain/rules/soundtrack';
 import type { Vec2 } from '../domain/math/geometry';
 import type { RunSession } from './RunSession';
 import type { Lang } from '../domain/i18n/format';
@@ -76,6 +78,8 @@ export type MusicTrack =
 
 export interface MusicState {
   track: MusicTrack;
+  /** The recorded ("licensed") track for this moment, if there is one; plays instead of `track` when the option is on. */
+  cue?: LicensedCue;
   /** 0..1: how hot the fight is (combo). Extra layers fade in as it grows. */
   intensity: number;
   /** Alicorn mode: the rainbow layer and a faster tempo. */
@@ -93,6 +97,8 @@ export interface AudioPort {
   /** Master, music and effects volume (0..1 each). */
   setVolumes(master: number, music: number, sfx: number): void;
   setMusic(state: MusicState): void;
+  /** Option "Licensed tracks": recorded music instead of the built-in synth soundtrack, where a recorded track exists. */
+  setLicensed(on: boolean): void;
   play(cue: SoundCue): void;
 }
 
@@ -116,9 +122,11 @@ export interface GameSettings {
   slowmo: boolean;
   /** Story scenes between floors. */
   story: boolean;
+  /** Play the recorded (licensed) tracks instead of the built-in soundtrack. */
+  licensed: boolean;
 }
 
-export const DEFAULT_SETTINGS: GameSettings = { master: 0.8, music: 0.7, sfx: 0.9, shake: 1, slowmo: true, story: true };
+export const DEFAULT_SETTINGS: GameSettings = { master: 0.8, music: 0.7, sfx: 0.9, shake: 1, slowmo: true, story: true, licensed: true };
 
 /**
  * Turns dictionary keys into text in the current language. Implemented by `Locale`; the
