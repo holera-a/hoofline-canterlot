@@ -9,6 +9,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](ht
 - **Floor bosses talk when they die.** About a second after the kill the fight freezes and the boss gets a few last lines with Lucky (`domain/content/bossTalk.ts`, English and Ukrainian). Each one knows something Lucky does not want to hear: the pit boss says her sister never came to the casino, Lucky did, and pawned the jar herself; the bandit remembers every coin she fed it; the hive queen found nothing in her to eat. Enter / click goes on, Esc skips; turned off together with the story scenes in the settings.
 - **Beaten-up boss portraits** (`presentation/bossArt.ts`, original designs): an old croupier with a gouged-out eye and a slashed muzzle, a slot-machine head with smashed glass, torn wires and a bleeding coin slot, a pale moth-like hive queen with a burst eye and a snapped antenna. They go through the same dithered pixel-art pipeline as the other talking heads (`PixelPortrait` now takes a boss id), on a blood-red stripe palette; the HUD hides while they talk and the silent speaker sinks into the dark.
 
+## [0.9.0] - Soundtrack in the Hotline Miami style
+
+### Changed
+- **Every track was rewritten** after studying three reference tracks (Miami Disco, Deep Cover, Silver Lights): tempo, key, groove and frequency balance were measured and the synthesizer was tuned to match (about half of the energy between 60 and 250 Hz, nothing above 4 kHz, wide stereo, steady loudness). Tracks now sit at 123 BPM F# minor (Lobby), 117 BPM D minor disco (Slot Hall), 121 BPM F major (Party Room), 98 BPM G# minor (Roulette Pit), 108 BPM B minor (Menagerie), 128 BPM E phrygian (boss), 96 BPM C# minor (menu), 117 BPM F major (casino and victory).
+- Grooves follow the references: kicks that skip around beat three, backbeat on 2 and 4, sparse hats, long held lead notes.
+- **Engine**: steep roll-off above ~4 kHz, a bus compressor that glues the mix, heavier low end, wide supersaw pads fanned across the stereo field, alternately panned arpeggios, thicker detuned leads with a filter sweep, rhythmic **gate** for pad chords (`gate` in `tracks.ts`), softer and darker hats, deeper kick.
+
 ## [0.8.4] - Docs by topic, unlimited casino, scarcer bits
 
 ### Changed

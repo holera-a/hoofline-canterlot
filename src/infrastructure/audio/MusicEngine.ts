@@ -153,7 +153,7 @@ export class MusicEngine {
     [this.bassBus, this.bassShaper] = shaped(3, 5200, this.duck);
     [this.leadBus, this.leadShaper] = shaped(2, 7000, this.duck);
     [this.kickBus] = shaped(2.4, 9000, this.drums);
-    this.kickBus.gain.value = 1.2;
+    this.kickBus.gain.value = 0.95;
 
     // ping-pong-ish echo with a darkened feedback loop
     this.delay = ctx.createDelay(2);
@@ -311,19 +311,19 @@ export class MusicEngine {
         let len = 1;
         while (def.bass[s16 + len] === '-') len++;
         const cut = def.bassCut * (section === 'intro' ? 0.6 : 1) * (1 + k * 1.4);
-        this.bass(when, midi(n), stepLen * len * 0.92, def.bassWave, cut, 0.32);
+        this.bass(when, midi(n), stepLen * len * 0.92, def.bassWave, cut, 0.21);
       }
     }
 
     // ---- pads: one chord per bar, wide and soft
     if (s16 === 0) {
       const gated = def.gate && section !== 'break' && section !== 'intro' ? def.gate : undefined;
-      this.pad(when, tones.slice(0, 3).map(midi), stepLen * 16, section === 'break' || def.calm ? 0.11 : gated ? 0.1 : 0.07, def.padVoices ?? 2, gated, stepLen);
+      this.pad(when, tones.slice(0, 3).map(midi), stepLen * 16, section === 'break' || def.calm ? 0.12 : gated ? 0.14 : 0.1, def.padVoices ?? 2, gated, stepLen);
     }
 
     // ---- offbeat stabs (electro swing)
     if (def.stab && (L.stab || k > 0.4) && !preDrop && def.stab[s16] === 'x') {
-      this.stab(when, tones.slice(0, 3).map(midi), 0.09 + k * 0.04);
+      this.stab(when, tones.slice(0, 3).map(midi), 0.13 + k * 0.05);
     }
 
     // ---- arpeggio: fades in with the combo
@@ -333,7 +333,7 @@ export class MusicEngine {
       const idx = def.arp[(s16 / def.arpRate) % def.arp.length]!;
       if (idx >= 0) {
         const sweep = section === 'build' ? 900 + (barInSection * 16 + s16) * 120 : section === 'break' ? 1500 : 2200 + k * 5000;
-        const vol = (section === 'break' ? 0.09 : 0.065) * (0.5 + k * 0.7);
+        const vol = (section === 'break' ? 0.1 : 0.08) * (0.5 + k * 0.7);
         this.pluck(when, midi(toneAt(idx) + 12), stepLen * 0.9, def.arpWave, sweep, vol);
       }
     }
@@ -347,7 +347,7 @@ export class MusicEngine {
         let len = 1;
         while (def.lead[li + len] === '-') len++;
         const n = toneAt(Number(c)) + 12;
-        this.lead(when, midi(n), stepLen * len, def.leadWave, 0.1);
+        this.lead(when, midi(n), stepLen * len, def.leadWave, 0.12);
         if (this.wanted.alicorn) this.lead(when, midi(n + 12), stepLen * len, 'triangle', 0.04);
       }
     }
@@ -358,7 +358,7 @@ export class MusicEngine {
       if (step >= 0) {
         const accent = s16 % 4 === 0 || s16 === 7 || s16 === 14;
         const n = toneAt(step % 4) - 12 + (step >= 4 ? 12 : 0);
-        this.acid(when, midi(n), stepLen * 0.85, 400 + k * k * 3600 + (accent ? 1400 : 0), accent ? 0.06 : 0.04);
+        this.acid(when, midi(n), stepLen * 0.85, 400 + k * k * 3600 + (accent ? 1400 : 0), accent ? 0.042 : 0.028);
       }
     }
 
@@ -438,7 +438,7 @@ export class MusicEngine {
     this.osc('square', 1400, when, 0.025, click);
     // side-chain: everything melodic ducks under the kick and swells back
     // deep, slow release: the whole band breathes with the four-on-the-floor
-    const depth = this.def?.pump ?? 0.88;
+    const depth = (this.def?.pump ?? 0.88) * 0.8;
     this.duck.gain.cancelScheduledValues(when);
     this.duck.gain.setValueAtTime(Math.max(0.03, 1 - depth), when);
     this.duck.gain.setTargetAtTime(1, when + 0.02, this.isCombat() ? 0.11 : 0.09);
@@ -532,8 +532,8 @@ export class MusicEngine {
   private pad(when: number, freqs: number[], dur: number, vol: number, voices: number, gate?: string, stepLen = 0): void {
     const f = this.ctx.createBiquadFilter();
     f.type = 'lowpass';
-    f.frequency.setValueAtTime(700, when);
-    f.frequency.linearRampToValueAtTime(1800, when + dur * 0.5);
+    f.frequency.setValueAtTime(1100, when);
+    f.frequency.linearRampToValueAtTime(2800, when + dur * 0.5);
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(0.0001, when);
     g.gain.linearRampToValueAtTime(vol, when + dur * 0.25);

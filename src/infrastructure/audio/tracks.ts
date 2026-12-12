@@ -139,7 +139,7 @@ export const TRACKS: Readonly<Record<Exclude<MusicTrack, 'off'>, TrackDef>> = {
     altChords: [tri(-4, 4), tri(-2, 4), tri(0, 3), tri(-5, 3)], // D E F#m C#m
     form: ['intro', 'A', 'A', 'B', 'build', 'drop', 'drop', 'break', 'B', 'build', 'drop'],
     kick: 'x...x...x.x.xx..', snare: '....X.......X...', hat: '....x.......x...', open: '..............x.',
-    bass: '.xox.xox.xox.xo5', bassWave: 'sawtooth', bassCut: 640,
+    bass: '.xox.xox.xox.xo5', bassWave: 'sawtooth', bassCut: 950,
     arp: [0, 2, 1, 2, 3, 2, 1, 2], arpRate: 1, arpWave: 'square',
     lead: '4-------5---3---2-------1---0---', leadWave: 'sawtooth',
     delay: 3, gain: 1,

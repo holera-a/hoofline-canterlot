@@ -23,6 +23,7 @@ Purely infrastructure: `toon.ts` (banded diffuse lighting), `OutlinePass` in `po
 
 ## Notes for v0.7
 
+* **Soundtrack look (v0.9)**: the mix is tuned against measured reference tracks (band shares, stereo width, loudness). `docs/design/09-presentation.md` lists the targets. Tracks may set a `gate` pattern that chops the pad chords.
 * **Music**: `infrastructure/audio/MusicEngine.ts` (sequencer + synth voices, distorted buses, side-chain) and `tracks.ts` (songs as data). `AudioPort.setMusic` takes a `MusicState { track, intensity, alicorn, danger }`; `GameApp` picks the track from the phase and the floor theme.
 * **i18n**: `domain/i18n` holds the dictionaries as plain data (`en.ts` collects English from the content tables, `uk.ts` translates every key) and the pure template formatter with Ukrainian plural forms. `application/Locale` implements the `Translator` port; the language is saved in `SaveData.lang`, the browser language is read only in `main.ts`. Application code hands `Msg` keys (objectives, banners, upgrade texts) to the presentation, which renders them through `presentation/texts.ts`. `tests/i18n.test.ts` keeps both dictionaries in sync.
 * **Casino**: `CasinoView` animates reel strips, particles (`CoinShower`, 2D canvas) and cards; `CasinoSession` emits `casinoReelStopped` / `casinoResult` for the sounds. `evaluateSpin` returns positional categories, `matched` and `wildAs` so card n visibly comes from reel n.
