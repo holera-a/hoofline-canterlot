@@ -122,8 +122,18 @@ export class EntityViews {
 
   /** Clears everything tied to a previous world. */
   reset(): void {
-    for (const v of this.enemies.values()) v.rig.root.removeFromParent();
+    for (const v of this.enemies.values()) this.removeEnemyView(v);
     this.enemies.clear();
+  }
+
+  /** Detaches every mesh of an enemy view (body, health bar, alert mark, sniper laser, Blueprint blip). */
+  private removeEnemyView(v: EnemyView): void {
+    v.rig.root.removeFromParent();
+    v.bar.removeFromParent();
+    v.barBack.removeFromParent();
+    v.alertMark.removeFromParent();
+    v.laser?.removeFromParent();
+    v.blip?.removeFromParent();
   }
 
   get playerRig(): CreatureRig {
@@ -276,12 +286,7 @@ export class EntityViews {
     }
     for (const [id, v] of this.enemies) {
       if (live.has(id)) continue;
-      v.rig.root.removeFromParent();
-      v.bar.removeFromParent();
-      v.barBack.removeFromParent();
-      v.alertMark.removeFromParent();
-      v.laser?.removeFromParent();
-      v.blip?.removeFromParent();
+      this.removeEnemyView(v);
       this.enemies.delete(id);
     }
   }
