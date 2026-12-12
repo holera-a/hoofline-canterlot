@@ -54,6 +54,24 @@ const SKELETON_END = "Lucky smiles at the skeleton on her porch. Best company sh
 /** Postmare Parcel gets more battered with every floor: 0 = fine, 4 = a skeleton. */
 export const parcelWear = (levelIndex: number): number => Math.max(0, Math.min(4, levelIndex - 1));
 
+/**
+ * How messy Lucky's cottage is before floor `homeIndex` (1-based; the epilogue is index 6). The
+ * longer she lives the casino life, the filthier the place gets:
+ * 0 = tidy-ish, 1 = messy, 2 = filthy, 3 = wrecked. Endless laps stay wrecked.
+ */
+export const CLUTTER_STAGES = 4;
+export function clutterLevel(homeIndex: number): number {
+  const stageByHome = [0, 1, 1, 2, 3, 3];
+  const i = Math.max(1, Math.floor(homeIndex)) - 1;
+  return stageByHome[Math.min(i, stageByHome.length - 1)]!;
+}
+
+/** A smooth 0..1 version of the mess (0 = first home, 1 = the wrecked homes), used for the mood. */
+export function clutterGrime(homeIndex: number): number {
+  const i = Math.max(1, Math.floor(homeIndex));
+  return Math.min(1, (i - 1) / 4);
+}
+
 const withKeys = (key: string, lines: readonly StoryLine[]): Pick<StoryScene, 'lines' | 'placeKey'> => ({
   placeKey: `story.${key}.place`,
   lines: lines.map((l, i) => ({ ...l, key: l.key ?? `story.${key}.${i}` })),
@@ -94,6 +112,7 @@ const SCENES: Record<string, Omit<StoryScene, 'destination' | 'id' | 'parcelWear
       P("'The lobby was just the shop front. The real thing is the Slot Hall. There's a changeling behind every machine.'"),
       L("Then I'll pull a few levers.", 'smirk'),
       P("He also says: kill the medics first, they patch everyone else up. And watch out for the red line. That's a sniper. I found out the hard way.", 'sad'),
+      N("Parcel steps over an empty bottle on her way out. Neither of them mentions it."),
     ],
   },
   floor3_gallery: {
@@ -103,6 +122,7 @@ const SCENES: Record<string, Omit<StoryScene, 'destination' | 'id' | 'parcelWear
       P("Pinkie Pie says hi! There's a secret party under the casino, and the plan is to pop everything that moves. Her words, not mine.", 'happy'),
       L('Everything? Even the guests?', 'surprised'),
       P("Not the guests. The piñatas. Gold ones pay double. Some of them bite. That's where this came from."),
+      N("Something crunches under Parcel's hoof. A poker chip. Or a tooth. It's hard to tell in this light."),
     ],
   },
   floor3_roulette: {
@@ -112,6 +132,7 @@ const SCENES: Record<string, Omit<StoryScene, 'destination' | 'id' | 'parcelWear
       P("'The house invites Miss Streak to the Roulette Pit.' Twelve spins. Red, black and green pads on the floor. The ball decides who's still standing.", 'sad'),
       L("And the pads that don't win?", 'surprised'),
       P("They blow up. Quill underlined that twice. I'd listen to him. Look at my cap.", 'smirk'),
+      N("Something crunches under Parcel's hoof. A poker chip. Or a tooth. It's hard to tell in this light."),
     ],
   },
   floor4: {
@@ -123,6 +144,8 @@ const SCENES: Record<string, Omit<StoryScene, 'destination' | 'id' | 'parcelWear
       P("They went in as visitors and came out wrong. Shields up, eyes empty. Don't shoot them from the front.", 'sad'),
       L("Tell me something in there isn't hungry.", 'sad'),
       P("I could tell you. I'd be lying, though.", 'smirk'),
+      P("Nice place. Is that a... no. I'm not going to ask.", 'sad'),
+      L("Then don't look at the corner.", 'smirk'),
     ],
   },
   floor5: {
@@ -132,6 +155,7 @@ const SCENES: Record<string, Omit<StoryScene, 'destination' | 'id' | 'parcelWear
       P("Quill says: 'The vault. The jar's there, and so is he. I can't draw you a map of Discord, he keeps moving the walls. Take extra apples.'"),
       L('I always do.', 'smirk'),
       N('Lucky packs a thermos, every gun she owns, and the hole in her chest shaped exactly like a jar.'),
+      N("The flies don't look up. They moved in weeks ago, and they have stopped asking for rent."),
     ],
   },
   epilogue: {
@@ -141,6 +165,7 @@ const SCENES: Record<string, Omit<StoryScene, 'destination' | 'id' | 'parcelWear
       P("Good news! Discord got community service. He's mopping chocolate rain off the casino floor now.", 'happy'),
       L('So the house loses. For once.', 'happy'),
       P('For now. Quill says chaos has a long memory and a short fuse.', 'sad'),
+      N('The trash bags in the corner have started to look like furniture. Lucky decides to clean up tomorrow. Probably.'),
       N('Lucky puts on her hat and looks at the door. The mail slot rattles. Another envelope.'),
     ],
   },

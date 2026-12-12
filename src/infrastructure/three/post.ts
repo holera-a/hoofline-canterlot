@@ -1,4 +1,4 @@
-import { DepthTexture, HalfFloatType, Vector2, WebGLRenderTarget } from 'three';
+import { Color, DepthTexture, HalfFloatType, Vector2, WebGLRenderTarget } from 'three';
 import type { Camera, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
@@ -69,6 +69,8 @@ const FxShader = {
     uHue: { value: 0 },
     uWobble: { value: 0 },
     uSaturation: { value: 1.0 },
+    uGrain: { value: 0.0 },
+    uTint: { value: new Color(1, 1, 1) },
     uFlash: { value: [0, 0, 0, 0] },
     uResolution: { value: new Vector2(1, 1) },
   },
@@ -78,7 +80,8 @@ const FxShader = {
   `,
   fragmentShader: /* glsl */ `
     uniform sampler2D tDiffuse;
-    uniform float uTime, uAberration, uVignette, uScan, uHue, uWobble, uSaturation;
+    uniform float uTime, uAberration, uVignette, uScan, uHue, uWobble, uSaturation, uGrain;
+    uniform vec3 uTint;
     uniform vec4 uFlash;
     uniform vec2 uResolution;
     varying vec2 vUv;
@@ -112,6 +115,8 @@ const FxShader = {
       col *= 1.0 - uScan * (0.5 + 0.5 * sin(uv.y * uResolution.y * 1.2));
       col *= 1.0 - uVignette * smoothstep(0.35, 0.95, length(d) * 1.35);
       col = (col - 0.5) * 1.1 + 0.5;
+      col *= uTint;
+      col += (hash(uv * uResolution + fract(uTime) * vec2(37.0, 17.0)) - 0.5) * uGrain;
       col = mix(col, uFlash.rgb, uFlash.a);
       gl_FragColor = vec4(col, 1.0);
     }

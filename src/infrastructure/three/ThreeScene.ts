@@ -11,6 +11,9 @@ import { Effects } from './Effects';
 import { Gore } from './Gore';
 import { EntityViews } from './EntityViews';
 import { LevelView } from './LevelView';
+import { HomeClutter } from './HomeClutter';
+import { clutterGrime } from '../../domain/content/story';
+import { lampFlicker } from '../../domain/content/homeClutter';
 import { Particles } from './particles';
 import { Sprites } from './sprites';
 import { createPost, type PostFx } from './post';
@@ -43,6 +46,10 @@ export class ThreeScene implements ScenePort, FrameView {
   private readonly ambient: AmbientLight;
   private readonly hemi: HemisphereLight;
   private levelView: LevelView | null = null;
+  /** The mess in Lucky's cottage (null on every other level) and the home number it was built for. */
+  private clutter: HomeClutter | null = null;
+  private homeIndex = 0;
+  private homeBaseLight = 0;
   private currentWorld: GameWorld | null = null;
   private readonly look = new Vector3();
   private readonly camPos = new Vector3();
@@ -142,9 +149,15 @@ export class ThreeScene implements ScenePort, FrameView {
       focus = p.pos;
       heat = Math.min(1, session.combo.count / 24);
       this.levelView.update(world, this.clock);
+      this.clutter?.update(this.clock);
       this.entities.update(world, this.clock, realDt, session.phase === 'level' || session.phase === 'menu' || session.phase === 'gameOver' || session.phase === 'story' ? p.alive || session.phase === 'menu' : false);
       this.light.position.set(p.pos.x, 7, p.pos.z);
       this.light.color.setHex(p.hasBuff('alicorn') ? 0xffffff : 0xffd9a0);
+      if (this.homeIndex > 0) {
+        // the dirtier the cottage, the sicker the lamp light (yellow-green) and the more it stutters
+        this.light.color.lerp(new Color(0xc9b86a), clutterGrime(this.homeIndex) * 0.6);
+        this.light.intensity = this.homeBaseLight * lampFlicker(this.homeIndex, this.clock);
+      }
       this.sun.position.set(p.pos.x - 14, 34, p.pos.z + 10);
       this.sun.target.position.set(p.pos.x, 0, p.pos.z);
       this.flashLight.position.set(this.effects.muzzleAt.x, 2, this.effects.muzzleAt.z);
@@ -177,6 +190,10 @@ export class ThreeScene implements ScenePort, FrameView {
     this.currentWorld = world;
     this.levelView?.dispose();
     this.levelView = null;
+    this.clutter?.dispose();
+    this.clutter = null;
+    this.homeIndex = 0;
+    this.setMood(0);
     this.entities.reset();
     if (!world) {
       this.scene.background = new Color(0x120022);
@@ -194,6 +211,25 @@ export class ThreeScene implements ScenePort, FrameView {
     this.hemi.intensity = 0.8 - dark * 0.35;
     this.sun.intensity = 1.5 + dark * 0.6;
     this.light.intensity = 30 + dark * 40;
+    this.homeBaseLight = this.light.intensity;
+    if (world.spec.kind === 'home') {
+      this.homeIndex = world.spec.index;
+      this.clutter = new HomeClutter(this.homeIndex);
+      this.scene.add(this.clutter.group);
+      const grime = clutterGrime(this.homeIndex);
+      this.setMood(grime);
+      this.ambient.intensity *= 1 - grime * 0.22;
+      this.hemi.intensity *= 1 - grime * 0.25;
+      this.homeBaseLight *= 1 - grime * 0.18;
+    }
     this.camPos.set(world.player.pos.x, CAMERA_HEIGHT, world.player.pos.z + CAMERA_BACK);
+  }
+
+  /** The mood of the post effects: 0 = normal, 1 = the filthiest home (heavy film grain, sickly tint, dark corners). */
+  private setMood(grime: number): void {
+    const u = this.post.fx.uniforms;
+    u.uGrain!.value = grime * 0.09;
+    (u.uTint!.value as Color).setRGB(1 - grime * 0.04, 1 - grime * 0.06, 1 - grime * 0.22);
+    u.uVignette!.value = 0.45 + grime * 0.3;
   }
 }

@@ -8,6 +8,7 @@ import type { GameWorld } from '../../application/GameWorld';
 import type { FloorTheme } from '../../domain/content/floors';
 import type { Box } from '../../domain/math/geometry';
 import type { Door, Level, Prop } from '../../domain/world/Level';
+import { clutterLevel } from '../../domain/content/story';
 import { glowMaterial, std } from './models';
 import { FLOOR_SURFACE, TILE, floorTexture, glowTexture, labelTexture, wallTexture, barkTexture } from './textures';
 
@@ -331,14 +332,17 @@ export class LevelView {
     const soil = new Mesh(new CylinderGeometry(r * 0.56, r * 0.56, 0.06, 24), std(0x2a1a10, 1));
     soil.position.y = 1.3;
     g.add(pot, band, soil);
-    const leaf = std(0x2f7a3a, 0.7);
-    const leafDark = std(0x225a2c, 0.7);
+    // in a filthy cottage the plants are dead: brown, drooping fronds
+    const dead = this.level.spec.kind === 'home' && clutterLevel(this.level.spec.index) >= 2;
+    const leaf = std(dead ? 0x6a5328 : 0x2f7a3a, 0.8);
+    const leafDark = std(dead ? 0x4a3a1c : 0x225a2c, 0.8);
     for (let i = 0; i < 9; i++) {
       const a = (i / 9) * Math.PI * 2;
       const frond = new Mesh(new SphereGeometry(0.5, 10, 8), i % 2 ? leaf : leafDark);
       frond.scale.set(1.5, 0.12, 0.42);
       frond.position.set(Math.cos(a) * r * 0.6, 1.9 + (i % 3) * 0.18, Math.sin(a) * r * 0.6);
-      frond.rotation.set(0, -a, 0.45);
+      frond.rotation.set(0, -a, dead ? 0.9 + (i % 3) * 0.2 : 0.45);
+      if (dead) frond.position.y -= 0.3;
       g.add(frond);
     }
     const heart = new Mesh(new SphereGeometry(r * 0.38, 12, 10), leaf);
