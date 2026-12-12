@@ -184,7 +184,7 @@ export interface SwayPart { obj: Object3D; phase: number; amp: number }
 /** A lock of hair as a tapered tube hanging from a pivot at its first point, so it can swing from the root. */
 function lock(
   points: ReadonlyArray<readonly [number, number, number]>, r0: number, r1: number, mat: Material, parent: Object3D, sway: SwayPart[],
-  amp: number, segs = 14, radial = 8,
+  amp: number, segs = 9, radial = 6,
 ): Group {
   const [bx, by, bz] = points[0]!;
   const pivot = new Group();
@@ -222,7 +222,6 @@ function cutieIcon(kind: 'star' | 'horseshoe' | 'diamond', color: number): Group
     const shoe = new Mesh(SHOE_GEO, m);
     shoe.rotation.z = Math.PI * 0.725; // the 81 degree gap faces up
     g.add(shoe);
-    for (const a of [-0.9, -0.3, 0.3, 0.9]) g.add(mesh(BOX, std(0x3a2a14, 0.5), 0.035, 0.035, 0.07, Math.sin(a) * 0.13, -Math.cos(a) * 0.13, 0.03));
   }
   return g;
 }
@@ -332,7 +331,7 @@ export function buildPony(o: PonyOptions): CreatureRig {
     pivot.add(outlined(mesh(taper(r * 0.7, r * 0.9, 0.13), hoofMat, 1, 1, 1, 0.01, -0.64, 0)));
     if (!o.holes) {
       // feathered fetlock tuft
-      for (const dz of [-0.06, 0.06]) pivot.add(mesh(CONE, tuft, 0.11, 0.24, 0.08, -0.1, -0.58, dz).rotateZ(2.5));
+      pivot.add(mesh(CONE, tuft, 0.16, 0.26, 0.12, -0.1, -0.58, 0).rotateZ(2.5));
     }
     if (o.holes) {
       const hole = std(0x0a0c0e, 0.9);
@@ -411,7 +410,7 @@ export function buildPony(o: PonyOptions): CreatureRig {
     maneMats.forEach((m, i) => {
       const dz = (i - (maneMats.length - 1) / 2) * 0.06;
       // side-swept forelock that leaves the eyes free
-      lock([[-0.14, 0.3, dz], [0.1, 0.46, dz + 0.04], [0.32, 0.42, dz + 0.12], [0.4, 0.28, dz + 0.24], [0.34, 0.14, dz + 0.34]], 0.1, 0.025, m, head, sway, 0.06, 10);
+      lock([[-0.14, 0.3, dz], [0.1, 0.46, dz + 0.04], [0.32, 0.42, dz + 0.12], [0.4, 0.28, dz + 0.24], [0.34, 0.14, dz + 0.34]], 0.1, 0.025, m, head, sway, 0.06, 8);
     });
   }
   if (o.hat) {
@@ -432,7 +431,7 @@ export function buildPony(o: PonyOptions): CreatureRig {
   tail.position.set(-0.8, 1.15, 0);
   maneMats.forEach((m, i) => {
     const dz = (i - (maneMats.length - 1) / 2) * 0.1;
-    lock([[0, 0, dz * 0.4], [-0.3, 0.14, dz * 1.4], [-0.66, 0.02, dz * 1.9], [-0.86, -0.34, dz * 2.2], [-0.84, -0.72, dz * 2.3]], 0.19, 0.05, m, tail, sway, 0.12, 18);
+    lock([[0, 0, dz * 0.4], [-0.3, 0.14, dz * 1.4], [-0.66, 0.02, dz * 1.9], [-0.86, -0.34, dz * 2.2], [-0.84, -0.72, dz * 2.3]], 0.19, 0.05, m, tail, sway, 0.12, 12, 7);
   });
   body.add(tail);
   gibs.push({ obj: tail, kind: 'tail' });
