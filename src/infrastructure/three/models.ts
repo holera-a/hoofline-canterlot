@@ -430,8 +430,8 @@ export function buildPony(o: PonyOptions): CreatureRig {
     hat.add(mesh(CYL, felt, 0.28, 0.32, 0.28, 0, 0.17, 0));
     hat.add(mesh(CYL, felt, 0.5, 0.03, 0.5, 0, 0.02, 0));
     hat.add(mesh(CYL, std(0xb3222e, 0.45), 0.29, 0.08, 0.29, 0, 0.06, 0));
-    hat.position.set(-0.12, 0.3, 0.22); // jaunty: perched on the back of the head, off to one side
-    hat.rotation.set(-0.5, 0, 0.7);
+    hat.position.set(-0.04, 0.24, 0); // sits straight on top of the head, between the ears
+    hat.rotation.set(0, 0, 0.12);
     head.add(hat);
   }
   body.add(head);
