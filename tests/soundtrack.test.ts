@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS } from '../src/application/ports';
-import { LICENSED_CUES, fightCue, homeCue } from '../src/domain/rules/soundtrack';
+import { FIGHT_CUES, LICENSED_CUES, homeCue, pickFightCue } from '../src/domain/rules/soundtrack';
 
 describe('licensed soundtrack rules', () => {
   it('home plays HOUSE until three missions are done, then HOUSELate', () => {
@@ -9,16 +9,24 @@ describe('licensed soundtrack rules', () => {
     expect(homeCue(1, true)).toBe('houseLate'); // the epilogue comes after the last boss
   });
 
-  it('fights go through FIGHT1..4, the boss floor plays BOSS1, endless laps continue with FIGHT5..8', () => {
-    expect([1, 2, 3, 4, 5].map(fightCue)).toEqual(['fight1', 'fight2', 'fight3', 'fight4', 'boss1']);
-    expect([6, 7, 8, 9, 10].map(fightCue)).toEqual(['fight5', 'fight6', 'fight7', 'fight8', 'boss1']);
-    expect([11, 12].map(fightCue)).toEqual(['fight1', 'fight2']);
+  it('every level gets a random FIGHT track that differs from the previous one', () => {
+    expect(pickFightCue(0)).toBe('fight1');
+    expect(pickFightCue(0.999)).toBe('fight8');
+    expect(pickFightCue(0, 'fight1')).toBe('fight2'); // fight1 is excluded
+    for (let i = 0; i < 200; i++) {
+      const prev = FIGHT_CUES[i % 8]!;
+      const next = pickFightCue((i * 0.37) % 1, prev);
+      expect(next).not.toBe(prev);
+      expect(FIGHT_CUES).toContain(next);
+    }
+    const seen = new Set(Array.from({ length: 80 }, (_, i) => pickFightCue(i / 80)));
+    expect(seen.size).toBe(8); // all eight tracks can come up
   });
 
   it('every cue the rules can return is a known track', () => {
     for (let floor = 1; floor <= 40; floor++) {
-      expect(LICENSED_CUES).toContain(fightCue(floor));
       expect(LICENSED_CUES).toContain(homeCue(floor));
+      expect(LICENSED_CUES).toContain(pickFightCue(floor / 41));
     }
   });
 

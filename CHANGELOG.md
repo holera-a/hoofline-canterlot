@@ -5,7 +5,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](ht
 
 ## [0.10.0] - Licensed tracks option
 
-- Settings: new toggle "Licensed tracks" (on by default). When on, recorded music plays instead of the built-in synth soundtrack: HOUSE at home before floors 1-3, HOUSELate at home after the third mission (and in the epilogue), FIGHT1-4 on floors 1-4, BOSS1 on boss floors, FIGHT5-8 on the non-boss floors of endless laps, ENDING on the victory screen. Menu, casino and game over keep the synth music.
+- Settings: new toggle "Licensed tracks" (on by default). When on, recorded music plays instead of the built-in synth soundtrack: HOUSE at home before floors 1-3, HOUSELate at home after the third mission (and in the epilogue), a random FIGHT1-8 on every fight level (picked when the level starts, never the same as on the previous level), BOSS1 on boss floors, ENDING on the victory screen. Menu, casino and game over keep the synth music.
 - The audio files are copyrighted and are not committed. `npm run licensed -- "<folder>"` copies them into the git-ignored `public/licensed/` (see its README). Without the files, or when a file fails to load, the synth music plays as before.
 - New pure rules `domain/rules/soundtrack.ts` (which cue for which moment), `LicensedPlayer` adapter (streamed `<audio>` elements, crossfade, loop), `AudioPort.setLicensed`, `MusicState.cue`.
 

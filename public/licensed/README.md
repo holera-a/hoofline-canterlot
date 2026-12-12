@@ -14,8 +14,7 @@ npm run licensed -- "/path/to/folder"
 |---|---|---|
 | `house.mp3` | HOUSE | home scenes before floors 1-3 |
 | `houseLate.mp3` | HOUSELate | home scenes after the third mission (before floor 4 and later, and the epilogue) |
-| `fight1.mp3` ... `fight4.mp3` | FIGHT1-4 | floors 1-4 of a run |
-| `fight5.mp3` ... `fight8.mp3` | FIGHT5-8 | the non-boss floors of endless laps (floors 6-9 ...) |
+| `fight1.mp3` ... `fight8.mp3` | FIGHT1-8 | every fight level: one of the eight is picked at random for each level, never the same as on the previous level |
 | `boss1.mp3` | BOSS1 | boss floors |
 | `ending.mp3` | ENDING | victory screen |
 

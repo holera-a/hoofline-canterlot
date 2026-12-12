@@ -1,5 +1,5 @@
 import { clamp } from '../domain/math/geometry';
-import { ENDING_CUE, fightCue, homeCue } from '../domain/rules/soundtrack';
+import { BOSS_CUE, ENDING_CUE, homeCue, pickFightCue, type LicensedCue } from '../domain/rules/soundtrack';
 import { Autopilot } from './Autopilot';
 import type { EventBus } from './EventBus';
 import { IDLE_INTENT, type PlayerIntent } from './PlayerIntent';
@@ -78,6 +78,18 @@ export class GameApp {
     };
   }
 
+  /** The recorded FIGHT track of the current level (random, different from the previous level's). */
+  private fightTrack: LicensedCue | null = null;
+  private fightTrackWorld: object | null = null;
+
+  private fightTrackOf(world: object | null): LicensedCue {
+    if (world !== this.fightTrackWorld || !this.fightTrack) {
+      this.fightTrackWorld = world;
+      this.fightTrack = pickFightCue(Math.random(), this.fightTrack);
+    }
+    return this.fightTrack;
+  }
+
   /** Picks the track from the run phase (and the floor theme inside a level). */
   private updateMusic(): void {
     const { session, audio } = this.deps;
@@ -92,7 +104,7 @@ export class GameApp {
       case 'level': {
         const theme = session.world?.theme.id ?? 'lobby';
         const track: MusicTrack = theme === 'vault' ? 'boss' : theme === 'home' ? 'story' : theme;
-        const cue = theme === 'home' ? homeCue(session.levelIndex) : fightCue(session.levelIndex);
+        const cue = theme === 'vault' ? BOSS_CUE : theme === 'home' ? homeCue(session.levelIndex) : this.fightTrackOf(session.world);
         const world = session.world;
         // calm while the floor is being explored, hot with the combo, full blast in alicorn mode
         const combo = clamp(session.combo.count / 18, 0, 1);
