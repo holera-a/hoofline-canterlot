@@ -80,8 +80,7 @@ export class ClearMode implements LevelMode {
       return area + (lastWing.rooms.includes(r.id) ? 400 : 0) + Math.min(dist(cx, cz, p.x, p.z), 14) * 8;
     };
     const arena = [...level.rooms].sort((a, b) => score(b) - score(a))[0]!;
-    const spot = { x: (arena.rect.minX + arena.rect.maxX) / 2, z: (arena.rect.minZ + arena.rect.maxZ) / 2 };
-    level.resolveCircle(spot, ENEMIES[id].radius);
+    const spot = level.nearestOpenSpot((arena.rect.minX + arena.rect.maxX) / 2, (arena.rect.minZ + arena.rect.maxZ) / 2, ENEMIES[id].radius);
     const hp = world.spec.difficulty * bossHealthScale(world.player) * (world.spec.quick ? 0.4 : 1);
     const boss = new Enemy(world.newId(), ENEMIES[id], spot.x, spot.z, hp);
     boss.alert = 'alerted';

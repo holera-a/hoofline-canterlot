@@ -18,6 +18,7 @@ export class Autopilot {
   private nav: FlowField | null = null;
   private navLevel: Level | null = null;
   private navColliders = -1;
+  private navCover = -1;
   private navTimer = 0;
   private weaponTimer = 3;
   private strafe = 1;
@@ -158,7 +159,7 @@ export class Autopilot {
 
   private firstStep(target: Vec2, from: Vec2): Vec2 {
     if (!this.nav) return target;
-    let pos: Vec2 = target;
+    let pos: Vec2 = this.reachablePoint(target);
     for (let i = 0; i < 400 && this.nav.distanceAt(pos.x, pos.z) > 1; i++) {
       const next = this.nav.nextCell(pos.x, pos.z);
       if (!next) break;
@@ -167,10 +168,32 @@ export class Autopilot {
     return this.nav.distanceAt(pos.x, pos.z) > 1 ? from : pos;
   }
 
+  /**
+   * The point itself when its cell is reachable, otherwise the closest reachable point on a small ring
+   * around it (an enemy wedged between furniture stands in a cell the grid calls blocked).
+   */
+  private reachablePoint(pos: Vec2): Vec2 {
+    if (!this.nav || this.nav.distanceAt(pos.x, pos.z) < UNREACHED) return pos;
+    let best = pos;
+    let bestD = UNREACHED;
+    for (const r of [1, 2]) {
+      for (let a = 0; a < 8; a++) {
+        const ang = (a / 8) * Math.PI * 2;
+        const q = { x: pos.x + Math.cos(ang) * r, z: pos.z + Math.sin(ang) * r };
+        const d = this.nav.distanceAt(q.x, q.z);
+        if (d < bestD) { bestD = d; best = q; }
+      }
+      if (bestD < UNREACHED) break;
+    }
+    return best;
+  }
+
   private ensureNavigator(level: Level): void {
-    if (this.navLevel !== level || this.navColliders !== level.colliders.length) {
+    // the grid is rebuilt when a VIP door opens (collider count) or when the boss shuffles the pillars
+    if (this.navLevel !== level || this.navColliders !== level.colliders.length || this.navCover !== level.coverVersion) {
       this.navLevel = level;
       this.navColliders = level.colliders.length;
+      this.navCover = level.coverVersion;
       this.nav = level.createNavigator();
     }
   }

@@ -1,4 +1,4 @@
-import type { EnemyId } from '../../domain/content/enemies';
+import { ENEMIES, type EnemyId } from '../../domain/content/enemies';
 import type { Enemy } from '../../domain/entities/Enemy';
 import { clamp, damp, dist } from '../../domain/math/geometry';
 import type { EnemyBehavior, EnemyContext } from './EnemyBehavior';
@@ -106,9 +106,9 @@ export class MiniBossBehavior implements EnemyBehavior {
     const dir = ctx.pathDirection(e);
     if (dir.x === 0 && dir.z === 0) return;
     const from = { x: e.pos.x, z: e.pos.z };
-    e.pos.x += dir.x * 3;
-    e.pos.z += dir.z * 3;
-    ctx.world.level.resolveCircle(e.pos, e.radius);
+    const hop = ctx.world.level.nearestOpenSpot(e.pos.x + dir.x * 3, e.pos.z + dir.z * 3, e.radius);
+    e.pos.x = hop.x;
+    e.pos.z = hop.z;
     a.x = e.pos.x;
     a.z = e.pos.z;
     ctx.bus.emit({ type: 'blinked', fromX: from.x, fromZ: from.z, toX: e.pos.x, toZ: e.pos.z });
@@ -201,7 +201,8 @@ export class MiniBossBehavior implements EnemyBehavior {
         for (let i = 0; i < n; i++) {
           const a = (i / n) * Math.PI * 2 + ctx.rng.range(0, 1);
           const kind = attack === 'swarm' && i === 0 ? 'medic' : attack === 'swarm' && i % 3 === 1 ? 'mage' : 'drone';
-          ctx.spawnEnemy(kind, e.pos.x + Math.cos(a) * 5, e.pos.z + Math.sin(a) * 5, 0.7 + i * 0.12);
+          const spot = ctx.world.level.nearestOpenSpot(e.pos.x + Math.cos(a) * 5, e.pos.z + Math.sin(a) * 5, ENEMIES[kind].radius, e.pos);
+          ctx.spawnEnemy(kind, spot.x, spot.z, 0.7 + i * 0.12);
         }
         break;
       }
@@ -245,9 +246,8 @@ export class MiniBossBehavior implements EnemyBehavior {
         for (let i = 0; i < n + 1; i++) {
           const a = (i / (n + 1)) * Math.PI * 2 + ctx.rng.range(0, 0.5);
           const level = ctx.world.level;
-          const spot = { x: e.pos.x + Math.cos(a) * 6, z: e.pos.z + Math.sin(a) * 6 };
-          level.resolveCircle(spot, e.radius);
-          spots.push(spot);
+          // an open spot in plain view: never inside a wall, outside the building or in another room
+          spots.push(level.nearestOpenSpot(e.pos.x + Math.cos(a) * 6, e.pos.z + Math.sin(a) * 6, e.radius, e.pos));
         }
         const real = Math.floor(ctx.rng.next() * spots.length);
         spots.forEach((s, i) => {
@@ -263,8 +263,7 @@ export class MiniBossBehavior implements EnemyBehavior {
       case 'dive': {
         e.setPhase('attack', 1.3);
         const a = ctx.rng.range(0, Math.PI * 2);
-        const target = { x: p.pos.x + Math.cos(a) * 3.2, z: p.pos.z + Math.sin(a) * 3.2 };
-        ctx.world.level.resolveCircle(target, e.radius);
+        const target = ctx.world.level.nearestOpenSpot(p.pos.x + Math.cos(a) * 3.2, p.pos.z + Math.sin(a) * 3.2, e.radius, p.pos);
         e.lockDir.x = target.x;
         e.lockDir.z = target.z;
         ctx.bus.emit({ type: 'telegraph', kind: 'blink', x: target.x, z: target.z });

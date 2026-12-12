@@ -1,3 +1,4 @@
+import { ENEMIES } from '../../domain/content/enemies';
 import type { Enemy } from '../../domain/entities/Enemy';
 import { damp } from '../../domain/math/geometry';
 import type { EnemyBehavior, EnemyContext } from './EnemyBehavior';
@@ -96,7 +97,8 @@ export class BossBehavior implements EnemyBehavior {
         for (let i = 0; i < n; i++) {
           const a = (i / n) * Math.PI * 2 + ctx.rng.range(0, 1);
           const kind = stage === 3 && i % 2 === 0 ? 'mage' : 'drone';
-          ctx.spawnEnemy(kind, e.pos.x + Math.cos(a) * 5, e.pos.z + Math.sin(a) * 5, 0.6 + i * 0.12);
+          const spot = ctx.world.level.nearestOpenSpot(e.pos.x + Math.cos(a) * 5, e.pos.z + Math.sin(a) * 5, ENEMIES[kind].radius, e.pos);
+          ctx.spawnEnemy(kind, spot.x, spot.z, 0.6 + i * 0.12);
         }
         break;
       }

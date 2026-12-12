@@ -199,6 +199,60 @@ export class Level {
     return hit;
   }
 
+  /**
+   * Like resolveCircle, but for a body that has just MOVED from `prev`. Where two solids leave a
+   * gap narrower than the body (a cabinet standing 0.4 from a wall), pushing out of one box shoves
+   * the body into the other, and it ends up with its centre inside a wall. In that case the move
+   * is cancelled instead. Returns true when the body touched something.
+   */
+  settleCircle(pos: Vec2, prev: Vec2, radius: number): boolean {
+    const hit = this.resolveCircle(pos, radius);
+    if (hit && this.pointInSolid(pos.x, pos.z) && !this.pointInSolid(prev.x, prev.z)) {
+      pos.x = prev.x;
+      pos.z = prev.z;
+    }
+    return hit;
+  }
+
+  /** True when the point lies inside a wall, a prop or a closed door. */
+  pointInSolid(x: number, z: number): boolean {
+    for (const box of this.colliders) if (pointInBox(x, z, box)) return true;
+    return false;
+  }
+
+  /** True when a circle fits at (x, z): inside the building and clear of every solid. */
+  isOpenSpot(x: number, z: number, radius: number): boolean {
+    if (Math.abs(x) > this.width / 2 - radius || Math.abs(z) > this.height / 2 - radius) return false;
+    for (const b of this.colliders) {
+      if (x > b.minX - radius && x < b.maxX + radius && z > b.minZ - radius && z < b.maxZ + radius) return false;
+    }
+    return true;
+  }
+
+  /**
+   * The open spot (see isOpenSpot) closest to (x, z), found by searching rings of growing radius.
+   * Teleporting bosses use it so that they never land inside a wall or outside the building.
+   * With `from`, the spot must also be in plain view of that point (same room, not behind a wall).
+   * Falls back to the point itself pushed out of the walls when nothing suitable is found.
+   */
+  nearestOpenSpot(x: number, z: number, radius: number, from?: Vec2): Vec2 {
+    const fits = (px: number, pz: number): boolean =>
+      this.isOpenSpot(px, pz, radius) && (!from || this.hasLineOfSight(from.x, from.z, px, pz));
+    if (fits(x, z)) return { x, z };
+    for (let r = 0.5; r <= 12; r += 0.5) {
+      const steps = Math.max(8, Math.round(r * 6));
+      for (let i = 0; i < steps; i++) {
+        const a = (i / steps) * Math.PI * 2;
+        const px = x + Math.cos(a) * r;
+        const pz = z + Math.sin(a) * r;
+        if (fits(px, pz)) return { x: px, z: pz };
+      }
+    }
+    const fallback = { x, z };
+    this.resolveCircle(fallback, radius);
+    return fallback;
+  }
+
   hasLineOfSight(ax: number, az: number, bx: number, bz: number): boolean {
     return lineOfSight(ax, az, bx, bz, this.colliders);
   }

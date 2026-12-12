@@ -75,7 +75,9 @@ export class EnemySystem implements EnemyContext {
   }
 
   spawnEnemy(id: EnemyId, x: number, z: number, delay: number): void {
-    this.world.pendingSpawns.push({ enemy: id, x, z, timer: delay, total: delay, alerted: true });
+    // never appear inside a wall or outside the building
+    const spot = this.world.level.nearestOpenSpot(x, z, ENEMIES[id].radius);
+    this.world.pendingSpawns.push({ enemy: id, x: spot.x, z: spot.z, timer: delay, total: delay, alerted: true });
   }
 
   addHazard(x: number, z: number, radius: number, delay: number, owner?: number): void {
@@ -151,12 +153,14 @@ export class EnemySystem implements EnemyContext {
   }
 
   private integrate(e: Enemy, dt: number): void {
+    const prevX = e.pos.x;
+    const prevZ = e.pos.z;
     e.pos.x += (e.vel.x + e.knock.x) * dt;
     e.pos.z += (e.vel.z + e.knock.z) * dt;
     const decay = Math.exp(-9 * dt);
     e.knock.x *= decay;
     e.knock.z *= decay;
-    e.blocked = this.world.level.resolveCircle(e.pos, e.radius);
+    e.blocked = this.world.level.settleCircle(e.pos, { x: prevX, z: prevZ }, e.radius);
     const speed = Math.hypot(e.vel.x, e.vel.z);
     if (speed > 0.6 && e.phase !== 'charge' && e.def.ai.kind !== 'boss' && e.def.ai.kind !== 'miniboss') {
       e.facing.x = damp(e.facing.x, e.vel.x / speed, 12, dt);

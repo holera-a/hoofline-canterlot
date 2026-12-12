@@ -101,9 +101,11 @@ export class PlayerSystem {
       p.vel.x = damp(p.vel.x, tx, 16, dt);
       p.vel.z = damp(p.vel.z, tz, 16, dt);
     }
+    const prevX = p.pos.x;
+    const prevZ = p.pos.z;
     p.pos.x += p.vel.x * dt;
     p.pos.z += p.vel.z * dt;
-    world.level.resolveCircle(p.pos, p.radius);
+    world.level.settleCircle(p.pos, { x: prevX, z: prevZ }, p.radius);
   }
 
   private dashDamage(): void {
