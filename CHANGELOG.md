@@ -5,7 +5,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](ht
 
 ## [0.12.1] - Hero back to her classic proportions
 
-- Lucky Streak is slim again (the first versions' body, head, ears and horn), keeping the new animations, glowing horn tip, cutie marks and alicorn wings. The chibi look stays for enemy ponies.
+- Lucky Streak is slim again (the first versions' body, head, ears and horn), keeping the new animations, glowing horn tip, cutie marks and alicorn wings. The chibi look stays for enemy ponies. The top hat sits straight, and the floating weapon prop beside the hero is no longer drawn (weapons, muzzle flashes and bolts work as before).
 
 ## [0.12.0] - Ponies that read as ponies
 

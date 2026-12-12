@@ -259,6 +259,7 @@ export class EntityViews {
         model = buildWeaponModel(p.current);
         this.weaponModels.set(p.current, model);
       }
+      model.visible = false; // the floating weapon prop is not drawn: it only cluttered the hero's silhouette
       this.weaponHolder.add(model);
       this.weaponShown = p.current;
     }
