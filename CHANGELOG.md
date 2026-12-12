@@ -16,6 +16,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](ht
 - Grooves follow the references: kicks that skip around beat three, backbeat on 2 and 4, sparse hats, long held lead notes.
 - **Engine**: steep roll-off above ~4 kHz, a bus compressor that glues the mix, heavier low end, wide supersaw pads fanned across the stereo field, alternately panned arpeggios, thicker detuned leads with a filter sweep, rhythmic **gate** for pad chords (`gate` in `tracks.ts`), softer and darker hats, deeper kick.
 
+- Mix balance pass: per-track `leadGain` trim (boss and victory leads no longer swamp the bass), more open bass filters for the lobby and menagerie themes, softer acid line.
+
 ## [0.8.4] - Docs by topic, unlimited casino, scarcer bits
 
 ### Changed

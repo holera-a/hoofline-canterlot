@@ -58,6 +58,8 @@ export interface TrackDef {
   readonly padVoices?: number;
   /** Rhythmic gate for the pad chords: 16 steps, `x` open, `.` closed ("chopped" synths). */
   readonly gate?: string;
+  /** Lead volume trim (default 1): themes with a loud lead drop need it lower so the low end stays in charge. */
+  readonly leadGain?: number;
 }
 
 // Chord shapes (semitones): bass note first, then the tones the pads / arps / lead use.
@@ -112,7 +114,7 @@ export const TRACKS: Readonly<Record<Exclude<MusicTrack, 'off'>, TrackDef>> = {
     chords: [tri(0, 4), tri(-5, 4), tri(-3, 3), tri(5, 4)], // F C Dm Bb
     form: ['drop', 'drop', 'B', 'drop'],
     kick: FOUR, snare: '....X.......X...', hat: 'x.xxx..xx.xxx.xx', open: '..x...x...x...x.',
-    bass: 'x.o.xxo.x.o.xxo.', bassWave: 'sawtooth', bassCut: 900,
+    bass: 'x.o.xxo.x.o.xxo.', bassWave: 'sawtooth', bassCut: 900, leadGain: 0.5,
     arp: [0, 1, 2, 3, 4, 3, 2, 1], arpRate: 1, arpWave: 'square',
     lead: '4---6---7-------6---5---4-------', leadWave: 'sawtooth',
     delay: 3, gain: 0.95,
@@ -187,7 +189,7 @@ export const TRACKS: Readonly<Record<Exclude<MusicTrack, 'off'>, TrackDef>> = {
     altChords: [tri(5, 3), tri(3, 4), tri(-4, 4), tri(-2, 4)], // Em D G A
     form: ['intro', 'A', 'B', 'build', 'drop', 'drop', 'break', 'build', 'drop'],
     kick: 'x..x..x...x.x...', snare: '........X.......', hat: 'x.x.x.x.x.x.x.x.', open: '......x.......x.',
-    bass: 'xxx.xxo.xxx.xx5.', bassWave: 'sawtooth', bassCut: 520,
+    bass: 'xxx.xxo.xxx.xx5.', bassWave: 'sawtooth', bassCut: 880,
     arp: [0, 3, 1, 3, 2, 3, 1, 3], arpRate: 2, arpWave: 'sawtooth',
     lead: '4---------------3-------2---1---', leadWave: 'sawtooth',
     delay: 4, gain: 1.05,
@@ -199,7 +201,7 @@ export const TRACKS: Readonly<Record<Exclude<MusicTrack, 'off'>, TrackDef>> = {
     altChords: [tri(1, 4), tri(3, 4), tri(5, 3), tri(1, 4)], // F G Am F
     form: ['build', 'drop', 'drop', 'B', 'build', 'drop', 'drop'],
     kick: 'x...x...x...x.x.', snare: '....X.......X...', hat: 'x.xxx.xxx.xxx.xx', open: '..x...x...x...x.', clap: '....x.......x...',
-    bass: 'xoxoxoxoxoxoxoxo', bassWave: 'sawtooth', bassCut: 700,
+    bass: 'xoxoxoxoxoxoxoxo', bassWave: 'sawtooth', bassCut: 700, leadGain: 0.6,
     arp: [0, 1, 2, 1, 3, 1, 2, 1], arpRate: 1, arpWave: 'sawtooth',
     lead: '4---5---4-------7-------6---5---', leadWave: 'sawtooth',
     delay: 3, gain: 1,

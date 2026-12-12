@@ -347,7 +347,7 @@ export class MusicEngine {
         let len = 1;
         while (def.lead[li + len] === '-') len++;
         const n = toneAt(Number(c)) + 12;
-        this.lead(when, midi(n), stepLen * len, def.leadWave, 0.12);
+        this.lead(when, midi(n), stepLen * len, def.leadWave, 0.12 * (def.leadGain ?? 1));
         if (this.wanted.alicorn) this.lead(when, midi(n + 12), stepLen * len, 'triangle', 0.04);
       }
     }
