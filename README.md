@@ -6,8 +6,8 @@ Grab the latest build from the **[Releases](../../releases/latest)** page:
 
 | File | What it is |
 |---|---|
-| `HooflineCanterlot-<version>-win64.zip` | **Windows**: unzip anywhere and run `Hoofline Canterlot.exe` (`F11` = full screen). SmartScreen may warn about an unsigned app: *More info → Run anyway*. |
-| `HooflineCanterlot-<version>-web.zip` | **Any OS**: the static web build. Unzip and serve the folder, e.g. `python3 -m http.server` or `npx serve`, then open the printed address (it does not work from `file://`). |
+| Windows zip (`…win64.zip` / `…win32-x64.zip`) | **Windows**: unzip anywhere and run `Hoofline Canterlot.exe` (`F11` = full screen). SmartScreen may warn about an unsigned app: *More info → Run anyway*. |
+| Web zip (`…-web.zip`, from v0.8.4 on) | **Any OS**: the static web build. Unzip and serve the folder, e.g. `python3 -m http.server` or `npx serve`, then open the printed address (it does not work from `file://`). |
 
 Releases are built automatically by GitHub Actions when a `v*` tag is pushed (`.github/workflows/release.yml`).
 To build the desktop app yourself (works on Linux/macOS too, no Wine needed):
