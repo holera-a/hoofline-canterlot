@@ -3,6 +3,15 @@
 All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](https://semver.org/).
 
+## [0.12.0] - Ponies that read as ponies
+
+- New chibi pony model: a fat barrel body, a head wider than the body with a muzzle, big shiny eyes with highlights and eyebrows, large pointed ears tilted outwards, stubby splayed legs with feathered fetlock tufts, a mane and tail made of overlapping locks, and cutie marks (golden horseshoe for Lucky Streak) on both flanks. The horn tip glows. From the high camera the hero and every pony enemy now read as ponies instead of long tubes.
+- Animation rewrite (`animateRig` with a reusable `AnimState`): idle breathing, ear twitch, tail swish, mane and tail follow-through that grows with speed, trot into gallop, dash stretch, rear-up kick, flinch when hurt, recoil and horn spark when shooting, alert reaction (head snaps up, ears pin back, frown), look-around while patrolling.
+- Alicorn mode: feathered wings unfold, the mane and tail cycle through the rainbow, a rainbow bead trail follows Lucky. A jackpot or a cleared level makes her hop for joy.
+- One signature animation per enemy: changeling wing buzz, mage orbs, medic heal sparkles, sniper rifle and beam flicker, timberwolf growl, Ursa stomp, windigo mist, guard shield thrust, bomber sac, piñata wobble, Discord twist.
+- Debug page `/?models` shows every model in a row (see docs/design/09-presentation.md). The game entry is now `src/boot.ts`, which loads the game or the gallery.
+- Gameplay, hitboxes and the simulation are unchanged.
+
 ## [0.11.1] - Far less slow motion
 
 - Slow motion and hit-stop were firing on almost every action. Now: ordinary kills, explosions and Lucky Streak effects never slow time; hit-stop only on heavy kills and when you are hurt (short, at most once per 0.6 s); "cool kill" slow motion only for a four-kill burst, an Ursa kill or every 20th combo kill, at most once per 8 s and a bit shorter and milder. Cleared wings (shorter), the boss kill, a cleared level and your death still get their slow motion.
