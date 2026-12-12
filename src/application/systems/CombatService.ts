@@ -4,6 +4,7 @@ import { Projectile } from '../../domain/entities/Projectile';
 import { dist } from '../../domain/math/geometry';
 import { appleAllowed, appleChance } from '../../domain/rules/loot';
 import type { EventBus } from '../EventBus';
+import { scaleBits } from '../../domain/rules/economy';
 import type { GameWorld } from '../GameWorld';
 
 export interface DamageOptions {
@@ -115,6 +116,9 @@ export class CombatService {
 
   /** Spawns coins; big amounts are split into at most 10 coins of higher value. */
   dropBits(x: number, z: number, total: number): void {
+    // a position-based roll keeps the world's random stream untouched
+    const roll = Math.abs(Math.sin(x * 12.9898 + z * 78.233 + total) * 43758.5453) % 1;
+    total = scaleBits(total, roll);
     if (total <= 0) return;
     const coins = Math.min(total, 10);
     const base = Math.floor(total / coins);

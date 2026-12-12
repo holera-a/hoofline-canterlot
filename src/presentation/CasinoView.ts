@@ -187,10 +187,10 @@ export class CasinoView {
     this.startSpin(c);
   }
 
-  /** Pays for the second prize: the reels spin again, the first upgrade is kept. */
+  /** Pays for another prize: the reels spin again, everything taken so far is kept. */
   private bonus(): void {
     const c = this.session.casino;
-    if (!c || !c.buyBonus()) return;
+    if (!c || !c.buyAnother()) return;
     this.startSpin(c);
   }
 
@@ -496,8 +496,8 @@ export class CasinoView {
     this.spinBtn.disabled = !c.canSpin;
     this.lever.disabled = !c.canSpin;
     this.cont.hidden = c.phase !== 'done';
-    this.bonusBtn.hidden = c.phase !== 'done' || c.bonusTaken;
-    this.bonusBtn.disabled = !c.canBonus;
-    this.bonusBtn.innerHTML = `<span class="n">&#9733;</span><span>${this.t('casino.bonus')}</span><span class="k">B</span><small>${this.t(c.canBonus ? 'casino.bonusHint' : 'casino.bonusPoor', { price: c.bonusCost })}</small>`;
+    this.bonusBtn.hidden = c.phase !== 'done';
+    this.bonusBtn.disabled = !c.canBuyAnother;
+    this.bonusBtn.innerHTML = `<span class="n">&#9733;</span><span>${this.t('casino.bonus')}</span><span class="k">B</span><small>${this.t(c.canBuyAnother ? 'casino.bonusHint' : 'casino.bonusPoor', { price: c.anotherCost })}</small>`;
   }
 }

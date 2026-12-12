@@ -126,7 +126,7 @@ export const UPGRADES: readonly UpgradeDef[] = [
     apply: (p, v) => { p.mods.comboWindow += v; },
   },
   {
-    id: 'gem_payout', cat: 'gem', name: 'Instant Payout', values: [40, 90, 200],
+    id: 'gem_payout', cat: 'gem', name: 'Instant Payout', values: [20, 45, 100],
     text: 'Receive {v} bits right now',
     apply: (p, v) => { p.bits += v; },
   },
@@ -176,5 +176,5 @@ export function buildCards(result: SpinResult, player: Player, rng: Rng): Upgrad
 /** Applies a chosen card to the player. Tier 4 also pays a bits bonus. */
 export function applyCard(card: UpgradeCard, player: Player, rng: Rng): void {
   card.upgrade.apply(player, card.value, rng);
-  if (card.tier >= 4) player.bits += 150;
+  if (card.tier >= 4) player.bits += 75;
 }

@@ -26,6 +26,7 @@ describe('headless simulation (bot plays the game)', () => {
   it('walking into the elevator after clearing leads to the casino', () => {
     const h = createHeadless();
     h.session.startRun('quick', 5);
+    h.session.cheat('god'); // the flow is under test, not the bot's survival
     h.run(300, () => h.session.phase === 'casino');
     expect(h.session.phase).toBe('casino');
     expect(h.session.casino).not.toBeNull();
@@ -34,6 +35,7 @@ describe('headless simulation (bot plays the game)', () => {
   it('casino: free first spin, pick a card, the upgrade changes the player, next level starts', () => {
     const h = createHeadless();
     h.session.startRun('quick', 5);
+    h.session.cheat('god'); // the flow is under test, not the bot's survival
     h.run(300, () => h.session.phase === 'casino');
     const casino = h.session.casino!;
     expect(casino.nextSpinCost).toBe(0);
@@ -52,21 +54,23 @@ describe('headless simulation (bot plays the game)', () => {
   it('re-spinning costs bits and discards the old cards', () => {
     const h = createHeadless();
     h.session.startRun('quick', 5);
+    h.session.cheat('god'); // the flow is under test, not the bot's survival
     h.run(300, () => h.session.phase === 'casino');
     const casino = h.session.casino!;
     casino.spin();
     casino.finishSpin();
-    h.session.player.bits = 10;
-    expect(casino.canSpin).toBe(false); // costs 15
+    h.session.player.bits = 9;
+    expect(casino.canSpin).toBe(false); // costs 10 on floor 1
     h.session.player.bits = 100;
     expect(casino.spin()).toBe(true);
-    expect(h.session.player.bits).toBe(85);
+    expect(h.session.player.bits).toBe(90);
     expect(casino.spinsDone).toBe(2);
   });
 
   it('held reels keep their symbol, cost extra and are limited to two', () => {
     const h = createHeadless();
     h.session.startRun('quick', 5);
+    h.session.cheat('god'); // the flow is under test, not the bot's survival
     h.run(300, () => h.session.phase === 'casino');
     const casino = h.session.casino!;
     expect(casino.toggleHold(0)).toBe(false); // nothing to hold before the first spin
@@ -77,9 +81,9 @@ describe('headless simulation (bot plays the game)', () => {
     expect(casino.toggleHold(0)).toBe(true);
     expect(casino.toggleHold(2)).toBe(true);
     expect(casino.toggleHold(1)).toBe(false); // max two
-    expect(casino.totalSpinCost).toBe(15 + 20);
+    expect(casino.totalSpinCost).toBe(10 + 20);
     expect(casino.spin()).toBe(true);
-    expect(h.session.player.bits).toBe(465);
+    expect(h.session.player.bits).toBe(470);
     expect(casino.reels![0]).toBe(first[0]);
     expect(casino.reels![2]).toBe(first[2]);
     expect(casino.held).toEqual([false, false, false]); // holds reset after a spin
@@ -104,7 +108,7 @@ describe('headless simulation (bot plays the game)', () => {
     expect(h.session.phase).toBe('level');
     expect(h.session.world!.phase).toBe('fighting');
     expect(h.session.player.hp).toBe(h.session.player.maxHp);
-    expect(h.session.player.bits).toBe(450);
+    expect(h.session.player.bits).toBe(500 - 35);
   });
 
   it('the high score is saved when a run ends', () => {

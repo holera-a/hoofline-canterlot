@@ -141,29 +141,34 @@ describe('awareness', () => {
   });
 });
 
-describe('casino second prize', () => {
-  it('can be bought once after picking, keeps the first upgrade and costs bits', () => {
+describe('casino: unlimited prizes', () => {
+  it('can be bought again and again while you can pay, keeps every upgrade and costs a flat price', () => {
     const h = createHeadless();
     h.session.startRun('quick', 5);
+    h.session.cheat('god');
     h.run(300, () => h.session.phase === 'casino');
     const c = h.session.casino!;
-    expect(c.canBonus).toBe(false); // nothing picked yet
+    expect(c.canBuyAnother).toBe(false); // nothing picked yet
     c.spin();
     c.finishSpin();
     c.pick(0);
     expect(c.phase).toBe('done');
     h.session.player.bits = 500;
     const first = c.prizes[0]!;
-    expect(c.canBonus).toBe(true);
-    expect(c.buyBonus()).toBe(true);
-    expect(h.session.player.bits).toBe(500 - (20 + 6));
-    expect(c.phase).toBe('spinning');
-    c.finishSpin();
-    c.pick(1);
-    expect(c.phase).toBe('done');
-    expect(c.prizes).toHaveLength(2);
+    expect(c.canBuyAnother).toBe(true);
+    for (let i = 0; i < 3; i++) {
+      const before = h.session.player.bits;
+      expect(c.buyAnother()).toBe(true);
+      expect(h.session.player.bits).toBe(before - c.anotherCost);
+      expect(c.phase).toBe('spinning');
+      c.finishSpin();
+      c.pick(1);
+      expect(c.phase).toBe('done');
+    }
+    expect(c.prizes).toHaveLength(4);
     expect(c.prizes[0]).toBe(first);
-    expect(c.canBonus).toBe(false); // only one second prize per visit
+    h.session.player.bits = c.anotherCost - 1;
+    expect(c.canBuyAnother).toBe(false); // the wallet is the only limit
   });
 });
 
@@ -189,6 +194,7 @@ describe('story between floors', () => {
     expect(h.session.player.hasBlueprint).toBe(true);
     h.session.finishStory();
     expect(h.session.phase).toBe('level');
+    h.session.cheat('god');
     h.run(300, () => h.session.phase === 'casino');
     h.session.casino!.spin();
     h.session.casino!.finishSpin();

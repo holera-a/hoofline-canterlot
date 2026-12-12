@@ -14,7 +14,7 @@ Open the game with **`?demo&seed=5`** so the luck is repeatable and the cheat ke
 | 1:50 | Walk into the golden elevator → Cashier's Cage | "Second slot machine: free first spin, three upgrade cards, and I can gamble bits for a better tier." |
 | 2:15 | Spin (`Space`), pick a card (`1`-`3`), `Enter` | "Upgrades are permanent for the run." |
 | 2:30 | Reload with **`?demo&level=3`** or **`level=5`** → activity / boss | "Special levels are plugins: the shooting gallery, the roulette pit, and the Discord boss." |
-| 2:50 | Show the repo: `docs/ARCHITECTURE.md` diagram, run `npm test` | "Clean architecture: the rules know nothing about three.js; a test enforces it; 58 tests, including a bot that plays whole levels." |
+| 2:50 | Show the repo: `docs/architecture/` diagram, run `npm test` | "Clean architecture: the rules know nothing about three.js; a test enforces it; 58 tests, including a bot that plays whole levels." |
 
 ## Tips
 

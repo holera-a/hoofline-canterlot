@@ -8,6 +8,7 @@
  *   gem   -> luck/bits  star -> weapons  crown   -> WILD (Alicorn)
  */
 import type { Rng } from '../math/rng';
+import { spinPrice } from './economy';
 
 export type CategoryId = 'apple' | 'shoe' | 'rainbow' | 'gem' | 'star';
 export type SymbolId = CategoryId | 'crown';
@@ -83,10 +84,9 @@ export function evaluateSpin(symbols: Reels, rng: Rng): SpinResult {
   return { kind: 'mixed', tier: 1, categories: [a, b, c], matched: [false, false, false] };
 }
 
-/** Price of a casino spin: the first is free, then 15, 24, 38, 61 ... bits. */
-export function spinCost(spinsDone: number): number {
-  if (spinsDone <= 0) return 0;
-  return Math.round(15 * 1.6 ** (spinsDone - 1));
+/** Price of a casino spin: the first is free, every later one costs the same flat price for the floor. */
+export function spinCost(spinsDone: number, floor = 1): number {
+  return spinsDone <= 0 ? 0 : spinPrice(floor);
 }
 
 /** Extra price per held reel on a re-spin. */

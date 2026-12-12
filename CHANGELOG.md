@@ -3,6 +3,17 @@
 All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](https://semver.org/).
 
+## [0.8.4] - Docs by topic, unlimited casino, scarcer bits
+
+### Changed
+- **Casino**: you can keep spinning for as long as you can pay. After picking a card, *Another prize* (`B`) buys a new spin and pick, and every upgrade you took stays yours. Spin prices are now flat (`8 + 2 x floor` bits) instead of climbing 15, 24, 38, 61 ...
+- **Economy**: coin drops are halved (random rounding keeps single-bit drops), Instant Payout 20 / 45 / 100, the alicorn jackpot bonus 75, buy-in starts at 35.
+- **Documentation** is grouped by topic: `docs/design/` (the design document split into parts, plus the lore), `docs/architecture/`, `docs/course/`, `docs/project/`, with an index in `docs/README.md`. The README now starts with the download section.
+
+### Added
+- `.github/workflows/release.yml`: pushing a `v*` tag builds the Windows desktop zip and the static web zip and publishes a GitHub Release (notes come from this changelog).
+- Tests: flat spin price, bit scaling, unlimited extra prizes.
+
 ## [0.8.3] - Healing apples, darker soundtrack
 
 ### Fixed

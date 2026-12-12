@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createRng } from '../src/domain/math/rng';
+import { scaleBits } from '../src/domain/rules/economy';
 import { DEFAULT_WEIGHTS, evaluateSpin, spinCost, spinReels } from '../src/domain/rules/slotmath';
 import { buildCards } from '../src/domain/content/upgrades';
 import { ComboTracker, gradeFloor } from '../src/domain/rules/scoring';
@@ -33,13 +34,20 @@ describe('evaluateSpin', () => {
 });
 
 describe('economy', () => {
-  it('first casino spin is free, then the price climbs', () => {
+  it('first casino spin is free, then every spin has the same flat price that grows with the floor', () => {
     expect(spinCost(0)).toBe(0);
-    expect(spinCost(1)).toBe(15);
-    expect(spinCost(3)).toBeGreaterThan(spinCost(2));
+    expect(spinCost(1)).toBe(10);
+    expect(spinCost(9)).toBe(spinCost(1));
+    expect(spinCost(1, 4)).toBeGreaterThan(spinCost(1, 1));
+  });
+  it('payouts are scaled down but never vanish for non-zero amounts on average', () => {
+    expect(scaleBits(0, 0.1)).toBe(0);
+    expect(scaleBits(10, 0.9)).toBe(5);
+    expect(scaleBits(1, 0.2)).toBe(1);
+    expect(scaleBits(1, 0.9)).toBe(0);
   });
   it('buy-in price grows with every buy-in', () => {
-    expect(buyInCost(0)).toBe(50);
+    expect(buyInCost(0)).toBe(35);
     expect(buyInCost(2)).toBeGreaterThan(buyInCost(1));
   });
   it('reel odds roughly follow the weights', () => {

@@ -1,5 +1,26 @@
 # Hoofline Canterlot: Lucky Streak
 
+## Download
+
+Grab the latest build from the **[Releases](../../releases/latest)** page:
+
+| File | What it is |
+|---|---|
+| `HooflineCanterlot-<version>-win64.zip` | **Windows**: unzip anywhere and run `Hoofline Canterlot.exe` (`F11` = full screen). SmartScreen may warn about an unsigned app: *More info → Run anyway*. |
+| `HooflineCanterlot-<version>-web.zip` | **Any OS**: the static web build. Unzip and serve the folder, e.g. `python3 -m http.server` or `npx serve`, then open the printed address (it does not work from `file://`). |
+
+Releases are built automatically by GitHub Actions when a `v*` tag is pushed (`.github/workflows/release.yml`).
+To build the desktop app yourself (works on Linux/macOS too, no Wine needed):
+
+```bash
+npm install
+npm run build
+npm run package:win   # -> release/Hoofline Canterlot-win32-x64/
+```
+
+The desktop shell (`desktop/main.cjs`) is a small Electron window that serves the web build through a private
+`app://` protocol, so the game runs exactly as in the browser.
+
 > *Hotline Miami* meets a Vegas casino, set in the *My Little Pony* universe.
 > A fast top-down shooter in realistic, PBR-lit casino interiors in **TypeScript + three.js**, built as a first-year semester project
 > (KPI, "Programming Fundamentals").
@@ -9,28 +30,12 @@ and spins on **every kill**. A pair gives a short buff, three of a kind gives a 
 you into an **ALICORN** (8 s of invincible chaos). Between levels you visit the **Cashier's Cage**, a second slot
 machine that sells permanent upgrades — and lets you gamble bits for a better tier.
 
-## Play
+## Play from source
 
 ```bash
 npm install
 npm run dev          # http://localhost:5173
 ```
-
-### Windows
-
-Download `HooflineCanterlot-<version>-win64.zip` from the GitHub **Releases** page, unzip it anywhere
-and run `Hoofline Canterlot.exe` (`F11` toggles full screen). Windows SmartScreen may warn about an
-unsigned app: *More info → Run anyway*.
-
-To build it yourself (works on Linux/macOS too, no Wine needed):
-
-```bash
-npm run build
-npm run package:win   # -> release/Hoofline Canterlot-win32-x64/
-```
-
-The desktop shell (`desktop/main.cjs`) is a small Electron window that serves the web build through a
-private `app://` protocol, so the game runs exactly as in the browser.
 
 | URL parameter | Effect |
 |---|---|
@@ -52,7 +57,7 @@ interesting before you press anything.
 | `1`-`5`, wheel, `Q` | Switch weapon |
 | `R` | Restart the run · `P`/`Esc` pause · `M` mute · `Enter` confirm |
 | `L` | Language: English / Українська (main menu and pause) |
-| Casino | `Space` spin · `Q`/`W`/`E` hold a reel · `1`-`3` pick a card · `B` second prize · `Enter` elevator |
+| Casino | `Space` spin · `Q`/`W`/`E` hold a reel · `1`-`3` pick a card · `B` another prize · `Enter` elevator |
 
 ## The game in one minute
 
@@ -71,20 +76,20 @@ interesting before you press anything.
 
 ```bash
 npm run typecheck    # strict TypeScript
-npm test             # 58 unit + headless simulation tests (a bot plays whole levels without a browser)
+npm test             # 96 unit + headless simulation tests (a bot plays whole levels without a browser)
 npm run build        # type-check + production bundle in dist/
 ```
 
 ## Documentation
 
-| Document | What is inside |
+Everything lives in [docs/](docs/README.md), grouped by topic:
+
+| Folder | What is inside |
 |---|---|
-| [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md) | Gameplay loop, levels, enemies, weapons, the slot machines |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Clean-architecture layers, ports & adapters, events, algorithms |
-| [docs/COURSEWORK_MAP.md](docs/COURSEWORK_MAP.md) | Which course topics are demonstrated where in the code |
-| [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) | A 3-minute script for presenting the game |
-| [docs/LORE.md](docs/LORE.md) | Story, characters and *My Little Pony* references |
-| [docs/ROADMAP.md](docs/ROADMAP.md), [docs/DEVLOG.md](docs/DEVLOG.md), [CHANGELOG.md](CHANGELOG.md) | Plan, diary of decisions, release notes |
+| [docs/design/](docs/design/README.md) | Game design by topic: loop, Lucky Streak, weapons, enemies, casino, controls, balance, plus the [lore](docs/design/lore.md) |
+| [docs/architecture/](docs/architecture/README.md) | Clean-architecture layers, ports & adapters, events, algorithms, testing |
+| [docs/course/](docs/course) | [Course topics → code map](docs/course/COURSEWORK_MAP.md), [3-minute demo script](docs/course/DEMO_SCRIPT.md) |
+| [docs/project/](docs/project) | [Roadmap](docs/project/ROADMAP.md), [development diary](docs/project/DEVLOG.md), and the [CHANGELOG](CHANGELOG.md) |
 
 ## Tech
 

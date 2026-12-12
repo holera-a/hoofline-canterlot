@@ -35,5 +35,5 @@ Legend: ✅ done · 🚧 in progress · ⬜ planned
 
 ## Milestone 3 — Finish for submission
 - ⬜ Deploy a playable build (static hosting)
-- ⬜ Final report and slides (screenshots, architecture diagram from `docs/ARCHITECTURE.md`)
-- ⬜ Rehearse the [demo script](DEMO_SCRIPT.md)
+- ⬜ Final report and slides (screenshots, architecture diagram from `docs/architecture/`)
+- ⬜ Rehearse the [demo script](../course/DEMO_SCRIPT.md)

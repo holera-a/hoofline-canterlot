@@ -10,7 +10,7 @@ A map for the examiner: each "Programming Fundamentals" topic is shown by a conc
 | **Functions** | small pure functions with tests: `clamp`, `lerp`, `segmentVsBox`, `spinCost`, `buyInCost`, `gradeFloor` | `domain/math/*`, `domain/rules/*` |
 | **Arrays & collections** | `Map`/`Set` for hit tracking, queues for BFS, ring buffers for particle pools | `flowfield.ts`, `Projectile.ts`, `particles.ts` |
 | **Recursion** | BSP split of a rectangle into rooms | `domain/world/LevelGenerator.ts` |
-| **Algorithms** | BFS path-finding, ray/box intersection, shuffle, weighted choice, noise propagation | see [ARCHITECTURE §6](ARCHITECTURE.md) |
+| **Algorithms** | BFS path-finding, ray/box intersection, shuffle, weighted choice, noise propagation | see [Architecture: algorithms](../architecture/04-algorithms.md) |
 | **Randomness** | seeded PRNG so levels and luck are reproducible | `domain/math/rng.ts` |
 | **Objects & classes** | `Player`, `Enemy`, `Level`, `GameWorld`, `RunSession`, `CasinoSession` | `domain/entities`, `application` |
 | **Encapsulation** | derived stats are getters on `Player`; collision lives in `Level` | `Player.ts`, `Level.ts` |
@@ -36,4 +36,4 @@ A map for the examiner: each "Programming Fundamentals" topic is shown by a conc
   connectivity of **every** seed tried, and VIP doors are checked as openable.
 * *"How can the game be tested without a browser?"* — Everything environmental is behind ports; the `Autopilot` bot
   plays complete runs in `tests/simulation.test.ts`.
-* *"What is the hook?"* — Lucky Streak: a slot machine that spins on every kill ([GAME_DESIGN §3](GAME_DESIGN.md)).
+* *"What is the hook?"* — Lucky Streak: a slot machine that spins on every kill ([Design: Lucky Streak](../design/02-lucky-streak.md)).

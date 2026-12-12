@@ -154,6 +154,13 @@ panel is hard to see.*
   works for free: she becomes visible exactly when the door opens.
 * Settings (volumes, shake, slow motion, story) are saved data; `main.ts` applies them to the adapters on `settingsChanged`.
 
+## Day 13 — Docs by topic, unlimited casino (v0.8.4)
+
+* The documentation was a pile of long files; it is now split by topic into `design/`, `architecture/`, `course/` and `project/`, each with an index.
+* **Unlimited spins.** `CasinoSession.buyAnother()` replaces the one-off second prize; the spin price became flat so the *price* is no longer what stops you, the *wallet* is. To keep that a real decision, income was halved: `scaleBits` lives in the domain (pure maths), `CombatService.dropBits` applies it with a position-based roll so the simulation's random stream stays untouched.
+* Bot tests that need a survivor now use the `god` cheat: the bot's survival is chaotic and was never what those tests are about.
+* A tag-triggered release workflow publishes the Windows and web builds.
+
 ## Technology decisions
 
 | Decision | Reason |

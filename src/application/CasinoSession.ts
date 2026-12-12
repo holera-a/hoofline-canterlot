@@ -4,14 +4,16 @@ import type { Rng } from '../domain/math/rng';
 import {
   DEFAULT_WEIGHTS, HOLD_FEE, MAX_HELD, type Reels, type SpinResult, type SymbolWeights, evaluateSpin, spinCost, spinReels,
 } from '../domain/rules/slotmath';
+import { spinPrice } from '../domain/rules/economy';
 import type { EventBus } from './EventBus';
 
 export type CasinoPhase = 'ready' | 'spinning' | 'choosing' | 'done';
 
 /**
  * One visit to the Cashier's Cage (the slot machine between levels).
- * The first spin is free; every further spin costs bits and DISCARDS the
- * current cards - you gamble for a better tier. Pick one card to leave.
+ * The first spin is free; every further spin costs a flat price and DISCARDS the
+ * current cards - you gamble for a better tier. After picking a card you may buy as many
+ * more prizes as you can afford (unlimited). Pick one card to leave.
  * This class holds only rules; the DOM animation lives in the presentation layer.
  */
 export class CasinoSession {
@@ -31,12 +33,12 @@ export class CasinoSession {
     private readonly rng: Rng,
     private readonly bus: EventBus,
     private readonly firstVisit: boolean,
-    /** Level the player just finished (1-based); scales the price of the second prize. */
+    /** Level the player just finished (1-based); sets the price of a spin. */
     private readonly floor = 1,
   ) {}
 
   get nextSpinCost(): number {
-    return spinCost(this.spinsDone);
+    return spinCost(this.spinsDone, this.floor);
   }
 
   get heldCount(): number {
@@ -60,29 +62,26 @@ export class CasinoSession {
     return true;
   }
 
-  /** Upgrades taken during this visit (the first pick plus the optional second prize). */
+  /** Upgrades taken during this visit (one per prize you paid for; there is no limit except your wallet). */
   prizes: UpgradeCard[] = [];
-  /** True once the paid second prize has been bought. */
-  bonusTaken = false;
 
-  /** Price of the second prize: grows with the floor so it stays a real decision. */
-  get bonusCost(): number {
-    return 20 + this.floor * 6;
+  /** Price of one more prize: the same flat price as every other spin on this floor. */
+  get anotherCost(): number {
+    return spinPrice(this.floor);
   }
 
-  get canBonus(): boolean {
-    return this.phase === 'done' && !this.bonusTaken && this.player.bits >= this.bonusCost;
+  get canBuyAnother(): boolean {
+    return this.phase === 'done' && this.player.bits >= this.anotherCost;
   }
 
   /**
-   * After picking an upgrade you may pay for a SECOND PRIZE: a whole new spin and a new pick,
-   * while the first upgrade stays yours.
+   * After picking an upgrade you may keep playing for as long as you can pay: a whole new spin and a new pick,
+   * while everything you already took stays yours.
    */
-  buyBonus(): boolean {
-    if (!this.canBonus) return false;
-    const cost = this.bonusCost;
+  buyAnother(): boolean {
+    if (!this.canBuyAnother) return false;
+    const cost = this.anotherCost;
     this.player.bits -= cost;
-    this.bonusTaken = true;
     this.picked = null;
     this.held = [false, false, false];
     this.lastHeld = [false, false, false];
