@@ -216,3 +216,21 @@
 /* bigger talking heads */
 .hm-portrait { width: min(30vw, 380px); bottom: calc(5vh + 150px); }
 @media (max-height: 760px) { .hm-portrait { width: min(28vw, 330px); } }
+
+/* ==========================================================================
+   Boss last words: two dithered heads over the frozen, darkened fight
+   ========================================================================== */
+.boss-talk { display: flex; flex-direction: column; justify-content: flex-end; z-index: 90; background: rgba(8, 0, 2, 0.8); cursor: pointer; }
+.boss-talk.enter { animation: btIn 0.5s ease-out; }
+@keyframes btIn { from { background: rgba(120, 0, 10, 0.9); } }
+.bt-blood { position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 45%, transparent 35%, rgba(90, 0, 8, 0.55) 75%, rgba(30, 0, 2, 0.9) 100%); }
+.bt-kicker { position: absolute; top: calc(9vh + 18px); left: 0; right: 0; text-align: center; z-index: 6; font-family: 'Press Start 2P', var(--disp); font-size: clamp(12px, 1.3vw, 18px); letter-spacing: 0.2em; color: #ff3a4a; text-transform: uppercase; text-shadow: 3px 3px 0 #000; animation: blinkhint 1.6s infinite; }
+.boss-talk .hm-portrait { transition: opacity 0.2s, transform 0.25s, filter 0.25s; }
+.boss-talk .hm-portrait.boss { box-shadow: 0 0 0 3px #ff2a3a, 0 0 0 6px #000, 10px 12px 0 rgba(0, 0, 0, 0.65); }
+.boss-talk .hm-portrait.boss .hm-name { background: #8a0a14; box-shadow: -4px 4px 0 #000; }
+.boss-talk .hm-portrait.dim { filter: brightness(0.38) saturate(0.6); transform: scale(0.92) rotate(0deg); }
+.boss-talk .story-panel { border-color: #ff2a3a; box-shadow: 0 0 0 4px rgba(14, 9, 7, 0.94), 0 0 0 5px #7a0a14; }
+.boss-talk .story-name { background: #8a0a14; }
+.boss-talking .hud { visibility: hidden; }
+.boss-talk .story-name { display: none; }

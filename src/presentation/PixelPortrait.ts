@@ -1,5 +1,10 @@
 import type { Mood } from '../domain/content/story';
+import type { BossTalkId } from '../domain/content/bossTalk';
+import { bossBust } from './bossArt';
 import { ponyBust } from './storyArt';
+
+export type PortraitWho = 'lucky' | 'parcel' | BossTalkId;
+const isBoss = (who: PortraitWho): who is BossTalkId => who !== 'lucky' && who !== 'parcel';
 
 /** Resolution of the portrait in "game pixels" (it is shown 3-4x bigger without smoothing). */
 const SIZE = 64;
@@ -30,6 +35,8 @@ const PALETTES: Record<string, Palette> = {
   sad: { a: hexRgb('#4a6aff'), b: hexRgb('#0a0f2a'), rim: hexRgb('#9fd8ff') },
   surprised: { a: hexRgb('#7dff6b'), b: hexRgb('#0f4a3a'), rim: hexRgb('#ff6ad5') },
   skeleton: { a: hexRgb('#5a0a0a'), b: hexRgb('#050505'), rim: hexRgb('#ff2a2a') },
+  /** Floor bosses after the fight: blood red stripes on black, a sick green rim light. */
+  boss: { a: hexRgb('#8a0a14'), b: hexRgb('#120204'), rim: hexRgb('#9aff6a') },
 };
 
 const INK = hexRgb('#120810');
@@ -53,12 +60,19 @@ export class PixelPortrait {
   private blinking = 0;
   private mouthOpen = false;
 
-  constructor(private readonly who: 'lucky' | 'parcel', private readonly mirror: boolean) {
+  constructor(private who: PortraitWho, private readonly mirror: boolean) {
     this.canvas = document.createElement('canvas');
     this.canvas.width = SIZE;
     this.canvas.height = SIZE;
     this.canvas.className = 'px-portrait';
     this.g = this.canvas.getContext('2d');
+  }
+
+  /** Shows somebody else (the boss portrait is reused for every boss). */
+  setWho(who: PortraitWho): void {
+    if (who === this.who) return;
+    this.who = who;
+    this.frames.clear();
   }
 
   setLook(wear: number, mood: Mood): void {
@@ -101,7 +115,9 @@ export class PixelPortrait {
     if (have && have !== 'loading') return have;
     if (!have) {
       this.frames.set(key, 'loading');
-      const svg = ponyBust(this.who, this.wear, { mood: this.mood, open, blink })
+      const who = this.who;
+      const art = isBoss(who) ? bossBust(who, { mood: this.mood, open, blink }) : ponyBust(who, this.wear, { mood: this.mood, open, blink });
+      const svg = art
         .replace('viewBox="0 0 420 440"', `viewBox="${CROP.x} ${CROP.y} ${CROP.w} ${CROP.h}" width="${SIZE * 2}" height="${SIZE * 2}" xmlns="http://www.w3.org/2000/svg"`)
         .replace(/class="[^"]*"/g, '');
       const img = new Image();
@@ -172,6 +188,7 @@ export class PixelPortrait {
   }
 
   private palette(): Palette {
+    if (isBoss(this.who)) return PALETTES.boss!;
     if (this.wear >= 4 && this.who === 'parcel') return PALETTES.skeleton!;
     return PALETTES[this.mood] ?? PALETTES[this.who]!;
   }
@@ -180,7 +197,8 @@ export class PixelPortrait {
   private draw(): void {
     const g = this.g;
     if (!g) return;
-    const pal = this.mood === 'neutral' || this.mood === 'smirk' ? (this.wear >= 4 && this.who === 'parcel' ? PALETTES.skeleton! : PALETTES[this.who]!) : this.palette();
+    const who = this.who;
+    const pal = isBoss(who) || !(this.mood === 'neutral' || this.mood === 'smirk') ? this.palette() : this.wear >= 4 && who === 'parcel' ? PALETTES.skeleton! : PALETTES[who]!;
     // dithered diagonal stripes that scroll, with a darker band at the bottom
     const img = g.createImageData(SIZE, SIZE);
     const p = img.data;

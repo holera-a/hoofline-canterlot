@@ -180,6 +180,8 @@ export const EN_UI: Readonly<Record<string, string>> = {
   'story.endLine': "Thank you for playing. The house is closed. For now.",
   'story.who.lucky': 'Lucky Streak',
   'story.who.parcel': 'Postmare Parcel',
+  'bossTalk.hint': 'ENTER &middot; continue &nbsp;&nbsp; ESC &middot; skip',
+  'bossTalk.kicker': 'Last words',
   'story.hint': 'ENTER &middot; continue &nbsp;&nbsp; ESC &middot; skip',
   'story.hintBoard': 'ENTER &middot; board the train',
   'story.hintEnd': 'ENTER &middot; the end',

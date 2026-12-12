@@ -354,3 +354,44 @@ describe('apple pacing', () => {
     expect(appleAllowed(3, 0, true)).toBe(true);
   });
 });
+
+describe('boss last words', () => {
+  it('every floor boss has a scene, and it freezes the fight until it is read', async () => {
+    const { bossTalk } = await import('../src/domain/content/bossTalk');
+    for (const id of ['pitBoss', 'bandit', 'chrysalis']) {
+      const lines = bossTalk(id)!;
+      expect(lines.length).toBeGreaterThan(2);
+      expect(lines.some((l) => l.who === 'lucky')).toBe(true);
+    }
+    expect(bossTalk('drone')).toBeNull();
+
+    const { h, w, add, step } = arena();
+    const boss = add('pitBoss', 6, 0);
+    w.boss = boss;
+    step(0.1);
+    boss.hp = 0.01;
+    step(0.5, { ...idle, aimX: boss.pos.x, aimZ: boss.pos.z, fire: true });
+    expect(boss.alive).toBe(false);
+    step(1.5);
+    expect(h.session.bossTalk?.boss).toBe('pitBoss');
+    const t = w.time;
+    step(1);
+    expect(w.time).toBe(t); // frozen
+    h.session.finishBossTalk();
+    step(0.2);
+    expect(w.time).toBeGreaterThan(t);
+    expect(h.count('bossTalk')).toBe(2);
+  });
+
+  it('is skipped when story scenes are turned off', () => {
+    const { h, w, add, step } = arena();
+    h.session.updateSettings({ story: false });
+    const boss = add('bandit', 6, 0);
+    w.boss = boss;
+    step(0.1);
+    boss.hp = 0.01;
+    step(0.5, { ...idle, aimX: boss.pos.x, aimZ: boss.pos.z, fire: true });
+    step(1.5);
+    expect(h.session.bossTalk).toBeNull();
+  });
+});

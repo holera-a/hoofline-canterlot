@@ -9,6 +9,7 @@ import { SettingsView } from './SettingsView';
 import { DebugPanel } from './DebugPanel';
 import { h } from './dom';
 import { Hud } from './Hud';
+import { BossTalkView } from './BossTalkView';
 import { StoryView } from './StoryView';
 import { Screens, type LaunchOptions } from './Screens';
 
@@ -18,6 +19,7 @@ export class Ui implements FrameView {
   private readonly screens: Screens;
   private readonly casino: CasinoView;
   private readonly story: StoryView;
+  private readonly bossTalk: BossTalkView;
   private readonly overlay: HTMLElement;
   private readonly crosshair: Crosshair;
   private readonly lift: ElevatorTransition;
@@ -39,6 +41,7 @@ export class Ui implements FrameView {
       else if (e.phase === 'story' || e.phase === 'victory') this.lift.arrive(translator.t('lift.home'));
     });
     this.story = new StoryView(this.overlay, session, audio, tx);
+    this.bossTalk = new BossTalkView(this.overlay, session, audio, tx);
     this.crosshair = new Crosshair(this.overlay, bus, session);
   }
 
@@ -49,6 +52,7 @@ export class Ui implements FrameView {
     this.screens.update();
     this.casino.update(realDt);
     this.story.update(realDt);
+    this.bossTalk.update(realDt);
     this.crosshair.update(realDt);
     this.overlay.dataset.phase = this.session.phase;
   }

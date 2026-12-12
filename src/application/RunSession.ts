@@ -1,5 +1,7 @@
 import type { Lang } from '../domain/i18n/format';
+import { bossTalk, type BossTalkLine } from '../domain/content/bossTalk';
 import { epilogue, storyBefore, type StoryScene } from '../domain/content/story';
+import type { Enemy } from '../domain/entities/Enemy';
 import { homeSpec, type RunMode, type LevelSpec, pickActivity, specForLevel, RUN_LENGTH } from '../domain/content/levels';
 import { Player } from '../domain/entities/Player';
 import { createRng, type Rng } from '../domain/math/rng';
@@ -43,6 +45,11 @@ export class RunSession {
   story: StoryScene | null = null;
   /** True once the front door is open at home: the dialogue is on screen. */
   storyDialogue = false;
+  /** Last words of a floor boss: the fight is frozen while this is on screen. */
+  bossTalk: { readonly boss: string; readonly lines: readonly BossTalkLine[] } | null = null;
+  /** The floor boss being fought (to notice the moment it dies). */
+  private bossSeen: Enemy | null = null;
+  private bossTalkTimer = 0;
   /** Story scenes between floors can be switched off (tests, ?nostory). */
   storyEnabled = false;
   player = new Player();
@@ -153,7 +160,7 @@ export class RunSession {
   }
 
   update(dt: number, intent: PlayerIntent): void {
-    if (this.paused) return;
+    if (this.paused || this.bossTalk) return;
 
     if (this.phase === 'story' && this.sim) {
       // walking around at home: the dialogue starts once the front door is open
@@ -170,6 +177,7 @@ export class RunSession {
       if (this.phase === 'level') this.elapsed += dt;
       this.sim.update(dt, intent);
       const w = this.sim.world;
+      if (!this.attract) this.watchBoss(w, dt);
 
       if (this.attract) {
         if (w.phase === 'cleared') {
@@ -223,6 +231,32 @@ export class RunSession {
     this.enterStoryOrLevel();
   }
 
+  /**
+   * A floor boss that has just died gets a moment (the slow-mo kill and the gore), then the game
+   * freezes and it says its last words (if story scenes are on and the player survived).
+   */
+  private watchBoss(w: GameWorld, dt: number): void {
+    if (w.boss && w.boss.def.ai.kind === 'miniboss') this.bossSeen = w.boss;
+    const boss = this.bossSeen;
+    if (!boss || boss.alive) return;
+    this.bossTalkTimer += dt;
+    if (this.bossTalkTimer < 1.3 || w.phase === 'dead') return;
+    this.bossSeen = null;
+    this.bossTalkTimer = 0;
+    const lines = bossTalk(boss.def.id);
+    if (!lines || !this.save.settings.story || !w.player.alive) return;
+    this.bossTalk = { boss: boss.def.id, lines };
+    this.bus.emit({ type: 'bossTalk', boss: boss.def.id, on: true });
+  }
+
+  /** The boss scene is over (read or skipped): back to the fight. */
+  finishBossTalk(): void {
+    if (!this.bossTalk) return;
+    const boss = this.bossTalk.boss;
+    this.bossTalk = null;
+    this.bus.emit({ type: 'bossTalk', boss, on: false });
+  }
+
   /** The player has read the scene: go on to the floor (or, after the epilogue, to the victory screen). */
   finishStory(): void {
     if (this.phase !== 'story') return;
@@ -235,7 +269,7 @@ export class RunSession {
   }
 
   togglePause(): void {
-    if (this.phase === 'level' && !this.attract) this.paused = !this.paused;
+    if (this.phase === 'level' && !this.attract && !this.bossTalk) this.paused = !this.paused;
   }
 
   backToMenu(): void {
@@ -399,6 +433,9 @@ export class RunSession {
   }
 
   private endSim(): void {
+    this.bossSeen = null;
+    this.bossTalk = null;
+    this.bossTalkTimer = 0;
     this.sim?.dispose();
     this.sim = null;
   }

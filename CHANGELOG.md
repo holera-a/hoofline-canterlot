@@ -3,6 +3,12 @@
 All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](https://semver.org/).
 
+## [0.9.0] - Last words
+
+### Added
+- **Floor bosses talk when they die.** About a second after the kill the fight freezes and the boss gets a few last lines with Lucky (`domain/content/bossTalk.ts`, English and Ukrainian). Each one knows something Lucky does not want to hear: the pit boss says her sister never came to the casino, Lucky did, and pawned the jar herself; the bandit remembers every coin she fed it; the hive queen found nothing in her to eat. Enter / click goes on, Esc skips; turned off together with the story scenes in the settings.
+- **Beaten-up boss portraits** (`presentation/bossArt.ts`, original designs): an old croupier with a gouged-out eye and a slashed muzzle, a slot-machine head with smashed glass, torn wires and a bleeding coin slot, a pale moth-like hive queen with a burst eye and a snapped antenna. They go through the same dithered pixel-art pipeline as the other talking heads (`PixelPortrait` now takes a boss id), on a blood-red stripe palette; the HUD hides while they talk and the silent speaker sinks into the dark.
+
 ## [0.8.4] - Docs by topic, unlimited casino, scarcer bits
 
 ### Changed

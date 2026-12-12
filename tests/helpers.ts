@@ -29,6 +29,8 @@ export function createHeadless(demo = true) {
     const dt = 1 / 60;
     let t = 0;
     while (t < seconds && !until()) {
+      // the bot does not read: a boss's last words are skipped at once
+      if (session.bossTalk) session.finishBossTalk();
       const w = session.world;
       session.update(dt, w ? bot.intent(w, dt) : { moveX: 0, moveZ: 0, aimX: 0, aimZ: 0, fire: false, dash: false, kick: false, weaponSlot: null, weaponCycle: 0, swapWeapon: false });
       t += dt;

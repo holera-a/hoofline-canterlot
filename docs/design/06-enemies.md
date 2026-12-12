@@ -37,6 +37,9 @@ Casino re-spin: while choosing cards you may **HOLD** up to two reels (`Q`/`W`/`
 
 Boss mercy: each time Discord changes stage the player is healed by one apple and gets 2.4 s without attacks.
 
+### Last words (v0.9)
+When a floor boss dies, the fight freezes for a short scene: the boss's dithered, badly beaten portrait on the right, Lucky on the left, four or five lines. They are the main hint that Lucky is not the hero of this story: the jar was never stolen, she pawned it and played it away herself, and she has been chasing her own shadow through the casino.
+
 ### Healing apples (v0.8.3)
 Health used to come back only from Lucky Streak and the casino. Now a fight can refill it too:
 - a **medic** drops a red apple 30 % of the time, a **floor boss** always drops one;

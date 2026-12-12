@@ -1,7 +1,7 @@
 {
   "name": "hoofline-canterlot",
   "productName": "Hoofline Canterlot",
-  "version": "0.8.3",
+  "version": "0.9.0",
   "description": "Hoofline Canterlot: Lucky Streak (desktop build)",
   "main": "main.cjs",
   "license": "MIT"

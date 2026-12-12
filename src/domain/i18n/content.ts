@@ -6,6 +6,7 @@
 import { BUFFS } from '../content/buffs';
 import { ENEMIES } from '../content/enemies';
 import { specForLevel, RUN_LENGTH } from '../content/levels';
+import { bossTalkStrings } from '../content/bossTalk';
 import { storyStrings } from '../content/story';
 import { UPGRADES } from '../content/upgrades';
 import { WEAPONS } from '../content/weapons';
@@ -33,5 +34,5 @@ export function contentStrings(): Record<string, string> {
     out[`upgrade.${u.id}.text`] = u.text;
     if (u.alt) out[`upgrade.${u.id}.alt`] = u.alt.text;
   }
-  return { ...out, ...storyStrings() };
+  return { ...out, ...storyStrings(), ...bossTalkStrings() };
 }

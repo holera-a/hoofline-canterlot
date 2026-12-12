@@ -44,6 +44,7 @@ export type GameEvent =
   | { type: 'reflect'; x: number; z: number }
   | { type: 'bitCollected'; x: number; z: number; value: number }
   | { type: 'appleEaten'; x: number; z: number; hp: number }
+  | { type: 'bossTalk'; boss: string; on: boolean }
   | { type: 'appleDropped'; x: number; z: number }
   | { type: 'weaponChanged'; weapon: WeaponId }
   | { type: 'comboBroken' }

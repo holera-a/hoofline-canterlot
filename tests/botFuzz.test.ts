@@ -55,6 +55,7 @@ function playRun(mode: RunMode, seed: number, startLevel: number, god: boolean, 
   let lastProgress = 0;
   let t = 0;
   while (t < maxSeconds) {
+    if (h.session.bossTalk) h.session.finishBossTalk(); // the bot skips a boss's last words
     const w = h.session.world;
     const intent = w ? h.bot.intent(w, dt) : undefined;
     if (!intent) break;
