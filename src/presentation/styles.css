@@ -69,7 +69,7 @@ button { font: inherit; }
 .obj-bar { height: 4px; background: rgba(0, 0, 0, 0.55); border: 1px solid rgba(201, 162, 75, 0.35); overflow: hidden; }
 .obj-bar i { background: var(--brass); transition: transform 0.2s; }
 
-.boss-bar { position: absolute; left: 50%; top: 168px; transform: translateX(-50%); width: min(640px, 60vw); text-align: center; }
+.boss-bar { position: absolute; left: 50%; top: 222px; transform: translateX(-50%); width: min(640px, 60vw); text-align: center; }
 .boss-name { font-family: var(--pixel); font-size: 15px; letter-spacing: 0.16em; color: var(--cream); text-shadow: 0 2px 0 #000; margin-bottom: 5px; }
 .boss-fill { height: 12px; border: 1px solid var(--brass); padding: 2px; background: rgba(0, 0, 0, 0.7); }
 .boss-fill i { background: repeating-linear-gradient(90deg, var(--crimson) 0 10px, #7d1019 10px 12px); }
