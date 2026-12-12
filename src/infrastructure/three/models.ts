@@ -753,6 +753,7 @@ function buildBomber(): CreatureRig {
   sac.add(mesh(new TorusGeometry(0.3, 0.05, 8, 20), std(0x2a1a12, 0.6), 1, 1, 1, -0.05, 1.5, 0).rotateX(Math.PI / 2));
   for (const z of [0.3, -0.3]) sac.add(mesh(CYL, std(0x2a1a12, 0.6), 0.07, 0.9, 0.07, -0.05, 1.2, z).rotateZ(0.3));
   rig.body.add(sac);
+  rig.body.userData.sac = sac;
   rig.gibs.push({ obj: sac, kind: 'torso' });
   return rig;
 }
@@ -767,8 +768,8 @@ function buildGuard(): CreatureRig {
   const goldDark = std(0xa07a20, 0.4, 0.8);
   // breastplate and helmet
   const plate = new Mesh(barrel(0.7, (t) => 0.5 * Math.pow(Math.max(0, 1 - (2 * t - 1) ** 6), 0.5)), gold);
-  plate.scale.set(1, 1.08, 0.92);
-  plate.position.set(0.32, 1.0, 0);
+  plate.scale.set(1, 1.12, 1.26);
+  plate.position.set(0.3, 1.0, 0);
   rig.body.add(plate);
   rig.gibs.push({ obj: plate, kind: 'torso' });
   const helm = new Group();
@@ -784,6 +785,7 @@ function buildGuard(): CreatureRig {
   shield.add(mesh(new TorusGeometry(0.75, 0.05, 8, 30), goldDark, 1, 1, 1, 0.02, 0, 0).rotateY(Math.PI / 2));
   shield.position.set(1.55, 1.25, 0);
   rig.body.add(shield);
+  rig.body.userData.shield = shield;
   rig.gibs.push({ obj: shield, kind: 'limb' });
   return rig;
 }
@@ -805,6 +807,7 @@ function buildSniper(): CreatureRig {
   rifle.add(ell(lens, 0.17, 0.17, 0.17, 1.2, 0, 0));
   rifle.position.set(1.1, 1.55, 0.42);
   rig.body.add(rifle);
+  rig.body.userData.rifle = rifle;
   rig.gibs.push({ obj: rifle, kind: 'limb' });
   return rig;
 }
@@ -825,6 +828,7 @@ function buildWindigo(): CreatureRig {
   const mist = new Group();
   for (let i = 0; i < 4; i++) mist.add(ell(std(0xdff6ff, 1), 0.7 - i * 0.12, 0.25, 0.5, -1.1 - i * 0.55, 0.55 - i * 0.05, 0));
   rig.body.add(mist);
+  rig.body.userData.mist = mist;
   rig.gibs.push({ obj: mist, kind: 'tail' });
   return rig;
 }
@@ -852,7 +856,18 @@ function buildMedic(): CreatureRig {
   rig.gibs.push({ obj: bag, kind: 'torso' });
   const heal = glowMaterial(0x7dff9a, 1.8);
   rig.head!.add(ell(heal, 0.12, 0.12, 0.12, 0.2, 0.75, 0));
-  return rig;
+  // heal sparkles: little green crosses orbiting above the medic (they swell while it heals)
+  const orbs = new Group();
+  const plus = new Group();
+  plus.add(mesh(BOX, heal, 0.3, 0.09, 0.09), mesh(BOX, heal, 0.09, 0.3, 0.09));
+  for (let i = 0; i < 3; i++) {
+    const s = plus.clone();
+    const a = (i / 3) * Math.PI * 2;
+    s.position.set(Math.cos(a) * 1.15, 2.7 + i * 0.1, Math.sin(a) * 1.15);
+    orbs.add(s);
+  }
+  rig.body.add(orbs);
+  return { ...rig, orbs };
 }
 
 /** Pit Boss "Brass Knuckles": a huge earth pony bouncer in a waistcoat and bowler, brass knuckles glowing. */
@@ -972,6 +987,10 @@ function buildPostmare(wear: number): CreatureRig {
 }
 
 export function buildEnemy(id: EnemyId, variant = 0): CreatureRig {
+  return { ...buildEnemyRig(id, variant), kind: id };
+}
+
+function buildEnemyRig(id: EnemyId, variant: number): CreatureRig {
   switch (id) {
     case 'pitBoss': return buildPitBoss();
     case 'bandit': return buildBandit();
@@ -1085,6 +1104,63 @@ export const newAnimState = (): AnimState => ({
 
 const RAINBOW = new Color();
 
+/** The one move that makes each non-pony creature recognisable: growl, stomp, sparkle, tremble, twist. */
+function signature(rig: CreatureRig, s: AnimState, k: number): void {
+  const { t } = s;
+  const ud = rig.body.userData;
+  switch (rig.kind) {
+    case 'wolf': // growl: the whole wooden body rocks and the head shakes, harder once it has seen you
+      rig.body.rotation.x += Math.sin(t * 9) * 0.045 * (1 + s.glow * 2);
+      if (rig.head) rig.head.rotation.y += Math.sin(t * 13) * 0.14 * (0.3 + s.glow + s.alert);
+      if (rig.tail) rig.tail.rotation.z = Math.sin(t * 5) * 0.2;
+      break;
+    case 'ursa': // heavy lumber: the body dips on every stomp and rolls from side to side
+      rig.body.position.y -= Math.abs(Math.cos(s.walk)) ** 6 * 0.2 * k;
+      rig.body.rotation.x += Math.sin(s.walk) * 0.07 * k;
+      if (rig.head) rig.head.rotation.z += Math.sin(s.walk * 2) * 0.06 * k;
+      break;
+    case 'sniper': { // the rifle trembles while it aims
+      const rifle = ud.rifle as Object3D | undefined;
+      if (rifle) {
+        rifle.rotation.y = Math.sin(t * 47) * 0.02 * (0.3 + s.attack * 2);
+        rifle.rotation.z = Math.sin(t * 39) * 0.015 * (0.3 + s.attack * 2);
+      }
+      break;
+    }
+    case 'bomber': { // the blast sac swells and flickers faster the closer it is to blowing
+      const sac = ud.sac as Object3D | undefined;
+      if (sac) sac.scale.setScalar(1 + Math.sin(t * (7 + s.glow * 20)) * (0.08 + s.glow * 0.1));
+      break;
+    }
+    case 'windigo': { // the frost mist streams behind it
+      const mist = ud.mist as Object3D | undefined;
+      if (mist) {
+        mist.scale.x = 1 + k * 0.45;
+        mist.rotation.y = Math.sin(t * 2.5) * 0.25;
+      }
+      break;
+    }
+    case 'guard': { // shield bobs and thrusts forward on the attack
+      const shield = ud.shield as Object3D | undefined;
+      if (shield) {
+        shield.position.x = 1.55 + s.attack * 0.35;
+        shield.position.y = 1.25 + Math.sin(s.walk) * 0.05 * k;
+      }
+      break;
+    }
+    case 'discord': // floats and twists like a ribbon
+      rig.body.rotation.x = Math.sin(t * 1.3) * 0.22;
+      rig.body.rotation.y = Math.sin(t * 0.9) * 0.18;
+      if (rig.head) rig.head.rotation.y += Math.sin(t * 2.1) * 0.45;
+      break;
+    case 'pinata': case 'goldPinata': // a party piñata wobbles on its string
+      rig.body.rotation.x += Math.sin(t * 4.5) * 0.09;
+      break;
+    default:
+      break;
+  }
+}
+
 /** Applies idle / walking / flying / telegraph / reaction animation to a rig. */
 export function animateRig(rig: CreatureRig, s: AnimState): void {
   const { t, walk, hurt, alert, cast, kick, hop } = s;
@@ -1175,10 +1251,14 @@ export function animateRig(rig: CreatureRig, s: AnimState): void {
     rig.head.rotation.y = Math.sin(t * 0.8 + seed) * 0.55 * s.look;
   }
   if (rig.hornGlow) {
-    const g = (0.12 + cast * 0.5 + s.alicorn * 0.15) * (1 + Math.sin(t * 9) * 0.15 * (cast + 0.3));
+    const g = (0.2 + cast * 0.3 + s.alicorn * 0.1) * (1 + Math.sin(t * 9) * 0.15 * (cast + 0.3));
     rig.hornGlow.scale.setScalar(g);
   }
-  if (rig.orbs) rig.orbs.rotation.y = t * (2.2 + s.attack * 5);
+  if (rig.orbs) {
+    rig.orbs.rotation.y = t * (2.2 + s.attack * 5);
+    if (rig.kind === 'medic') rig.orbs.scale.setScalar(0.55 + s.attack * 0.7 + Math.sin(t * 6) * 0.08);
+  }
+  if (rig.kind) signature(rig, s, k);
   const segments = rig.body.userData.segments as Mesh[] | undefined;
   if (segments) {
     segments.forEach((sg, i) => {

@@ -256,6 +256,7 @@ export class Effects {
     bus.on('bitCollected', (e) => p.burst(e.x, 1.2, e.z, 4, 0xffd23f, 4, 0.12, 0.3, 3));
     bus.on('reelsSpun', (e) => {
       if (e.kind === 'mixed') return;
+      if (e.kind === 'jackpot' || e.kind === 'alicorn') entities.celebrate(); // Lucky hops for joy
       this.kick(e.kind === 'pair' ? 0.4 : 1.2, e.kind === 'pair' ? 0.004 : 0.01);
     });
     bus.on('streakEffect', (e) => {
@@ -274,6 +275,7 @@ export class Effects {
       p.ring(e.x, e.z, 5, 0xffd23f, 0.7);
     });
     bus.on('levelCleared', () => {
+      entities.celebrate();
       this.flashColor(1, 0.95, 0.7, 0.3);
       this.kick(1.2, 0.01);
     });

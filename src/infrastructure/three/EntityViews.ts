@@ -21,6 +21,7 @@ const TAIL_REACH = 1.55;
 const BODY_HALF_WIDTH = 0.35;
 const MAX_PICKUPS = 400;
 const MAX_APPLES = 32;
+const TRAIL_BEADS = 28;
 const WHITE = new Color(1, 1, 1);
 /** How far (world units) the Blueprint reveals unseen enemies. */
 const BLUEPRINT_RANGE = 26;
@@ -55,6 +56,10 @@ export class EntityViews {
   private prevInvulnerable = 0;
   private hurtLeft = 0;
   private hopLeft = 0;
+  /** Alicorn light trail: a ring of glowing beads that shrink and drift as the hero runs. */
+  private readonly trail: Mesh[] = [];
+  private trailNext = 0;
+  private trailClock = 0;
   private playerWalk = 0;
   /** Visual shift along the heading that keeps the head and tail out of walls. */
   private playerShift = 0;
@@ -117,6 +122,14 @@ export class EntityViews {
     haloGeo.rotateX(-Math.PI / 2);
     this.appleGlow = new InstancedMesh(haloGeo, new MeshBasicMaterial({ map: tracerTexture, color: 0xff4a5a, transparent: true, depthWrite: false, blending: AdditiveBlending, toneMapped: false }), MAX_APPLES);
     for (const m of [this.apples, this.appleLeaves, this.appleGlow]) { m.frustumCulled = false; m.count = 0; }
+    const bead = new SphereGeometry(0.28, 8, 6);
+    for (let i = 0; i < TRAIL_BEADS; i++) {
+      const m = new Mesh(bead, new MeshBasicMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, toneMapped: false }));
+      m.visible = false;
+      m.userData.life = 0;
+      this.group.add(m);
+      this.trail.push(m);
+    }
     this.group.add(this.bolts, this.boltGlow, this.coins, this.apples, this.appleLeaves, this.appleGlow);
 
     const ringGeo = new RingGeometry(0.9, 1, 36);
@@ -228,6 +241,7 @@ export class EntityViews {
     a.alicorn += ((p.hasBuff('alicorn') ? 1 : 0) - a.alicorn) * Math.min(1, dt * 4);
     a.hop = this.hopLeft / 0.9;
     animateRig(rig, a);
+    this.updateTrail(p.hasBuff('alicorn') && speed > 1.5, p.pos.x, p.pos.z, t, dt);
 
     if (p.hasBuff('alicorn')) {
       this.halo.visible = true;
@@ -253,6 +267,28 @@ export class EntityViews {
     this.weaponHolder.scale.setScalar(1.25 + Math.min(5, p.weaponLevel(p.current) - 1) * 0.06);
     this.outfit.update(p, t);
     this.weaponHolder.rotation.z = p.muzzle > 0 ? 0.35 * p.muzzle : 0;
+  }
+
+  /** A rainbow-coloured light trail behind the hero while the alicorn power-up runs. */
+  private updateTrail(on: boolean, x: number, z: number, t: number, dt: number): void {
+    this.trailClock += dt;
+    if (on && this.trailClock > 0.03) {
+      this.trailClock = 0;
+      const m = this.trail[this.trailNext]!;
+      this.trailNext = (this.trailNext + 1) % TRAIL_BEADS;
+      m.position.set(x, 1.1, z);
+      m.userData.life = 1;
+      (m.material as MeshBasicMaterial).color.setHSL((t * 0.9) % 1, 1, 0.6).multiplyScalar(2);
+    }
+    for (const m of this.trail) {
+      const life = m.userData.life as number;
+      if (life <= 0) { m.visible = false; continue; }
+      const l = Math.max(0, life - dt * 1.8);
+      m.userData.life = l;
+      m.visible = l > 0;
+      m.scale.setScalar(l * 1.3);
+      m.position.y += dt * 0.5;
+    }
   }
 
   /** Free distance (up to `reach`) along a direction, checked along the centre line and both flanks. */
@@ -381,7 +417,8 @@ export class EntityViews {
     const hit = world.level.raycast(ax, az, ax + e.facing.x * reach, az + e.facing.z * reach);
     const len = Math.max(0.5, (hit ? hit.t : 1) * reach);
     const locked = e.phaseTime < 0.35;
-    const w = locked ? 0.16 : 0.07;
+    // the beam trembles (width flicker) until the aim locks; its direction stays the true line of fire
+    const w = (locked ? 0.16 : 0.07) * (locked ? 1 : 1 + Math.sin(t * 61) * 0.3);
     v.laser.position.set(ax + e.facing.x * len / 2, 1.5, az + e.facing.z * len / 2);
     v.laser.rotation.set(0, -Math.atan2(e.facing.z, e.facing.x), 0);
     v.laser.scale.set(len, w, w);
