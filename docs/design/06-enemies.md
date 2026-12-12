@@ -29,7 +29,7 @@ Most enemies start on a **patrol route** (chance depends on the type); when one 
 
 **Story:** between floors the player is at home; Postmare Parcel delivers a letter from Mr. A. Quill with the next destination ticket. An epilogue plays before the victory screen.
 
-**Unlimited prizes:** after picking a card in the casino you can pay the flat spin price again and again for another roll and another pick.
+**Unlimited prizes:** after picking a card in the casino you can pay the spin price again and again (it rises with every spin in the visit) for another roll and another pick.
 
 Stage 3 of Discord opens with a **chaos shift**: the pillars of the vault fly to new positions, so the cover you were using disappears.
 
