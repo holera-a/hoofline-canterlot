@@ -4,7 +4,7 @@ import {
 import { ENEMIES } from '../../domain/content/enemies';
 import { installToonShading } from './toon';
 import { createPost } from './post';
-import { animateRig, buildEnemy, buildPlayer, type CreatureRig } from './models';
+import { animateRig, buildEnemy, buildPlayer, newAnimState, type AnimState, type CreatureRig } from './models';
 
 /**
  * Debug page (`?models`): every creature model in a row on a neutral floor, rendered with the same toon shading,
@@ -74,13 +74,27 @@ export function startModelViewer(container: HTMLElement, params: URLSearchParams
 
   let pose = params.get('pose') ?? 'idle';
   let t = 0;
-  const walk = rigs.map(() => 0);
+  const states: AnimState[] = rigs.map(() => newAnimState());
+  const pick = (n: string): number => Number(params.get(n) ?? 0);
   const step = (dt: number): void => {
     t += dt;
     const speed = pose === 'run' ? 8 : pose === 'trot' ? 4 : 0;
     rigs.forEach((rig, i) => {
-      walk[i]! += dt * (4 + speed * 1.1);
-      animateRig(rig, t, speed, walk[i]!, 0, 0, 0);
+      const a = states[i]!;
+      a.t = t;
+      a.speed = speed;
+      a.walk += dt * (4 + speed * 1.1);
+      a.hurt = pick('hurt');
+      a.alert = pick('alert');
+      a.cast = pick('cast');
+      a.kick = pick('kick');
+      a.dash = pick('dash');
+      a.alicorn = pick('alicorn');
+      a.hop = pick('hop');
+      a.attack = pick('attack');
+      a.glow = pick('glow');
+      a.look = pick('look');
+      animateRig(rig, a);
     });
     post.composer.render(dt);
   };

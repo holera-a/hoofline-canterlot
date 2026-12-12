@@ -9,7 +9,7 @@ import type { Enemy } from '../../domain/entities/Enemy';
 import type { GameWorld } from '../../application/GameWorld';
 import { angleDiff } from '../../domain/math/geometry';
 import { PlayerOutfit } from './outfit';
-import { animateRig, buildEnemy, buildPlayer, buildWeaponModel, glowMaterial, type CreatureRig } from './models';
+import { animateRig, buildEnemy, buildPlayer, buildWeaponModel, glowMaterial, newAnimState, type AnimState, type CreatureRig } from './models';
 
 const MAX_PROJECTILES = 600;
 /** Player model scale; matches the head / rump collision circles in PlayerSystem. */
@@ -35,6 +35,11 @@ interface EnemyView {
   bar: Mesh;
   barBack: Mesh;
   alertMark: Mesh;
+  /** Reused animation inputs. */
+  anim: AnimState;
+  /** Clock time when the enemy last noticed the player (for the head-snap). */
+  alertAt: number;
+  wasAlerted: boolean;
   /** Sniper laser sight (created lazily). */
   laser?: Mesh;
   /** Blueprint blip: a floor arrow showing where an unseen enemy is heading. */
@@ -46,6 +51,10 @@ export class EntityViews {
   readonly group = new Group();
   private readonly player = buildPlayer();
   private playerHeading = 0;
+  private readonly playerAnim = newAnimState();
+  private prevInvulnerable = 0;
+  private hurtLeft = 0;
+  private hopLeft = 0;
   private playerWalk = 0;
   /** Visual shift along the heading that keeps the head and tail out of walls. */
   private playerShift = 0;
@@ -136,6 +145,11 @@ export class EntityViews {
     v.blip?.removeFromParent();
   }
 
+  /** A little victory hop of the hero (jackpot on the reels, level cleared). */
+  celebrate(): void {
+    this.hopLeft = 0.9;
+  }
+
   get playerRig(): CreatureRig {
     return this.player;
   }
@@ -155,7 +169,7 @@ export class EntityViews {
     for (const m of [barBack, bar, alertMark]) m.visible = false;
     rig.root.traverse((o) => { if (o instanceof Mesh && !o.userData.outline) o.castShadow = true; });
     this.group.add(rig.root, barBack, bar, alertMark);
-    v = { rig, walk: Math.random() * 6, lastX: e.pos.x, lastZ: e.pos.z, heading: 0, shown: 0, bar, barBack, alertMark };
+    v = { rig, walk: Math.random() * 6, lastX: e.pos.x, lastZ: e.pos.z, heading: 0, shown: 0, bar, barBack, alertMark, anim: newAnimState(), alertAt: -9, wasAlerted: e.alert === 'alerted' };
     this.enemies.set(e.id, v);
     return v;
   }
@@ -193,12 +207,27 @@ export class EntityViews {
     rig.root.rotation.y = this.playerHeading;
     const blink = p.invulnerable > 0 && p.dashTime <= 0 && Math.floor(t * 20) % 2 === 0;
     rig.root.visible = !blink;
-    // dash = stretched, kick = lunge forward
+    // dash = stretched; the rest (kick rear-up, recoil, horn spark, alicorn wings, flinch, hop) is in animateRig
     const stretch = p.dashTime > 0 ? 1.35 : 1;
     rig.root.scale.set(PLAYER_SCALE * stretch, PLAYER_SCALE / (stretch * 0.9 + 0.1), PLAYER_SCALE);
-    if (p.kickAnim > 0) rig.body.position.x = 0.5 * (p.kickAnim / 0.22);
-    else rig.body.position.x = 0;
-    animateRig(rig, t, speed, this.playerWalk, p.muzzle > 0 ? 0.25 : 0, 0, p.muzzle);
+    const a = this.playerAnim;
+    if (p.invulnerable > this.prevInvulnerable + 0.3 && p.dashTime <= 0 && p.alive) this.hurtLeft = 0.35;
+    this.prevInvulnerable = p.invulnerable;
+    this.hurtLeft = Math.max(0, this.hurtLeft - dt);
+    this.hopLeft = Math.max(0, this.hopLeft - dt);
+    a.t = t;
+    a.speed = speed;
+    a.walk = this.playerWalk;
+    a.flash = p.muzzle > 0 ? 0.25 : 0;
+    a.glow = 0;
+    a.attack = p.muzzle > 0 ? p.muzzle / 0.08 : 0;
+    a.cast = Math.max(Math.min(1, p.muzzle * 12), a.cast - dt * 5);
+    a.hurt = this.hurtLeft / 0.35;
+    a.kick = p.kickAnim / 0.22;
+    a.dash = p.dashTime > 0 ? 1 : 0;
+    a.alicorn += ((p.hasBuff('alicorn') ? 1 : 0) - a.alicorn) * Math.min(1, dt * 4);
+    a.hop = this.hopLeft / 0.9;
+    animateRig(rig, a);
 
     if (p.hasBuff('alicorn')) {
       this.halo.visible = true;
@@ -266,7 +295,22 @@ export class EntityViews {
       v.heading += angleDiff(v.heading, target) * Math.min(1, dt * 12);
       rig.root.rotation.y = v.heading;
       const windup = e.phase === 'windup' || e.phase === 'aim' || e.phase === 'summon';
-      animateRig(rig, t, moved / Math.max(dt, 0.001), v.walk, e.flash > 0 ? 0.9 : 0, windup ? 1 : e.alert === 'alerted' ? 0.35 : 0, windup ? 1 : 0);
+      const a = v.anim;
+      const alertedNow = e.alert === 'alerted';
+      if (alertedNow && !v.wasAlerted) v.alertAt = t;
+      v.wasAlerted = alertedNow;
+      a.t = t;
+      a.speed = moved / Math.max(dt, 0.001);
+      a.walk = v.walk;
+      a.flash = e.flash > 0 ? 0.9 : 0;
+      a.glow = windup ? 1 : alertedNow ? 0.35 : 0;
+      a.attack = windup ? 1 : 0;
+      a.cast = windup ? 1 : 0;
+      a.hurt = e.flash / 0.12;
+      a.alert = Math.max(0, 1 - (t - v.alertAt) / 0.7);
+      a.look = alertedNow ? 0 : 1;
+      a.far = Math.abs(e.pos.x - px) + Math.abs(e.pos.z - pz) > 36;
+      animateRig(rig, a);
       rig.root.scale.y *= windup ? 1 + Math.sin(t * 40) * 0.04 : 1;
 
       // health bar for tough enemies, "!" marker when freshly alerted

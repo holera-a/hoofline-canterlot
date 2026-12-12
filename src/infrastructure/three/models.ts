@@ -110,6 +110,24 @@ export interface CreatureRig {
   readonly blood: number | null;
   /** Orbiting magic orbs (mages). */
   readonly orbs?: Group;
+  /** Pony extras used by the animation code (see buildPony). */
+  readonly torso?: Group;
+  readonly ears?: Group[];
+  readonly brows?: Mesh[];
+  readonly sway?: SwayPart[];
+  /** Glow at the horn tip: grows while casting. */
+  readonly hornGlow?: Mesh;
+  /** Feathered wings that unfold in alicorn mode. */
+  readonly featherWings?: Group[];
+  /** Materials of the mane and tail (they turn rainbow in alicorn mode). */
+  readonly maneMats?: MeshStandardMaterial[];
+  readonly maneBase?: Color[];
+  /** True while the mane is tinted rainbow. */
+  rainbow?: boolean;
+  /** Enemy ponies pin their ears and frown. */
+  readonly angry?: boolean;
+  /** Signature-animation tag of non-pony creatures. */
+  readonly kind?: string;
 }
 
 interface PonyOptions {
@@ -133,6 +151,11 @@ interface PonyOptions {
   vest?: boolean;
   hat?: boolean;
   cutie?: number;
+  cutieIcon?: 'star' | 'horseshoe' | 'diamond';
+  /** Colour of the glow at the horn tip (default: cyan, green for changelings). */
+  hornGlow?: number;
+  /** Hidden feathered wings that unfold in alicorn mode. */
+  alicornWings?: boolean;
   blood: number | null;
 }
 
@@ -155,7 +178,72 @@ function insectWing(len: number, wid: number, mat: Material): Group {
   return g;
 }
 
-/** The pony builder used by the player, changelings and piñatas. */
+/** One lock of mane or tail hair that sways: `obj` is a pivot placed at the root of the lock. */
+export interface SwayPart { obj: Object3D; phase: number; amp: number }
+
+/** A lock of hair as a tapered tube hanging from a pivot at its first point, so it can swing from the root. */
+function lock(
+  points: ReadonlyArray<readonly [number, number, number]>, r0: number, r1: number, mat: Material, parent: Object3D, sway: SwayPart[],
+  amp: number, segs = 14, radial = 8,
+): Group {
+  const [bx, by, bz] = points[0]!;
+  const pivot = new Group();
+  pivot.position.set(bx, by, bz);
+  pivot.add(strand(points.map((p) => [p[0] - bx, p[1] - by, p[2] - bz] as const), r0, r1, mat, segs, radial));
+  parent.add(pivot);
+  sway.push({ obj: pivot, phase: sway.length * 0.9 + bz * 7, amp });
+  return pivot;
+}
+
+/** Resting outward tilt of the ears, radians. */
+const EAR_TILT = 0.42;
+
+const STAR_SHAPE = (() => {
+  const s = new Shape();
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 === 0 ? 0.17 : 0.075;
+    const a = Math.PI / 2 + (i * Math.PI) / 5;
+    if (i === 0) s.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+    else s.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  return s;
+})();
+const STAR_GEO = new ExtrudeGeometry(STAR_SHAPE, { depth: 0.04, bevelEnabled: false });
+const SHOE_GEO = new TorusGeometry(0.13, 0.04, 6, 16, Math.PI * 1.55);
+
+/** A cutie mark icon in the XY plane, facing +Z. */
+function cutieIcon(kind: 'star' | 'horseshoe' | 'diamond', color: number): Group {
+  const g = new Group();
+  const m = new MeshStandardMaterial({ color, roughness: 0.3, metalness: 0.3, emissive: new Color(color).multiplyScalar(0.3), side: DoubleSide });
+  if (kind === 'star') g.add(new Mesh(STAR_GEO, m));
+  else if (kind === 'diamond') g.add(mesh(CONE, m, 0.2, 0.28, 0.06).rotateY(0), mesh(CONE, m, 0.2, 0.14, 0.06, 0, -0.17, 0).rotateX(Math.PI));
+  else {
+    // lucky horseshoe, open end up
+    const shoe = new Mesh(SHOE_GEO, m);
+    shoe.rotation.z = Math.PI * 0.725; // the 81 degree gap faces up
+    g.add(shoe);
+    for (const a of [-0.9, -0.3, 0.3, 0.9]) g.add(mesh(BOX, std(0x3a2a14, 0.5), 0.035, 0.035, 0.07, Math.sin(a) * 0.13, -Math.cos(a) * 0.13, 0.03));
+  }
+  return g;
+}
+
+/** A feathered pegasus / alicorn wing in the XZ plane reaching out along +Z (mirror it with scale.z = -1). */
+function featherWing(mat: Material): Group {
+  const g = new Group();
+  for (let i = 0; i < 8; i++) {
+    const pivot = new Group();
+    pivot.rotation.y = -0.15 - i * 0.2;
+    pivot.rotation.x = -i * 0.025;
+    const len = 1.9 - i * 0.14;
+    const f = ell(mat, 0.34, 0.05, len, 0, 0, len / 2);
+    pivot.add(f);
+    g.add(pivot);
+  }
+  g.add(ell(mat, 0.55, 0.16, 0.5, -0.05, 0, 0.2));
+  return g;
+}
+
+/** The pony builder used by the player, changelings and piñatas. Chibi proportions: the head is wider than the body. */
 export function buildPony(o: PonyOptions): CreatureRig {
   const root = new Group();
   const body = new Group();
@@ -168,150 +256,183 @@ export function buildPony(o: PonyOptions): CreatureRig {
   };
   const coat = mat(o.coat, o.coatRough ?? 0.72, o.coatMetal ?? 0);
   const hoofMat = std(o.hoof ?? 0x2a2a30, 0.35, 0.1);
-  const slim = o.slim ? 0.84 : 1;
+  const slim = o.slim ? 0.86 : 1;
   const gibs: GibPart[] = [];
+  const sway: SwayPart[] = [];
+  const ears: Group[] = [];
+  const brows: Mesh[] = [];
+  const angry = !!(o.glowEyes || o.fangs);
+  const maneMats = o.mane.map((c) => std(c, 0.55));
 
-  // ---------------- torso (one group so it can fall as a single piece)
+  // ---------------- torso (one group so it can fall as a single piece): a fat barrel
   const torso = new Group();
-  // one smooth barrel: deep chest, tucked waist, round rump
-  const trunk = outlined(new Mesh(barrel(1.9, (t) => Math.sqrt(Math.max(0, 1 - (2 * t - 1) ** 2)) ** 0.8 * (0.36 + 0.1 * t - 0.05 * Math.sin(t * 6.28)) * slim), coat));
-  trunk.scale.set(1, 1.08, 0.92);
+  const trunk = outlined(new Mesh(barrel(1.7, (t) => Math.sqrt(Math.max(0, 1 - (2 * t - 1) ** 2)) ** 0.8 * (0.4 + 0.08 * t - 0.04 * Math.sin(t * 6.28)) * slim), coat));
+  trunk.scale.set(1, 1.1, 1.2);
   trunk.position.set(0.02, 1.0, 0);
   torso.add(trunk);
-  const neck = outlined(strand([[0.5, 1.15, 0], [0.72, 1.45, 0], [0.92, 1.76, 0], [1.04, 1.92, 0]], 0.3 * slim, 0.17 * slim, coat, 12, 14));
+  const neck = outlined(strand([[0.45, 1.15, 0], [0.64, 1.4, 0], [0.8, 1.66, 0], [0.9, 1.82, 0]], 0.34 * slim, 0.22 * slim, coat, 12, 14));
   torso.add(neck);
   if (o.vest) {
     const vest = mat(0x7a1424, 0.5);
-    const band = new Mesh(barrel(0.5, (t) => 0.495 * Math.pow(Math.max(0, 1 - (2 * t - 1) ** 6), 0.5) * slim), vest);
-    band.scale.set(1, 1.08, 0.92);
-    band.position.set(0.28, 1.0, 0);
+    const band = new Mesh(barrel(0.5, (t) => 0.5 * Math.pow(Math.max(0, 1 - (2 * t - 1) ** 6), 0.5) * slim), vest);
+    band.scale.set(1, 1.1, 1.2);
+    band.position.set(0.3, 1.0, 0);
     torso.add(band);
     const gold = std(0xd8a838, 0.25, 0.9);
-    for (let i = 0; i < 3; i++) torso.add(ell(gold, 0.07, 0.07, 0.07, 0.1 + i * 0.18, 1.5, 0));
+    for (let i = 0; i < 3; i++) torso.add(ell(gold, 0.08, 0.08, 0.08, 0.1 + i * 0.18, 1.52, 0));
   }
   if (o.cutie !== undefined) {
-    const mark = std(o.cutie, 0.3, 0.2);
-    for (const z of [0.37, -0.37]) torso.add(mesh(CYL, mark, 0.2, 0.025, 0.2, -0.45, 1.0, z).rotateX(Math.PI / 2));
+    // a big cutie mark on each flank, tilted up so it shows from the high camera
+    for (const side of [1, -1]) {
+      const mark = new Group();
+      const flip = new Group();
+      flip.add(cutieIcon(o.cutieIcon ?? 'horseshoe', o.cutie));
+      flip.scale.setScalar(1.7);
+      if (side < 0) flip.rotation.z = Math.PI;
+      mark.add(flip);
+      mark.position.set(-0.38, 1.14, 0.55 * side);
+      mark.rotation.x = side > 0 ? -0.55 : Math.PI + 0.55;
+      torso.add(mark);
+    }
   }
-  // neck mane: a cascade of locks flowing down the back of the neck
+  // neck mane: a cascade of overlapping locks down the back of the neck
   const maneGroup = new Group();
-  const maneMats = o.mane.map((c) => std(c, 0.55));
   if (o.maneStyle === 'spiky') {
     maneMats.forEach((m, i) => {
       for (let k = 0; k < 6; k++) {
-        const spike = mesh(CONE, m, 0.18, 0.5 - k * 0.04, 0.12, 0.62 + k * 0.07 - i * 0.02, 1.45 + k * 0.09, (i - 1) * 0.07);
+        const spike = mesh(CONE, m, 0.22, 0.6 - k * 0.04, 0.16, 0.6 + k * 0.07 - i * 0.02, 1.45 + k * 0.09, (i - 1) * 0.09);
         spike.rotation.z = 0.9 + k * 0.1;
         maneGroup.add(spike);
       }
     });
   } else {
     maneMats.forEach((m, i) => {
-      const dz = (i - (maneMats.length - 1) / 2) * 0.05;
-      maneGroup.add(strand([[1.12, 2.16, dz], [0.94, 2.02, dz * 1.1], [0.74, 1.78, dz * 1.2], [0.48, 1.54, dz * 1.35], [0.2, 1.42, dz * 1.5]], 0.09, 0.025, m));
+      const dz = (i - (maneMats.length - 1) / 2) * 0.07;
+      lock([[1.02, 2.1, dz], [0.88, 2.02, dz * 1.2], [0.7, 1.82, dz * 1.4], [0.46, 1.6, dz * 1.6], [0.16, 1.46, dz * 1.8]], 0.14, 0.035, m, maneGroup, sway, 0.1);
     });
   }
   torso.add(maneGroup);
   body.add(torso);
   gibs.push({ obj: torso, kind: 'torso' });
 
-  // ---------------- legs (pivot groups so they swing)
+  // ---------------- legs (pivot groups so they swing): stubby, splayed so the hooves show from above
   const legs: Group[] = [];
-  for (const [x, z] of [[0.55, 0.25], [0.55, -0.25], [-0.55, 0.25], [-0.55, -0.25]] as const) {
+  const tuft = maneMats[0] ?? coat;
+  for (const [x, z] of [[0.5, 0.42], [0.5, -0.42], [-0.5, 0.42], [-0.5, -0.42]] as const) {
     const pivot = new Group();
     pivot.position.set(x, 0.72, z);
-    const r = 0.15 * slim;
+    pivot.rotation.x = -0.14 * Math.sign(z);
+    const r = 0.18 * slim;
     const hind = x < 0;
     const pts: Array<[number, number, number]> = hind
       ? [[0, 0, 0], [-0.1, -0.2, 0], [0.03, -0.42, 0], [0, -0.58, 0]]
       : [[0, 0, 0], [0.02, -0.26, 0], [0, -0.58, 0]];
-    pivot.add(outlined(strand(pts, r, r * 0.46, coat, 10, 10)));
-    pivot.add(ell(coat, r * 1.5, r * 1.3, r * 1.5, 0, -0.5, 0)); // fetlock
-    pivot.add(outlined(mesh(taper(r * 0.62, r * 0.78, 0.12), hoofMat, 1, 1, 1, 0.01, -0.64, 0)));
+    pivot.add(outlined(strand(pts, r, r * 0.5, coat, 10, 10)));
+    pivot.add(ell(coat, r * 1.6, r * 1.4, r * 1.6, 0, -0.5, 0)); // fetlock
+    pivot.add(outlined(mesh(taper(r * 0.7, r * 0.9, 0.13), hoofMat, 1, 1, 1, 0.01, -0.64, 0)));
+    if (!o.holes) {
+      // feathered fetlock tuft
+      for (const dz of [-0.06, 0.06]) pivot.add(mesh(CONE, tuft, 0.11, 0.24, 0.08, -0.1, -0.58, dz).rotateZ(2.5));
+    }
     if (o.holes) {
       const hole = std(0x0a0c0e, 0.9);
-      for (let k = 0; k < 3; k++) pivot.add(mesh(CYL, hole, 0.085, r * 2.12, 0.085, 0, -0.18 - k * 0.15, 0).rotateX(Math.PI / 2));
+      for (let k = 0; k < 3; k++) pivot.add(mesh(CYL, hole, 0.095, r * 2.12, 0.095, 0, -0.18 - k * 0.15, 0).rotateX(Math.PI / 2));
     }
     body.add(pivot);
     legs.push(pivot);
     gibs.push({ obj: pivot, kind: 'limb' });
   }
 
-  // ---------------- head
+  // ---------------- head: huge, with a muzzle, big shiny eyes and pointed ears
   const head = new Group();
-  head.position.set(1.12, 1.9, 0);
-  head.scale.setScalar(1.2); // big cartoon head: it has to read from straight above
-  head.add(outlined(ell(coat, 0.6, 0.54 * slim, 0.54 * slim, 0.08, 0, 0)));
-  head.add(outlined(ell(coat, 0.42, 0.32 * slim, 0.36 * slim, 0.46, -0.14, 0)));
-  head.add(ell(coat, 0.22, 0.3 * slim, 0.2, 0.28, -0.14, 0.2));
-  head.add(ell(coat, 0.22, 0.3 * slim, 0.2, 0.28, -0.14, -0.2)); // cheeks
-  head.add(ell(std(0x1a1218, 0.5), 0.07, 0.06, 0.08, 0.64, -0.08, 0.1));
-  head.add(ell(std(0x1a1218, 0.5), 0.07, 0.06, 0.08, 0.64, -0.08, -0.1));
+  head.position.set(1.0, 1.82, 0);
+  head.scale.setScalar(1.45);
+  head.add(outlined(ell(coat, 0.62, 0.58 * slim, 0.8 * slim, 0.06, 0, 0)));
+  head.add(outlined(ell(coat, 0.42, 0.34 * slim, 0.44 * slim, 0.46, -0.14, 0)));
+  head.add(ell(coat, 0.24, 0.32 * slim, 0.24, 0.26, -0.14, 0.26));
+  head.add(ell(coat, 0.24, 0.32 * slim, 0.24, 0.26, -0.14, -0.26)); // cheeks
+  head.add(ell(std(0x1a1218, 0.5), 0.08, 0.06, 0.09, 0.66, -0.08, 0.11));
+  head.add(ell(std(0x1a1218, 0.5), 0.08, 0.06, 0.09, 0.66, -0.08, -0.11));
+  if (!angry) for (const z of [0.2, -0.2]) head.add(ell(std(0xff9aa8, 0.8), 0.1, 0.05, 0.1, 0.32, -0.22, z * 1.7)); // blush
   const eyeMats: MeshBasicMaterial[] = [];
   for (const z of [1, -1]) {
     if (o.glowEyes) {
       const eye = glowMaterial(o.eyes, 2.4);
       eyeMats.push(eye);
-      const e = ell(eye, 0.18, 0.1, 0.09, 0.24, 0.08, 0.2 * z);
+      const e = ell(eye, 0.24, 0.13, 0.12, 0.27, 0.07, 0.25 * z);
       e.rotation.y = -0.4 * z;
       head.add(e);
-      head.add(ell(std(0x000000, 1), 0.03, 0.12, 0.04, 0.27, 0.08, 0.22 * z));
+      head.add(ell(std(0x000000, 1), 0.04, 0.15, 0.05, 0.31, 0.07, 0.28 * z));
     } else {
-      head.add(ell(std(0xfdfdfd, 0.25), 0.2, 0.25, 0.1, 0.23, 0.07, 0.2 * z));
+      head.add(ell(std(0xfdfdfd, 0.25), 0.26, 0.32, 0.12, 0.26, 0.07, 0.27 * z));
       const iris = glowMaterial(o.eyes, 1.0);
       eyeMats.push(iris);
-      head.add(ell(iris, 0.14, 0.2, 0.06, 0.25, 0.06, 0.25 * z));
-      head.add(ell(std(0x0b0710, 0.3), 0.07, 0.11, 0.05, 0.27, 0.06, 0.27 * z));
-      head.add(ell(glowMaterial(0xffffff, 1.5), 0.04, 0.05, 0.03, 0.3, 0.12, 0.28 * z));
+      head.add(ell(iris, 0.19, 0.27, 0.08, 0.28, 0.06, 0.3 * z));
+      head.add(ell(std(0x0b0710, 0.3), 0.1, 0.15, 0.06, 0.31, 0.06, 0.32 * z));
+      head.add(ell(glowMaterial(0xffffff, 1.5), 0.07, 0.08, 0.04, 0.34, 0.14, 0.33 * z));
+      head.add(ell(glowMaterial(0xffffff, 1.5), 0.035, 0.04, 0.03, 0.34, 0.0, 0.29 * z));
     }
-    const ear = mesh(CONE, coat, 0.2, 0.44, 0.12, -0.1, 0.4, 0.19 * z);
-    ear.rotation.x = -0.3 * z;
+    // eyebrow: angry slant for enemies, a cocky arch for the hero
+    const brow = mesh(BOX, std(angry ? 0x0c0c10 : 0x3a1a5a, 0.6), 0.07, 0.06, 0.26, 0.28, 0.36, 0.28 * z);
+    brow.rotation.x = (angry ? -0.5 : -0.15) * z;
+    head.add(brow);
+    brows.push(brow);
+    // ear: a pivot at the base so it can twitch, flatten and perk up; tilted outwards so both show from above
+    const ear = new Group();
+    ear.position.set(-0.08, 0.4, 0.3 * z);
+    ear.rotation.x = EAR_TILT * z;
+    ear.add(mesh(CONE, coat, 0.26, 0.5, 0.13, 0, 0.24, 0));
+    ear.add(mesh(CONE, std(0xd08a96, 0.8), 0.15, 0.34, 0.06, 0.02, 0.21, 0));
     head.add(ear);
-    head.add(mesh(CONE, std(0xd08a96, 0.8), 0.12, 0.3, 0.05, -0.07, 0.38, 0.19 * z).rotateX(-0.3 * z));
-    if (o.fangs) {
-      head.add(mesh(CONE, std(0xf4f0e0, 0.3), 0.05, 0.16, 0.05, 0.6, -0.3, 0.09 * z).rotateZ(Math.PI));
-    }
+    ears.push(ear);
+    if (o.fangs) head.add(mesh(CONE, std(0xf4f0e0, 0.3), 0.06, 0.2, 0.06, 0.6, -0.32, 0.1 * z).rotateZ(Math.PI));
   }
+  let hornGlow: Mesh | undefined;
   if (o.horn !== undefined) {
-    const hornMat = o.jaggedHorn ? std(0x1a2a26, 0.3, 0.3) : std(o.horn, 0.18, 0.55);
+    const jag = !!o.jaggedHorn;
+    const hornMat = jag ? std(0x1a2a26, 0.3, 0.3) : std(o.horn, 0.18, 0.55);
     const horn = new Group();
-    const shaft = mesh(CONE, hornMat, o.jaggedHorn ? 0.16 : 0.15, o.jaggedHorn ? 0.9 : 1.15, o.jaggedHorn ? 0.16 : 0.15, 0, 0.55, 0);
-    horn.add(shaft);
-    if (!o.jaggedHorn) {
-      for (let k = 0; k < 5; k++) horn.add(mesh(new TorusGeometry(0.07 - k * 0.011, 0.014, 6, 14), std(0xffffff, 0.2, 0.4), 1, 1, 1, 0, 0.16 + k * 0.17, 0).rotateX(Math.PI / 2));
+    horn.add(mesh(CONE, hornMat, jag ? 0.2 : 0.2, jag ? 1.0 : 1.3, jag ? 0.2 : 0.2, 0, 0.62, 0));
+    if (!jag) {
+      for (let k = 0; k < 5; k++) horn.add(mesh(new TorusGeometry(0.095 - k * 0.014, 0.02, 6, 14), std(0xffffff, 0.2, 0.4), 1, 1, 1, 0, 0.2 + k * 0.2, 0).rotateX(Math.PI / 2));
     } else {
-      for (const [y, s] of [[0.3, 1], [0.55, -1]] as const) horn.add(mesh(CONE, hornMat, 0.07, 0.22, 0.07, 0.07 * s, y, 0).rotateZ(-0.9 * s));
+      for (const [y, s] of [[0.32, 1], [0.6, -1]] as const) horn.add(mesh(CONE, hornMat, 0.09, 0.26, 0.09, 0.08 * s, y, 0).rotateZ(-0.9 * s));
     }
-    horn.position.set(0.22, 0.2, 0);
-    horn.rotation.z = -0.8;
+    hornGlow = ell(glowMaterial(o.hornGlow ?? (jag ? 0x9dff3a : 0x8de8ff), 2.2), 0.2, 0.2, 0.2, 0, jag ? 1.0 : 1.3, 0);
+    hornGlow.scale.setScalar(0.001);
+    horn.add(hornGlow);
+    horn.position.set(0.26, 0.24, 0);
+    horn.rotation.z = -1.05;
     head.add(horn);
   }
   if (o.maneStyle === 'spiky') {
-    maneMats.forEach((m, i) => head.add(mesh(CONE, m, 0.1, 0.36, 0.1, 0.1 + i * 0.12, 0.34, 0).rotateZ(-0.5)));
+    maneMats.forEach((m, i) => head.add(mesh(CONE, m, 0.13, 0.42, 0.13, 0.1 + i * 0.12, 0.34, 0).rotateZ(-0.5)));
   } else {
     maneMats.forEach((m, i) => {
-      const dz = (i - (maneMats.length - 1) / 2) * 0.08;
-      head.add(strand([[-0.12, 0.28, dz], [0.12, 0.4, dz * 1.2], [0.36, 0.34, dz * 1.1], [0.5, 0.12, dz * 0.8]], 0.07, 0.02, m, 10));
+      const dz = (i - (maneMats.length - 1) / 2) * 0.06;
+      // side-swept forelock that leaves the eyes free
+      lock([[-0.14, 0.3, dz], [0.1, 0.46, dz + 0.04], [0.32, 0.42, dz + 0.12], [0.4, 0.28, dz + 0.24], [0.34, 0.14, dz + 0.34]], 0.1, 0.025, m, head, sway, 0.06, 10);
     });
   }
   if (o.hat) {
     const felt = std(0x16121a, 0.5);
     const hat = new Group();
-    hat.add(mesh(CYL, felt, 0.26, 0.3, 0.26, 0, 0.17, 0));
-    hat.add(mesh(CYL, felt, 0.46, 0.03, 0.46, 0, 0.02, 0));
-    hat.add(mesh(CYL, std(0xb3222e, 0.45), 0.27, 0.07, 0.27, 0, 0.06, 0));
-    hat.position.set(-0.1, 0.2, 0.2); // jaunty: perched on the back of the head, off to one side
+    hat.add(mesh(CYL, felt, 0.28, 0.32, 0.28, 0, 0.17, 0));
+    hat.add(mesh(CYL, felt, 0.5, 0.03, 0.5, 0, 0.02, 0));
+    hat.add(mesh(CYL, std(0xb3222e, 0.45), 0.29, 0.08, 0.29, 0, 0.06, 0));
+    hat.position.set(-0.12, 0.3, 0.22); // jaunty: perched on the back of the head, off to one side
     hat.rotation.set(-0.5, 0, 0.7);
     head.add(hat);
   }
   body.add(head);
   gibs.push({ obj: head, kind: 'head' });
 
-  // ---------------- tail
+  // ---------------- tail: a fan of overlapping locks
   const tail = new Group();
-  tail.position.set(-0.84, 1.12, 0);
+  tail.position.set(-0.8, 1.15, 0);
   maneMats.forEach((m, i) => {
-    const dz = (i - (maneMats.length - 1) / 2) * 0.06;
-    tail.add(strand([[0, 0, dz * 0.4], [-0.28, 0.1, dz * 1.2], [-0.62, -0.06, dz * 1.7], [-0.8, -0.4, dz * 2.1], [-0.78, -0.76, dz * 2.3]], 0.13, 0.03, m, 18));
+    const dz = (i - (maneMats.length - 1) / 2) * 0.1;
+    lock([[0, 0, dz * 0.4], [-0.3, 0.14, dz * 1.4], [-0.66, 0.02, dz * 1.9], [-0.86, -0.34, dz * 2.2], [-0.84, -0.72, dz * 2.3]], 0.19, 0.05, m, tail, sway, 0.12, 18);
   });
   body.add(tail);
   gibs.push({ obj: tail, kind: 'tail' });
@@ -324,13 +445,26 @@ export function buildPony(o: PonyOptions): CreatureRig {
     });
     for (const z of [1, -1]) {
       const wing = new Group();
-      const blade = insectWing(1.05, 0.5, wmat);
+      const blade = insectWing(1.4, 0.65, wmat);
       blade.rotation.y = z > 0 ? -2.1 : 2.1;
       wing.add(blade);
-      wing.position.set(-0.05, 1.42, 0.28 * z);
+      wing.position.set(-0.05, 1.5, 0.3 * z);
       body.add(wing);
       wings.push(wing);
       gibs.push({ obj: wing, kind: 'wing' });
+    }
+  }
+  // alicorn wings (hidden until the power-up): big feathered pairs
+  const featherWings: Group[] = [];
+  if (o.alicornWings) {
+    const fmat = new MeshStandardMaterial({ color: 0xf6f0ff, roughness: 0.4, emissive: new Color(0x7a6aa8), side: DoubleSide });
+    for (const z of [1, -1]) {
+      const w = featherWing(fmat);
+      w.position.set(0.05, 1.5, 0.35 * z);
+      w.scale.set(0.001, 0.001, 0.001);
+      w.visible = false;
+      body.add(w);
+      featherWings.push(w);
     }
   }
 
@@ -338,13 +472,14 @@ export function buildPony(o: PonyOptions): CreatureRig {
   return {
     root, bodyMaterials, eyeMaterials: eyeMats, legs, wings, head, tail, body,
     hover: o.hover ?? 0, baseEyeColors: eyeMats.map((m) => m.color.clone()), gibs, blood: o.blood,
+    torso, ears, brows, sway, hornGlow, featherWings, maneMats, maneBase: maneMats.map((m) => m.color.clone()), angry,
   };
 }
 
 export function buildPlayer(): CreatureRig {
   return buildPony({
     coat: 0x8f63c4, coatRough: 0.62, mane: [0xc93a34, 0xe8832a, 0xecc23a, 0x3fa55e, 0x2e7fc8, 0x7a4fc2],
-    eyes: 0x6a2bd0, horn: 0xe9e0ff, cutie: 0xf2c94c, vest: true, hat: true, scale: 1.05, blood: 0xc4161f,
+    eyes: 0x6a2bd0, horn: 0xe9e0ff, cutie: 0xf2c94c, cutieIcon: 'horseshoe', vest: true, hat: true, alicornWings: true, scale: 1.0, blood: 0xc4161f,
   });
 }
 
@@ -907,31 +1042,153 @@ export function buildWeaponModel(id: WeaponId): Group {
   return g;
 }
 
-/** Applies walking / flying / telegraph animation to a rig. */
-export function animateRig(
-  rig: CreatureRig, t: number, speed: number, walkPhase: number, flash: number, glow: number, attackPulse: number,
-): void {
-  const k = Math.min(1, speed / 6);
+/**
+ * Everything the animation of one creature depends on. One object per view is reused every frame (no allocations);
+ * the views fill it from the simulation state and call `animateRig`.
+ */
+export interface AnimState {
+  /** Clock in seconds. */
+  t: number;
+  /** Ground speed, world units per second. */
+  speed: number;
+  /** Walk phase in radians, advanced by the view with distance walked. */
+  walk: number;
+  /** White hit flash, 0..1. */
+  flash: number;
+  /** Eye glow / alert level, 0..1. */
+  glow: number;
+  /** Attack wind-up or muzzle kick, 0..1. */
+  attack: number;
+  /** 1 right after being hit, decays to 0 (flinch). */
+  hurt: number;
+  /** 1 right after noticing the player (head snaps up, ears pin back), decays to 0. */
+  alert: number;
+  /** Horn casting 0..1 (the tip glows and a spark pops). */
+  cast: number;
+  /** Front-hoof kick 0..1 (rear up). */
+  kick: number;
+  /** Dash 0..1. */
+  dash: number;
+  /** Alicorn power-up 0..1 (wings unfold, mane turns rainbow). */
+  alicorn: number;
+  /** Little happy hop 0..1 (jackpot, victory). */
+  hop: number;
+  /** Looks around (patrolling / standing guard) 0..1. */
+  look: number;
+  /** Far from the camera: skip the cheap-but-numerous secondary motion. */
+  far: boolean;
+}
+
+export const newAnimState = (): AnimState => ({
+  t: 0, speed: 0, walk: 0, flash: 0, glow: 0, attack: 0, hurt: 0, alert: 0, cast: 0, kick: 0, dash: 0, alicorn: 0, hop: 0, look: 0, far: false,
+});
+
+const RAINBOW = new Color();
+
+/** Applies idle / walking / flying / telegraph / reaction animation to a rig. */
+export function animateRig(rig: CreatureRig, s: AnimState): void {
+  const { t, walk, hurt, alert, cast, kick, hop } = s;
+  const seed = rig.root.id * 1.618;
+  const k = Math.min(1, s.speed / 6);
+  const gallop = Math.min(1, Math.max(0, (s.speed - 6) / 4));
+  // legs: diagonal trot, wider swing when galloping; kick = rear up on the hind legs and strike with the front ones
   rig.legs.forEach((leg, i) => {
-    leg.rotation.z = Math.sin(walkPhase + (i % 2 === 0 ? 0 : Math.PI) + (i >= 2 ? Math.PI * 0.5 : 0)) * 0.8 * k;
+    const swing = Math.sin(walk + (i % 2 === 0 ? 0 : Math.PI) + (i >= 2 ? Math.PI * 0.5 : 0)) * (0.8 + 0.25 * gallop) * k;
+    leg.rotation.z = i < 2 ? swing + kick * (1.5 + Math.sin(t * 50) * 0.2) - hop * 0.5 : swing - kick * 0.2 + hop * 0.3;
   });
-  rig.body.position.y = rig.hover + Math.abs(Math.sin(walkPhase)) * 0.07 * k + (rig.hover > 0 ? Math.sin(t * 5 + walkPhase) * 0.08 : 0);
+  const bob = Math.abs(Math.sin(walk)) * (0.07 + 0.05 * gallop) * k;
+  const flutter = rig.hover > 0 ? Math.sin(t * 5 + walk) * 0.08 : 0;
+  const hopY = Math.abs(Math.sin(t * 9)) * 0.55 * hop;
+  rig.body.position.y = rig.hover + bob + flutter + hopY - hurt * 0.06;
+  rig.body.rotation.z = kick * 0.38 + hurt * -0.22 + gallop * 0.06 * Math.sin(walk * 2) - s.dash * 0.12 + hop * 0.12 * Math.sin(t * 9);
+  rig.body.rotation.x = rig.hover > 0 ? Math.sin(t * 3 + seed) * 0.05 : 0;
+  rig.body.position.x = kick * 0.5 - s.attack * 0.06;
+  if (rig.torso) {
+    const breath = Math.sin(t * 2.3 + seed) * 0.018 * (1 - k * 0.6);
+    rig.torso.scale.set(1, 1 + breath, 1 + breath * 0.6);
+  }
+  // wings: insect buzz; flyers beat slowly
   rig.wings.forEach((w, i) => {
-    w.rotation.x = Math.sin(t * 38 + i) * 0.5 * (i === 0 ? 1 : -1) * (rig.hover > 0.5 ? 0.25 : 1);
+    w.rotation.x = Math.sin(t * 38 + i) * 0.5 * (i === 0 ? 1 : -1) * (rig.hover > 0.5 ? 0.25 : 1) * (0.7 + s.alert * 0.6 + s.attack * 0.5);
   });
-  if (rig.tail) rig.tail.rotation.y = Math.sin(t * 6 + walkPhase) * 0.35;
-  if (rig.head) rig.head.rotation.z = Math.sin(t * 2 + walkPhase * 0.5) * 0.05 - attackPulse * 0.25;
-  if (rig.orbs) rig.orbs.rotation.y = t * 2.2;
-  const segments = rig.body.userData.segments as Mesh[] | undefined;
-  if (segments) {
-    segments.forEach((s, i) => {
-      s.position.z = Math.sin(t * 2.2 + i * 0.7) * 0.7;
-      s.position.y = 1.8 + Math.sin(t * 1.6 + i * 0.5) * 0.35;
+  if (rig.featherWings) {
+    const open = s.alicorn;
+    rig.featherWings.forEach((w, i) => {
+      w.visible = open > 0.02;
+      const side = i === 0 ? 1 : -1;
+      const sc = 0.15 + 0.85 * open;
+      w.scale.set(sc, sc, sc * side);
+      w.rotation.x = Math.sin(t * 7) * 0.3 * open * side;
+      w.rotation.z = 0.25 * open;
     });
   }
-  for (const m of rig.bodyMaterials) m.emissive.setScalar(flash);
+  if (!s.far) {
+    // tail swish: lazy when idle, streaming behind when running
+    if (rig.tail) {
+      rig.tail.rotation.y = Math.sin(t * 2.4 + seed) * (0.22 + 0.1 * k) + Math.sin(walk) * 0.18 * k;
+      rig.tail.rotation.z = -0.15 * k - 0.35 * alert - 0.2 * kick + hurt * 0.3;
+    }
+    // mane and tail locks follow through with a lag that grows with speed
+    const sway = rig.sway;
+    if (sway) {
+      const amp = 0.45 + k * 1.1 + hurt * 1.5;
+      for (let i = 0; i < sway.length; i++) {
+        const p = sway[i]!;
+        p.obj.rotation.y = Math.sin(t * 3.1 + p.phase) * p.amp * amp;
+        p.obj.rotation.z = Math.sin(t * 2.3 + p.phase * 1.3) * p.amp * 0.6 * amp - k * 0.12;
+      }
+    }
+    if (rig.maneMats && rig.maneBase) {
+      if (s.alicorn > 0.02) {
+        rig.maneMats.forEach((m, i) => {
+          RAINBOW.setHSL((t * 0.6 + i / rig.maneMats!.length) % 1, 1, 0.58);
+          m.color.copy(rig.maneBase![i]!).lerp(RAINBOW, Math.min(1, s.alicorn * 1.5));
+          m.emissive.copy(RAINBOW).multiplyScalar(0.35 * s.alicorn);
+        });
+        rig.rainbow = true;
+      } else if (rig.rainbow) {
+        rig.rainbow = false;
+        rig.maneMats.forEach((m, i) => { m.color.copy(rig.maneBase![i]!); m.emissive.setScalar(0); });
+      }
+    }
+    // ears: twitch now and then, perk up when idle, pin back when alert or hurt
+    if (rig.ears) {
+      const twitch = Math.max(0, Math.sin(t * 1.1 + seed * 3)) ** 30;
+      rig.ears.forEach((ear, i) => {
+        const side = i === 0 ? 1 : -1;
+        const tw = i === 0 ? twitch : Math.max(0, Math.sin(t * 0.9 + seed * 5)) ** 30;
+        ear.rotation.x = EAR_TILT * side + tw * 0.5 * side - alert * 0.1 * side;
+        ear.rotation.z = Math.max(alert * 0.5, s.glow * 0.7, hurt) * (rig.angry ? 1.1 : 0.5) + k * 0.15 + (rig.angry ? 0.12 : 0);
+      });
+    }
+    if (rig.brows) {
+      const frown = Math.min(1, s.glow + alert + s.attack * 0.5);
+      rig.brows.forEach((b, i) => {
+        const side = i === 0 ? 1 : -1;
+        b.rotation.x = ((rig.angry ? -0.5 : -0.15) - frown * 0.35 + hurt * 0.5) * side;
+      });
+    }
+  }
+  // head: look around, snap up when alerted, lunge when attacking, rear back when hit
+  if (rig.head) {
+    rig.head.rotation.z = Math.sin(t * 2 + walk * 0.5) * 0.05 - s.attack * 0.25 + alert * 0.3 + kick * 0.25 + hurt * 0.35 + (rig.hover > 0 ? 0 : -k * 0.04);
+    rig.head.rotation.y = Math.sin(t * 0.8 + seed) * 0.55 * s.look;
+  }
+  if (rig.hornGlow) {
+    const g = (0.12 + cast * 0.5 + s.alicorn * 0.15) * (1 + Math.sin(t * 9) * 0.15 * (cast + 0.3));
+    rig.hornGlow.scale.setScalar(g);
+  }
+  if (rig.orbs) rig.orbs.rotation.y = t * (2.2 + s.attack * 5);
+  const segments = rig.body.userData.segments as Mesh[] | undefined;
+  if (segments) {
+    segments.forEach((sg, i) => {
+      sg.position.z = Math.sin(t * 2.2 + i * 0.7) * 0.7;
+      sg.position.y = 1.8 + Math.sin(t * 1.6 + i * 0.5) * 0.35;
+    });
+  }
+  for (const m of rig.bodyMaterials) m.emissive.setScalar(Math.max(s.flash, hurt * 0.5));
   rig.eyeMaterials.forEach((m, i) => {
-    m.color.copy(rig.baseEyeColors[i]!).multiplyScalar(1 + glow * 1.6);
-    if (glow > 0.5) m.color.lerp(ALERT_COLOR, glow * 0.5);
+    m.color.copy(rig.baseEyeColors[i]!).multiplyScalar(1 + s.glow * 1.6);
+    if (s.glow > 0.5) m.color.lerp(ALERT_COLOR, s.glow * 0.5);
   });
 }
